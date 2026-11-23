@@ -56,6 +56,11 @@ export interface Enemy {
    *  locked on to as a machine, never woken by sight, noise or a room-mate —
    *  and a hit wakes it without hurting it. */
   dormant?: boolean
+  /** A fixture of a puzzle (the cliff hall's blue drone, #215): it hangs where
+   *  the level put it for good. Never woken (by sight, noise, a room-mate or
+   *  a beam-in), never beamed back to a room by the walkthrough, never a
+   *  stand-in. Shooting it down is the puzzle. */
+  fixture?: boolean
   /** A sleeping crate golem held up by a room's crane (#114): its height
    *  over the floor while it hangs (offstage meanwhile, no body on the floor). */
   hang?: number

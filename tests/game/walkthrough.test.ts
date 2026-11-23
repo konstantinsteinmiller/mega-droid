@@ -1417,6 +1417,19 @@ describe('never lost in the walkthrough', () => {
     expect(recalled).toHaveLength(0)
   })
 
+  it("never beams a puzzle's fixture (the cliff hall's drone, #215) away from where it hangs", () => {
+    const r = makeWalk()
+    const recalled: Enemy[] = []
+    r.host.recall = (e) => { recalled.push(e); return true }
+    r.walk.start()
+    passTo(r, 1)
+    const e = machine(r, r.gate(1).room)
+    e.fixture = true
+    enter(r, r.gate(1).room)
+    run(r, STRAGGLE_AFTER + 2)
+    expect(recalled).toHaveLength(0)
+  })
+
   it('never leads the trail back to a far machine outside its room', () => {
     const r = makeWalk()
     r.walk.start()

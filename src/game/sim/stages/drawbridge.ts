@@ -124,6 +124,7 @@ export class DrawbridgeFeature implements StageFeature {
       const e = createEnemy('heli', host.enemyLevel, d.x, d.z, d.room, { colors: TRAINING_DRONE })
       // Held where it hovers: it never wakes, never shoots, and one hit takes it.
       e.hold = true
+      e.fixture = true
       e.hp = e.maxHp = DRONE_HP
       // A metre higher than a drone usually hovers: it must read against the sky.
       e.floor = d.y + HOVER_UP

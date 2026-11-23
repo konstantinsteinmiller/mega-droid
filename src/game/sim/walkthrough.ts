@@ -641,7 +641,7 @@ export class Walkthrough {
     if (h.time - this.straggleFrom < STRAGGLE_AFTER) return
     this.straggleFrom = -1
     for (const e of h.enemies) {
-      if (e.room !== g.room || e.state === 'dead' || e.boss || e.dormant) continue
+      if (e.room !== g.room || e.state === 'dead' || e.boss || e.dormant || e.fixture) continue
       h.recall(e, g.room)
     }
   }

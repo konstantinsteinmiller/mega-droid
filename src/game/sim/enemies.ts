@@ -839,7 +839,7 @@ const startTele = (e: Enemy, attack: string, dur: number, red: boolean): void =>
 /** Wake an enemy (and, a beat later, its room-mates). A machine asleep in
  *  disguise sleeps through all of it: only a hit wakes it (`wakeGolem`). */
 export const wake = (w: World, e: Enemy, chain = true): void => {
-  if (e.awake || e.state === 'dead' || e.offstage || e.dormant || e.sky) return
+  if (e.awake || e.state === 'dead' || e.offstage || e.dormant || e.sky || e.fixture) return
   e.awake = true
   e.hold = false
   enterState(e, 'alert')

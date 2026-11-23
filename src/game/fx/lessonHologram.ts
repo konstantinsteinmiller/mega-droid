@@ -4,7 +4,7 @@ import {
 } from 'three'
 import { buildHero, buildViewmodel, animateHeroIdle, animateHeroWalk, animateHeroHop, HERO_MUZZLE_X, HERO_MUZZLE_Y, type HeroColors } from '../models/hero'
 import { buildEnemyRig, poseHeli, poseTrooper, poseHopper } from '../models/enemies'
-import { pose, type Rig } from '../models/kit'
+import { pose, poseToward, nudge, type Rig } from '../models/kit'
 import { newMotion, cycleLen, swingA, HERO_GAIT, TAU } from '../models/motion'
 import { buildChargedShot, type ChargedShotFx } from './chargedShot'
 import { buildBarrier, type BarrierFx } from '../models/barrier'
@@ -43,7 +43,7 @@ export type HoloAct = '' | 'fire' | 'block' | 'slide' | 'tank' | 'move' | 'weapo
 export interface HoloGlyph { act: HoloAct; down: boolean }
 
 /** Each lesson's loop (s). */
-export const HOLO_LOOP: Readonly<Record<HoloId, number>> = { charge: 4.2, block: 4.2, slide: 4.2, gap: 4.6, gel: 3.6, weapon: 3.6, crate: 4.6, chest: 3.8, kick: 3.8 }
+export const HOLO_LOOP: Readonly<Record<HoloId, number>> = { charge: 4.2, block: 4.2, slide: 4.2, gap: 4.6, gel: 3.6, weapon: 3.6, crate: 4.6, chest: 3.8, kick: 4.2 }
 
 /** The moment each loop's input is down: [from, to) in loop seconds. */
 export const HOLO_PRESS: Readonly<Record<HoloId, readonly [number, number]>> = {
@@ -587,38 +587,123 @@ export class LessonHologram {
   }
 
   /**
-   * The wall-kick (the Blaze practice wall): Flux walks up to the REAL wall
-   * before him (the hologram stands a cell in front of the practice tower,
-   * its +X into the face, KICK_WALL m off), turns square to it, slides —
-   * the input lit at the moment — and the kick runs him up the face to the
-   * ledge (KICK_TOP over the floor), where he steps on. No wall of its own:
-   * the hologram's light never lies in the tower's face.
+   * The wall-kick (the Blaze practice wall; the tutorial's cliff towers): a
+   * wall-jump as Mega Man X does it, not a glide. Flux walks up to the REAL
+   * wall before him (the hologram stands a cell in front of the tower, its
+   * +X into the face, KICK_WALL m off), slides into it — the input lit at
+   * the moment — and clings, feet on the face, hands high. Then the kick: he
+   * pushes off (legs driving straight), arcs up and out, tucks, reaches for
+   * the lip, lands on the ledge (KICK_TOP over the floor) in a crouch and
+   * straightens. No wall of its own: the hologram's light never lies in the
+   * tower's face.
+   *
+   *   0.10–0.75  walks up        0.80–1.00  slides into the wall (the glyph)
+   *   1.00–1.30  clings          1.30–1.62  push-off and rise
+   *   1.62–2.05  over the lip    2.05–2.40  lands, stands
    */
   private poseKick(u: number, t: number): void {
     const walk = smooth(span(u, 0.1, 0.75))
-    const up = smooth(span(u, 0.8, 1.25))
-    const over = smooth(span(u, 1.25, 1.65))
-    const x = -0.6 + (KICK_WALL - 0.55 + 0.6) * walk + 1.15 * over
+    const slide = smooth(span(u, 0.8, 1.0))
+    const rise = span(u, 1.3, 1.62)
+    const over = span(u, 1.62, 2.05)
+    // Where his feet are: walking up to a stride off the wall, sliding in to
+    // where his feet meet the face (the hips stay a body's length back),
+    // pushed out an arm's length by the kick and brought back to the face at
+    // its top, then a hop forward over the lip onto the ledge.
+    const standX = KICK_WALL - 0.55
+    const clingX = KICK_WALL - 0.5
+    let x = -0.6 + (standX + 0.6) * walk + (clingX - standX) * slide
+    let y = 0
+    if (rise > 0) {
+      const k = smooth(rise)
+      x = clingX - 0.32 * Math.sin(k * Math.PI)
+      y = 0.32 + (KICK_TOP + 0.38 - 0.32) * (1 - (1 - rise) * (1 - rise))
+    } else if (slide > 0) y = 0.32 * smooth(span(u, 0.98, 1.08))
+    if (over > 0) {
+      const k = smooth(over)
+      x = clingX + (KICK_WALL + 0.55 - clingX) * k
+      y = KICK_TOP + 0.38 - 0.38 * k * k
+    }
+    this.flux.root.rotation.order = 'YXZ'
     this.stand(x)
-    this.flux.root.position.y = KICK_TOP * up
+    this.flux.root.position.y = y
+
+    // The body: a walk, then the poses of the climb blended from one to the next.
     const m = this.motion
-    m.walk = u < 0.75 ? 1 - smooth(span(u, 0.6, 0.75)) : over > 0 && over < 1 ? 0.6 : 0
+    m.walk = u < 0.75 ? 1 - smooth(span(u, 0.6, 0.75)) : 0
     m.phase = u * 2.2
     m.fwd = 1
     m.side = 0
-    m.dash = 0
-    animateHeroWalk(this.flux, m, t)
-    if (up > 0 && up < 1) {
-      // On the wall: a kick, knees up, a lean into it.
-      keepPose(this.flux, _walkPose)
-      animateHeroHop(this.flux, 0, Math.sin(up * Math.PI), t)
-      this.flux.root.rotation.x = 0
+    m.dash = u >= 0.8 && u < 1.0 ? 1 : 0
+    if (u < 1.0) animateHeroWalk(this.flux, m, t)
+    else animateHeroIdle(this.flux, t)
+    // The slide into the wall: the intro's Mega Man X dash.
+    const dash = dashPose(this.flux, u, 0.8, 1.0)
+    const off = 1 - smooth(span(u, 1.0, 1.08))
+    this.flux.root.position.y -= dash.drop * off
+    this.flux.root.rotation.x = dash.lean * off
+    this.flux.root.scale.set(1, 1 - dash.stretch * 0.5 * off, 1 + dash.stretch * off)
+    // How far each pose has taken him: the slide's crouch, the cling, the
+    // push-off, the tuck in the air, the reach for the lip, the landing.
+    const cling = smooth(span(u, 0.92, 1.08)) * (1 - smooth(span(u, 1.3, 1.38)))
+    const push = smooth(span(u, 1.28, 1.4)) * (1 - smooth(span(u, 1.4, 1.52)))
+    const tuck = smooth(span(u, 1.42, 1.56)) * (1 - smooth(span(u, 1.62, 1.72)))
+    const reach = smooth(span(u, 1.6, 1.7)) * (1 - smooth(span(u, 1.9, 2.05)))
+    const crouch = smooth(span(u, 1.95, 2.08)) * (1 - smooth(span(u, 2.1, 2.4)))
+    if (u >= 0.78) {
+      // Clinging: knees up, feet on the face, both arms high on it, head up.
+      poseToward(this.flux, 'chest', 0.22, 0, 0, cling)
+      poseToward(this.flux, 'spine', 0.1, 0, 0, cling)
+      poseToward(this.flux, 'head', -0.5, 0, 0, cling)
+      poseToward(this.flux, 'hipL', -1.3, 0, -0.18, cling)
+      poseToward(this.flux, 'hipR', -1.1, 0, 0.18, cling)
+      poseToward(this.flux, 'kneeL', 1.4, 0, 0, cling)
+      poseToward(this.flux, 'kneeR', 1.25, 0, 0, cling)
+      poseToward(this.flux, 'shoulderL', -2.5, 0, -0.3, cling)
+      poseToward(this.flux, 'shoulderR', -2.3, 0, 0.35, cling)
+      poseToward(this.flux, 'elbowL', -0.3, 0, 0, cling)
+      poseToward(this.flux, 'elbowR', -0.35, 0, 0, cling)
+      // The push-off: the legs drive straight, the body stretches up after them.
+      poseToward(this.flux, 'chest', -0.2, 0, 0, push)
+      poseToward(this.flux, 'spine', -0.08, 0, 0, push)
+      poseToward(this.flux, 'head', -0.35, 0, 0, push)
+      poseToward(this.flux, 'hipL', -0.1, 0, -0.06, push)
+      poseToward(this.flux, 'hipR', 0.12, 0, 0.06, push)
+      poseToward(this.flux, 'kneeL', 0.08, 0, 0, push)
+      poseToward(this.flux, 'kneeR', 0.2, 0, 0, push)
+      poseToward(this.flux, 'shoulderL', -2.9, 0, -0.25, push)
+      poseToward(this.flux, 'shoulderR', -2.8, 0, 0.3, push)
+      poseToward(this.flux, 'elbowL', -0.12, 0, 0, push)
+      poseToward(this.flux, 'elbowR', -0.15, 0, 0, push)
+      // At the top of the arc: knees drawn up over the lip, arms still high.
+      poseToward(this.flux, 'chest', 0.12, 0, 0, tuck)
+      poseToward(this.flux, 'hipL', -1.25, 0, -0.08, tuck)
+      poseToward(this.flux, 'hipR', -0.85, 0, 0.08, tuck)
+      poseToward(this.flux, 'kneeL', 1.3, 0, 0, tuck)
+      poseToward(this.flux, 'kneeR', 1.0, 0, 0, tuck)
+      poseToward(this.flux, 'shoulderL', -2.4, 0, -0.35, tuck)
+      poseToward(this.flux, 'shoulderR', -2.2, 0, 0.4, tuck)
+      // Over the lip: the arms come down and out to meet the ledge.
+      poseToward(this.flux, 'shoulderL', -0.9, 0, -0.5, reach)
+      poseToward(this.flux, 'shoulderR', -0.8, 0, 0.55, reach)
+      poseToward(this.flux, 'elbowL', -0.35, 0, 0, reach)
+      poseToward(this.flux, 'elbowR', -0.4, 0, 0, reach)
+      // The landing: down on bent knees, then straight.
+      poseToward(this.flux, 'hipL', -0.9, 0, -0.05, crouch)
+      poseToward(this.flux, 'hipR', -0.9, 0, 0.05, crouch)
+      poseToward(this.flux, 'kneeL', 1.33, 0, 0, crouch)
+      poseToward(this.flux, 'kneeR', 1.33, 0, 0, crouch)
+      poseToward(this.flux, 'chest', 0.22, 0, 0, crouch)
+      if (crouch > 0) nudge(this.flux, 'hips', 0, -0.088 * crouch, 0)
     }
-    // The kick's spark ring on the face, at the foot of the kick.
-    this.ring.visible = u >= 0.8 && u < 1.2
-    this.ring.position.set(KICK_WALL - 0.04, 0.4 + KICK_TOP * up, 0)
+    // The kick's sparks: a ring on the face where he hits it and where he
+    // pushes off.
+    const hit = u >= 0.98 && u < 1.2
+    const kicking = u >= 1.3 && u < 1.55
+    this.ring.visible = hit || kicking
+    this.ring.position.set(KICK_WALL - 0.04, hit ? 0.5 : 0.5 + 0.9 * span(u, 1.3, 1.55), 0)
     this.ring.rotation.set(0, Math.PI / 2, 0)
-    this.ring.scale.setScalar(0.35 + 0.5 * span(u, 0.8, 1.2))
+    this.ring.scale.setScalar(hit ? 0.35 + 0.5 * span(u, 0.98, 1.2) : 0.4 + 0.5 * span(u, 1.3, 1.55))
   }
 
   private poseGel(u: number, t: number): void {

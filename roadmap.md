@@ -566,7 +566,7 @@ Wait for my "go" to start implementation, ask to review the decisions first.
   Done: the tutorial gets a cliff hall right before the Scrapper (after the antechamber): a pit nine metres wide, two drawbridges folded into two towers a wall-kick high (the Blaze practice wall's hologram stands at the first tower's foot), and one blue Rotor Drone hovering over the far lip. One shot takes it and both decks slide out (three telescoping sections, lamp red to green). A chest on the far ledge holds a tuned (blue) buster, once per save. One new Atlas line in all 39 locales; the bot shoots, kicks and crosses.
 - [x] #216 The scrapyard boss crane is hanging in the air and the metal beams are not connected to the wall or some steam beams going down behind the walls, check all other cranes too in that level.
   Done: the Scrapper's crane rails ran 2 m over the walls on nothing; they now rest on posts on the wall tops, like the room cranes' (whose girders hung 0.4 m inside the wall line and now sit on the wall slab too, with a post on every wall cell).
-- [ ] #217
+- [ ] #217 more wall jump platform pathways in level 1, 2, 3, so the player has options which path to go and replay ability, hard path is marked with death skulls along the way and rewards better items and 30% more xp.
 - [ ] #218
 - [ ] #219
 - [ ] #22

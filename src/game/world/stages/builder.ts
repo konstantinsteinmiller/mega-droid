@@ -2,7 +2,7 @@ import {
   CELL, Cell, Ramp, cellCenter, type MapData, type Room, type RoomRole, type Door, type Terrain, type SectionKind,
   type Ladder, type Lift, type Crusher, type RollerLane, type Checkpoint, type RewardSpot, type FoePost,
   type ChestSpot, type SecretSpec, type PitKind, type WindZone, type RailSpec, type WaveSpec, type VentSpec, type NavLink,
-  type IcePillar, type IcicleSpec, type CrumbleSpec, type MagnetRail, type WaterZone, type NeonBridge, type NeonSwitch, type BlackoutSpec, type ChestLoot,
+  type IcePillar, type IcicleSpec, type CrumbleSpec, type DrawbridgeSpec, type MagnetRail, type WaterZone, type NeonBridge, type NeonSwitch, type BlackoutSpec, type ChestLoot,
   type Pillar, type ClimbSpot, challengeSpot
 } from '../levelGen'
 
@@ -93,6 +93,7 @@ export class Builder {
   icePillars: IcePillar[] = []
   icicles: IcicleSpec[] = []
   crumbles: CrumbleSpec[] = []
+  drawbridges: DrawbridgeSpec[] = []
   /** Wall climbs (`world/climbFeature.ts`, placed last). */
   climbs: ClimbSpot[] = []
   /** The beam-in room and its door, if the stage has one (`beamRoom`). */
@@ -388,6 +389,20 @@ export class Builder {
     this.crumbles.push({ i, j, y, w, d })
   }
 
+  /**
+   * A drawbridge (#215): `n` cells of pit from (i, j) along (di, dj) that a
+   * deck slides out over (its top `y`), once the blue drone hovering over
+   * cell `drone` (it hovers over that cell's floor) is shot down.
+   */
+  drawbridge(i: number, j: number, di: number, dj: number, n: number, y: number, drone: { i: number; j: number }): void {
+    this.pits(i, j, i + di * (n - 1), j + dj * (n - 1))
+    const k = this.k(drone.i, drone.j)
+    this.drawbridges.push({
+      i, j, di, dj, n, y, room: this.room[this.k(i - di, j - dj)]!,
+      drone: { x: cellCenter(drone.i), y: this.floor[k]!, z: cellCenter(drone.j) }
+    })
+  }
+
   pitKind(room: number, kind: PitKind): void {
     while (this.pitKinds.length <= room) this.pitKinds.push(undefined)
     this.pitKinds[room] = kind
@@ -470,6 +485,86 @@ export class Builder {
   /** A one-way hop for the objective trail (see `NavLink`). */
   link(from: [number, number], to: [number, number], kind: NavLink['kind']): void {
     this.links.push({ from, to, kind })
+  }
+
+  /**
+   * Append another builder's whole layout, built on a grid of its own (same
+   * width, short enough to fit), `dj` rows down on this one. Its rooms take
+   * the ids after this builder's own and its first room hangs off this
+   * builder's last (join the two with a `corridor` first: it leads into
+   * the next room added, which is that one). Its checkpoints come after this
+   * builder's, so the route order holds.
+   *
+   * A stage built in two parts — a new opening laid in front of an old
+   * layout — keeps the old part's code as it was (its numbers are its own);
+   * only the lists such a layout uses are carried. Anything else on `o`
+   * throws, so a part is never dropped silently.
+   */
+  absorb(o: Builder, dj: number): void {
+    if (o.W !== this.W || o.H + dj > this.H || dj < 0) throw new Error(`[builder] absorb: a ${o.W}×${o.H} layout does not fit ${dj} rows down in ${this.W}×${this.H}`)
+    const lonely: Array<[string, number]> = [
+      ['ladders', o.ladders.length], ['wind', o.wind.length], ['magnets', o.magnets.length], ['water', o.water.length], ['neon', o.neon.length],
+      ['neonSwitches', o.neonSwitches.length], ['rails', o.rails.length], ['waves', o.waves.length], ['icePillars', o.icePillars.length],
+      ['icicles', o.icicles.length], ['climbs', o.climbs.length], ['bossStages', o.bossStages.length], ['iceMask', o.iceMask ? 1 : 0],
+      ['beam', o.beam ? 1 : 0], ['exit', o.exit ? 1 : 0], ['challenge', o.challenge ? 1 : 0], ['blackout', o.blackout ? 1 : 0]
+    ]
+    for (const [name, n] of lonely) if (n) throw new Error(`[builder] absorb: ${name} is not carried over`)
+    const W = this.W
+    const base = this.rooms.length
+    const dbase = this.doors.length
+    const dz = dj * CELL
+    const dk = dj * W
+    for (let j = 0; j < o.H; j++) {
+      for (let i = 0; i < W; i++) {
+        const s = o.k(i, j)
+        if (o.cell[s] === Cell.Void && !o.pit[s]) continue
+        const d = this.k(i, j + dj)
+        this.cell[d] = o.cell[s]!
+        this.room[d] = o.room[s]! >= 0 ? o.room[s]! + base : -1
+        this.floor[d] = o.floor[s]!
+        this.ramp[d] = o.ramp[s]!
+        this.rise[d] = o.rise[s]!
+        this.pit[d] = o.pit[s]!
+      }
+    }
+    const tail = this.rooms[base - 1]
+    for (const r of o.rooms) {
+      const parent = r.parent >= 0 ? r.parent + base : base - 1
+      this.rooms.push({
+        ...r, id: r.id + base, z0: r.z0 + dj, depth: r.depth + base, parent, children: r.children.map(c => c + base), door: -1, spots: [], wallSpots: []
+      })
+      if (r.parent < 0 && tail) tail.children.push(r.id + base)
+    }
+    for (const s of o.sections) this.sections.push(s)
+    o.pitKinds.forEach((p, n) => { this.pitKinds[base + n] = p })
+    for (const d of o.doors) this.doors.push({ ...d, id: d.id + dbase, j: d.j + dj, from: d.from + base, to: d.to + base })
+    for (const l of o.lifts) this.lifts.push({ ...l, az: l.az + dz, bz: l.bz + dz, room: l.room + base })
+    for (const c of o.crushers) this.crushers.push({ ...c, j: c.j + dj, room: c.room + base })
+    for (const l of o.lanes) this.lanes.push({ ...l, z: l.z + dz, room: l.room + base })
+    for (const c of o.checkpoints) this.checkpoints.push({ ...c, z: c.z + dz, room: c.room + base, cells: c.cells.map(k => k + dk) })
+    for (const r of o.rewards) this.rewards.push({ ...r, z: r.z + dz, room: r.room + base })
+    for (const f of o.foes) this.foes.push({ ...f, z: f.z + dz, room: f.room + base, leash: [f.leash[0], f.leash[1] + dz, f.leash[2], f.leash[3] + dz] })
+    for (const c of o.chests) this.chests.push({ ...c, z: c.z + dz, room: c.room + base })
+    for (const s of o.secrets) {
+      this.secrets.push({
+        ...s, room: s.room + base,
+        buttons: s.buttons.map(b => ({ ...b, z: b.z + dz })),
+        panel: { ...s.panel, z: s.panel.z + dz },
+        door: { ...s.door, j: s.door.j + dj },
+        cells: s.cells.map(k => k + dk),
+        prizeAt: { ...s.prizeAt, z: s.prizeAt.z + dz },
+        ...(s.emitter ? { emitter: { ...s.emitter, z: s.emitter.z + dz } } : {}),
+        ...(s.mirrors ? { mirrors: s.mirrors.map(m => ({ ...m, z: m.z + dz })) } : {}),
+        ...(s.tiles ? { tiles: s.tiles.map(p => ({ ...p, z: p.z + dz })) } : {})
+      })
+    }
+    for (const v of o.vents) this.vents.push({ ...v, j: v.j + dj, room: v.room + base })
+    for (const l of o.links) this.links.push({ ...l, from: [l.from[0], l.from[1] + dj], to: [l.to[0], l.to[1] + dj] })
+    for (const c of o.crumbles) this.crumbles.push({ ...c, j: c.j + dj })
+    for (const d of o.drawbridges) this.drawbridges.push({ ...d, j: d.j + dj, room: d.room + base, drone: { ...d.drone, z: d.drone.z + dz } })
+    for (const p of o.pillars) this.pillars.push({ ...p, z: p.z + dz })
+    for (const g of o.guards) this.guards.push(g + base)
+    if (o.skyShoot) this.skyShoot = { ...o.skyShoot, room: o.skyShoot.room + base, z: o.skyShoot.z + dz }
   }
 
   /**
@@ -668,6 +763,7 @@ export const finish = (b: Builder, start: { x: number; z: number; yaw: number },
   for (const p of b.pillars) navBlock[b.k(Math.floor(p.x / CELL), Math.floor(p.z / CELL))] = 1
   if (b.icicles.length) terrain.icicles = b.icicles
   if (b.crumbles.length) terrain.crumbles = b.crumbles
+  if (b.drawbridges.length) terrain.drawbridges = b.drawbridges
   if (b.climbs.length) terrain.climbs = b.climbs
   const map: MapData = {
     seed, w: b.W, h: b.H, cell: b.cell, room: b.room, navBlock, rooms: b.rooms,
@@ -765,6 +861,7 @@ export const mirrorX = (m: MapData): MapData => {
   if (t.icePillars) terrain.icePillars = t.icePillars.map(p => ({ ...p, i: mi(p.i) }))
   if (t.icicles) terrain.icicles = t.icicles.map(c => ({ ...c, i: mi(c.i) }))
   if (t.crumbles) terrain.crumbles = t.crumbles.map(c => ({ ...c, i: mi(c.i + (c.w ?? 1) - 1) }))
+  if (t.drawbridges) terrain.drawbridges = t.drawbridges.map(d => ({ ...d, i: mi(d.i), di: -d.di, drone: { ...d.drone, x: X - d.drone.x } }))
   if (t.climbs) {
     terrain.climbs = t.climbs.map(c => ({
       ...c, cells: c.cells.map(mk), ladders: c.ladders.slice(), top: { ...c.top, i: mi(c.top.i) },

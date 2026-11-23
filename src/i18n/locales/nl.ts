@@ -901,6 +901,10 @@ export default {
         'panel': 'Zie je die rood-blauwe plaat? Schiet erop om de rail om te polen.',
         'rail': 'Magneetrail! De pijlen tonen de trekkracht. Duw erdoorheen, of laat je meevoeren.',
       },
+      'scrapyard': {
+        // The Wake-Up Call's cliff hall (#215)
+        'bridge': 'De bruggen zitten op slot. Schiet de blauwe drone aan de overkant van de kloof neer!',
+      },
       'blaze': {
         // Meltdown Descent (blaze stage)
         'lava': 'Daar beneden is lava. Blijf op het metaal.',
@@ -908,6 +912,9 @@ export default {
         'vents': 'Eerst gesis, dan vuur. Wacht op het gebrul en ga dan.',
         'barrels': 'Vaten! Let op de lampjes en steek ertussendoor over.',
         'hammers': 'Smeedhamers. Tel de maat en ren dan.',
+        'board': "Vex' oude slakkenwagen. Hij rijdt nog. Hou je vast en schiet!",
+        'crest': 'Over de top! Nu bergaf, met drones voor ons.',
+        'guard': 'Wachtdroid! Blokkeer precies als de slag landt. Een perfecte blok verdooft hem.',
       },
       'cryo': {
         // Glacier Run (cryo stage)

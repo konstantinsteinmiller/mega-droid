@@ -903,6 +903,10 @@ export default {
         'panel': 'Şu kırmızı-mavi plakayı gördün mü? Rayı ters çevirmek için ona ateş et.',
         'rail': 'Mıknatıslı ray! Oklar çekimi gösteriyor. Zorla geç ya da akışa kapıl.',
       },
+      'scrapyard': {
+        // The Wake-Up Call's cliff hall (#215)
+        'bridge': 'Köprüler kilitli. Uçurumun karşısındaki mavi dronu vur!',
+      },
       'blaze': {
         // Meltdown Descent (blaze stage)
         'lava': 'Aşağıdaki lav. Metalin üstünde kal.',
@@ -910,6 +914,9 @@ export default {
         'vents': 'Önce tıslama, sonra ateş. Kükremeyi bekle, sonra geç.',
         'barrels': 'Variller! Lambalara bak, aralarından geç.',
         'hammers': 'Demirci çekiçleri. Ritmi say, sonra koş.',
+        'board': "Vex'in eski cüruf kamyonu. Hâlâ çalışıyor. Sıkı tut ve ateş et!",
+        'crest': 'Zirveyi aştık! Şimdi iniş, önümüzde dronlar var.',
+        'guard': 'Muhafız Droid! Vuruş inerken tam zamanında blokla. Kusursuz blok onu sersemletir.',
       },
       'cryo': {
         // Glacier Run (cryo stage)

@@ -901,6 +901,10 @@ export default {
         'panel': '赤と青のプレートが見える？撃つとレールが反転するよ。',
         'rail': '磁力レール！矢印が引く向きだよ。逆らって進むか、乗っちゃおう。',
       },
+      'scrapyard': {
+        // The Wake-Up Call's cliff hall (#215)
+        'bridge': '橋はロックされている。崖の向こうの青いドローンを撃て！',
+      },
       'blaze': {
         // Meltdown Descent (blaze stage)
         'lava': '下は溶岩だ。金属の上から出るな。',
@@ -908,6 +912,9 @@ export default {
         'vents': 'シューッの次は炎だ。噴き終わるのを待って進め。',
         'barrels': 'タルだ！ランプを見て、間をすり抜けろ。',
         'hammers': '鍛造ハンマーだ。リズムを数えて走れ。',
+        'board': 'Vexの古いスラグ運搬車だ。まだ走る。つかまって撃て！',
+        'crest': '頂上を越えた！ここから下りだ、前方にドローン。',
+        'guard': 'ガードロイドだ！攻撃が当たる瞬間にガードしろ。完璧なガードで怯ませられる。',
       },
       'cryo': {
         // Glacier Run (cryo stage)

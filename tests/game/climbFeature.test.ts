@@ -41,7 +41,10 @@ describe('wall climbs in every story stage', () => {
         expect(cl.filter(c => c.tier === 0).length, `${s} #${seed}: the practice wall`).toBe(s === 'blaze' ? 1 : 0)
       }
     }
-    expect(generateWakeUpCall(1).terrain!.climbs).toBeUndefined()
+    // The tutorial's only climbs are the cliff hall's two practice towers (#215).
+    const tut = generateWakeUpCall(1).terrain!.climbs ?? []
+    expect(tut.length).toBe(2)
+    for (const c of tut) expect(c.tier).toBe(0)
   })
 
   it('the tier rises with the sector: one pitch, then two, then a taller second', () => {

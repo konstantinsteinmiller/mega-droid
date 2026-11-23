@@ -30,11 +30,36 @@ describe('Wake-Up Call (the built tutorial)', () => {
     expect(map.doors[g.door]!.boss).toBeFalsy()
   })
 
-  it('has no gap: the gap lesson was cut and every floor is level', () => {
+  it("has no edge-leap gap (that lesson was cut): its one pit is the cliff hall's, crossed on drawbridges (#215)", () => {
     const t = map.terrain!
-    expect(t.links?.some(l => l.kind === 'leap') ?? false).toBe(false)
-    expect(t.pit.some(Boolean)).toBe(false)
+    const cliff = 10
+    expect(map.rooms[cliff]!.role).toBe('combat')
+    // Every pit cell is in the cliff hall, and every floor outside it is level.
+    for (let k = 0; k < t.pit.length; k++) if (t.pit[k]) expect(map.room[k], `cell ${k}`).toBe(cliff)
+    expect(t.pit.some(Boolean)).toBe(true)
     expect(TUTORIAL_STEPS.flat()).not.toContain('gap')
+  })
+
+  it('the cliff hall: a pit nine metres wide, two drawbridges across it, a drone to shoot, a tuned buster in a chest (#215)', () => {
+    const t = map.terrain!
+    expect(map.rooms[11]!.role).toBe('boss')
+    expect(map.doors[map.rooms[11]!.door]!.boss).toBe(true)
+    expect(t.drawbridges).toHaveLength(2)
+    for (const d of t.drawbridges!) {
+      expect(d.n).toBe(3)
+      expect(d.room).toBe(10)
+      // The deck's cells are pit, level with the tower's top, a wall-kick up.
+      for (let n = 0; n < d.n; n++) expect(t.pit[(d.j + d.dj * n) * map.w + d.i + d.di * n]).toBe(1)
+      expect(d.y).toBeGreaterThan(1)
+    }
+    // One drone for both; it hovers across the cliff from the towers.
+    expect(new Set(t.drawbridges!.map(d => d.drone.x)).size).toBe(1)
+    expect(t.drawbridges![0]!.drone.x).toBeGreaterThan(cellCenter(t.drawbridges![0]!.i + 2))
+    // Both towers are a wall-kick (a tier-0 climb): the first teaches it.
+    expect(t.climbs!.map(c => c.tier)).toEqual([0, 0])
+    expect(t.ladders.filter(l => l.kick)).toHaveLength(2)
+    const chest = t.chests!.find(c => c.room === 10)!
+    expect(chest.loot).toMatchObject({ rarity: 'tuned', slot: 'buster' })
   })
 
   it("walls the start room in: the false wall stands in its corridor's mouth, on the room's own wall line", () => {

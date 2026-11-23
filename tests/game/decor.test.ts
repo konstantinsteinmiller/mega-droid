@@ -107,6 +107,24 @@ describe('the set dressing plan', () => {
       expect(c!.y).toBeGreaterThan(m.terrain!.wallTop[r]!)
     }
   })
+
+  it("a crane's girders stand on posts on the walls (#216): none floats", () => {
+    const m = generateWakeUpCall(1)
+    const plan = planDecor(m, 'scrapyard')
+    expect(plan.cranes.length).toBeGreaterThan(0)
+    for (const c of plan.cranes) {
+      const top = m.terrain!.wallTop[c.room]!
+      // The running rail's top is the posts' height (+ the girder under it) over the wall.
+      expect(c.y - top, `room ${c.room}`).toBeCloseTo(0.86, 1)
+      expect(c.posts, `room ${c.room}`).toBeDefined()
+      // Walls to rest on along both runs (a room's walls are mostly solid).
+      expect(c.posts!.minus.length).toBeGreaterThanOrEqual(1)
+      expect(c.posts!.plus.length).toBeGreaterThanOrEqual(1)
+      // Every post inside the run.
+      const len = c.alongX ? c.x1 - c.x0 : c.z1 - c.z0
+      for (const u of [...c.posts!.minus, ...c.posts!.plus]) expect(Math.abs(u)).toBeLessThan(len / 2)
+    }
+  })
 })
 
 // ─── The props themselves ─────────────────────────────────────────────────────

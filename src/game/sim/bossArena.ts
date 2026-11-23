@@ -93,7 +93,7 @@ export class BossArena {
   private barrageT = 0
   enraged = false
 
-  constructor(private readonly host: ArenaHost, readonly room: Room, seed: number) {
+  constructor(private readonly host: ArenaHost, readonly room: Room, seed: number, extraPillar = false) {
     let s = seed >>> 0
     const rng = (): number => {
       s = (s * 1664525 + 1013904223) >>> 0
@@ -110,6 +110,13 @@ export class BossArena {
     for (let k = 0; k < nPillars; k++) {
       const [i, j] = spots[(first + k) % spots.length]!
       if (!busy.has(j * host.map.w + i)) this.addPillar(i, j)
+    }
+    // #211: the Frost Master's Absolute Zero is only dodged behind cover, so
+    // its arena always has a pillar in the middle-back, past the ice.
+    if (extraPillar) {
+      const i = r.x0 + Math.floor(r.w / 2)
+      const j = r.z0 + Math.floor(r.h / 2) + 1
+      if (!busy.has(j * host.map.w + i) && !this.pillars.some(c => Math.hypot(c.p.x - cellCenter(i), c.p.z - cellCenter(j)) < 3)) this.addPillar(i, j)
     }
     // Props: 1–3 along the walls, one cell in (corners and mid-walls).
     const wall: Array<[number, number, number]> = [
@@ -160,6 +167,18 @@ export class BossArena {
     }
     if (hit) this.crack(hit)
     this.blocked++
+  }
+
+  /** A boss's area attack broke on the pillar nearest (x, z) (#211). */
+  crackNear(x: number, z: number): void {
+    let hit: CoverPillar | null = null
+    let best = 3
+    for (const c of this.pillars) {
+      if (c.p.gone) continue
+      const d = Math.hypot(c.p.x - x, c.p.z - z)
+      if (d < best) { best = d; hit = c }
+    }
+    if (hit) this.crack(hit)
   }
 
   /** A boss attack reached Flux (hit, block or parry): the run of blocked

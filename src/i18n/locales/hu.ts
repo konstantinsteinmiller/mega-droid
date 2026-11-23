@@ -938,12 +938,19 @@ export default {
         'panel': 'Látod azt a piros-kék lapot? Lőj rá, és átfordítod a sínt.',
         'rail': 'Mágnessín! A nyilak mutatják a vonzást. Törj át rajta, vagy utazz vele.'
       },
+      'scrapyard': {
+        // The Wake-Up Call's cliff hall (#215)
+        'bridge': 'A hidak zárva vannak. Lődd le a kék drónt a szakadék túloldalán!',
+      },
       'blaze': {
         'lava': 'Ott lent láva van. Maradj a fémen.',
         'leap': 'Gyalog túl széles. Csússz le a peremről, átrepülsz.',
         'vents': 'Sziszegés, aztán tűz. Várd ki a zúgást, aztán menj.',
         'barrels': 'Hordók! Figyeld a lámpákat, és bújj át köztük.',
         'hammers': 'Kovácspörölyök. Számold az ütemet, aztán fuss.',
+        'board': 'Vex régi salakszállító teherautója. Még jár. Kapaszkodj és lőj!',
+        'crest': 'Átjutottunk a csúcson! Most lejtmenet, előttünk drónok.',
+        'guard': 'Gárdoid! Pontosan akkor blokkolj, amikor az ütés leér. A tökéletes blokk elkábítja.',
       },
       'cryo': {
         'ice': 'Jég! Ha elengeded a kart, tovább csúszol.',

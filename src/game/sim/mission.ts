@@ -386,6 +386,8 @@ const PIT_HOLD_MAX = 1.2
 export { DEFEAT_DELAY, RESPAWN_AFTER, SINK_S } from './respawn'
 /** Slide cooldown (s), start to start, before the Slide Boosters cut it
  *  (`stats.slideCdMul`). Long enough that the dodge is a read, not a spam. */
+/** How long a click that could not fire yet is kept (s). */
+const FIRE_BUFFER = 0.22
 const SLIDE_CD = 1.5
 /** No Slide Boosters rank may cut the cooldown below this (s): at rank 3 the
  *  plain 1.5 × 0.55 = 0.825 s let the dodge be spammed again. */
@@ -595,6 +597,10 @@ export class Mission implements GameMode, CombatHost, ObjectiveHost, ExitHost, T
   /** A web's hold on Flux (`World.slowPlayer`): his walk × slowMul for slowT s. */
   private slowMul = 1
   private slowT = 0
+  /** Seconds Flux is frozen solid (#211); a hit that lands ends it. */
+  private frozenT = 0
+  /** A click kept for the moment the buster may fire (`FIRE_BUFFER`). */
+  private fireBufferT = 0
   private lookSens: number
   private vmRoot = new Group()
   private hudT = 0
@@ -993,7 +999,7 @@ export class Mission implements GameMode, CombatHost, ObjectiveHost, ExitHost, T
     if (this.boss && this.setup.tutorial) this.boss.onboard = true
     this.setupChallenge(ng)
     performance.mark('mb:cast')
-    if (this.boss && this.bossRoom) this.arena = new BossArena(this, this.bossRoom, (setup.quest?.seed ?? 1) ^ 0x51ab)
+    if (this.boss && this.bossRoom) this.arena = new BossArena(this, this.bossRoom, (setup.quest?.seed ?? 1) ^ 0x51ab, this.boss.bossId === 'frostMaster')
     // The Scrapper fights under his magnet crane (#108).
     // (Loaded with the Scrapper's arena only: no other map pays for it.)
     if (this.boss?.bossId === 'scrapper' && this.bossRoom) {
@@ -1439,6 +1445,29 @@ export class Mission implements GameMode, CombatHost, ObjectiveHost, ExitHost, T
     this.slowT = Math.max(this.slowT, dur)
   }
 
+  /** Flux frozen solid (`World.freezePlayer`): rooted, and a hit breaks it. */
+  freezePlayer(dur: number): void {
+    this.slowPlayer(0, dur)
+    this.frozenT = dur
+    pushHud({ t: 'flash', color: '#bff3ff', strength: 0.4 })
+    this.fx.sparks(this.player.x, this.player.y + 1, this.player.z, '#e8fbff', 22, 4, 0.3)
+    this.sfx('crit')
+  }
+
+  crackPillar(x: number, z: number): void {
+    this.arena?.crackNear(x, z)
+  }
+
+  takeArenaCrates(): Array<{ x: number; y: number; z: number }> {
+    const out: Array<{ x: number; y: number; z: number }> = []
+    for (const c of this.objects.crates) {
+      if (!c.arena || c.broken) continue
+      out.push({ x: c.x, y: c.y, z: c.z })
+      this.liftCrate(c)
+    }
+    return out
+  }
+
   shake(amount: number): void {
     this.shakeAmt = Math.min(1, this.shakeAmt + amount)
   }
@@ -1608,6 +1637,8 @@ export class Mission implements GameMode, CombatHost, ObjectiveHost, ExitHost, T
     if (e && !c.dead && !this.setup.tutorial && !this.exit.active && !flow.modal &&
       this.fumble.roll(c.charging, isHardHit(taken, c.maxHp, !!e.boss))) this.fumbleCharge()
     if (o.hazard && !c.dead) this.maybeTrapCam(o.hazard, o.fromX, o.fromZ)
+    // A hit shatters the ice (#211, Absolute Zero).
+    if (this.frozenT > 0) { this.frozenT = 0; this.slowT = 0 }
     return 'hit'
   }
 
@@ -5177,10 +5208,22 @@ export class Mission implements GameMode, CombatHost, ObjectiveHost, ExitHost, T
     // ── Fire / charge (MegaMan: shoot on press, charge while held) ──
     // A fumble's flailing arm neither fires nor charges (`sim/fumble.ts`).
     const canAct = c.hurtT <= 0 && c.guardBroken <= 0 && c.slideT <= 0 && !c.blocking && !this.fumble.panicking
+    // A click is never swallowed (#213): one that comes while the last shot's
+    // cooldown runs, or in the last beat of a stagger or a slide, is kept for
+    // FIRE_BUFFER s and fires the moment it may; and at three quick shots in
+    // flight the oldest is retired, not the new one refused (a long open line
+    // left the buster silent for most of a second).
     if (first && inp.firePressed && canAct && this.input.fireHeld !== undefined) {
-      if (c.fireCd <= 0 && this.activePellets() < 3) this.firePellet()
+      if (c.fireCd <= 0) this.quickShot()
+      else this.fireBufferT = FIRE_BUFFER
       c.charging = true
       c.charge = 0
+    } else if (first && inp.firePressed && !c.dead && !c.blocking && !this.fumble.panicking && (c.hurtT > 0 || c.slideT > 0)) {
+      this.fireBufferT = FIRE_BUFFER
+    }
+    if (this.fireBufferT > 0) {
+      this.fireBufferT -= dt
+      if (canAct && !c.dead && c.fireCd <= 0) this.quickShot()
     }
     // The panic is over and fire is still held: the charge starts again.
     if (recovered && inp.fireHeld && canAct && !c.dead && !c.charging) {
@@ -5230,7 +5273,7 @@ export class Mission implements GameMode, CombatHost, ObjectiveHost, ExitHost, T
       c.slideCd = 0
       c.power = Math.max(c.power, st.slideCost)
     }
-    if (first && inp.slideQueued && !kicked && c.slideCd <= 0 && c.slideT <= 0 && c.power >= st.slideCost && !this.fumble.stunned && this.flatT <= 0 && (!this.climb || this.climb.canSlide(p))) {
+    if (first && inp.slideQueued && !kicked && c.slideCd <= 0 && c.slideT <= 0 && this.frozenT <= 0 && c.power >= st.slideCost && !this.fumble.stunned && this.flatT <= 0 && (!this.climb || this.climb.canSlide(p))) {
       let dx = 0
       let dz = 0
       const stick = Math.hypot(inp.moveX, inp.moveY)
@@ -5342,6 +5385,7 @@ export class Mission implements GameMode, CombatHost, ObjectiveHost, ExitHost, T
     }
     if (this.climb) this.climb.setPull(pvx, pvz)
     // A web underfoot (an Arc Spider's): the walk and a slide drag.
+    if (this.frozenT > 0) this.frozenT -= dt
     if (this.slowT > 0) {
       this.slowT -= dt
       if (!air) {
@@ -5372,6 +5416,13 @@ export class Mission implements GameMode, CombatHost, ObjectiveHost, ExitHost, T
     p.bob += dt * (4.2 + speed * 1.35)
     this.rideRattle += ((riding && carried > 0.4 ? Math.min(1, carried / WALK_SPEED) : 0) - this.rideRattle) * Math.min(1, dt * 6)
     this.rattleT += dt * 30
+  }
+
+  /** A quick shot now; at three in flight the oldest makes room. */
+  private quickShot(): void {
+    if (this.activePellets() >= 3) this.system.retireOldestPellet()
+    this.fireBufferT = 0
+    this.firePellet()
   }
 
   private activePellets(): number {

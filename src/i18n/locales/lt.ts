@@ -938,12 +938,19 @@ export default {
         'panel': 'Matai tą raudonai mėlyną plokštę? Šauk į ją, kad perjungtum bėgį.',
         'rail': 'Magnetinis bėgis! Rodyklės rodo trauką. Prasiveržk arba važiuok kartu.'
       },
+      'scrapyard': {
+        // The Wake-Up Call's cliff hall (#215)
+        'bridge': 'Tiltai užrakinti. Nušauk mėlyną droną kitoje bedugnės pusėje!',
+      },
       'blaze': {
         'lava': 'Ten apačioje lava. Laikykis ant metalo.',
         'leap': 'Per platu pereiti. Nuslysk nuo krašto – perskrisi.',
         'vents': 'Šnypštimas, tada ugnis. Praleisk riaumojimą ir eik.',
         'barrels': 'Statinės! Stebėk lempas, pereik tarp jų.',
         'hammers': 'Kalvės kūjai. Skaičiuok taktą, tada bėk.',
+        'board': 'Senas Vex šlako sunkvežimis. Dar važiuoja. Laikykis ir šaudyk!',
+        'crest': 'Perkopėme viršūnę! Dabar žemyn, priekyje dronai.',
+        'guard': 'Sargdroidas! Blokuok tiksliai, kai smūgis nusileidžia. Tobulas blokas jį apsvaigina.',
       },
       'cryo': {
         'ice': 'Ledas! Paleisk vairalazdę – ir toliau slysi.',

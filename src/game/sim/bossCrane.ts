@@ -1,5 +1,6 @@
 import { Group, Mesh, type Object3D } from 'three'
-import { CELL, type Room } from '../world/levelGen'
+import { CELL, Cell, WALL_H, type Room } from '../world/levelGen'
+import { RAIL_POST_H } from '../models/gantryCrane'
 import { floorAt, type Nav } from '../world/nav'
 import { rbox, rcyl, xform, paint, merge } from '../models/kit'
 import { toonVC, outlineMat } from '../models/toon'
@@ -39,12 +40,12 @@ export const BOSS_COST = 0.06
 export const CRANE_MAX = 2
 /** The crane's travel to a spot (s): it rolls there before the ring opens. */
 const TRAVEL = 1.2
-/** The rails' height over the floor, and the magnet's cable under them (m):
- *  the crate it carries hangs from 3 m, well over Flux's head. */
-const RAIL_H = 5.6
-const HANG = 1.6
-/** The bottom of a carried crate over the floor (m). */
-const CRATE_Y = RAIL_H + 0.5 - HANG - 1.5
+/** The magnet's cable under the rails (m): the crate it carries hangs well
+ *  over Flux's head. The rails themselves run on the walls' tops (#216: they
+ *  hung 2 m over them, on nothing), on steel posts RAIL_POST_H tall. */
+const HANG = 0.8
+/** A rail girder's own thickness (m): its middle stands half of it over the posts. */
+const GIRDER = 0.35
 
 export interface CraneHost extends DropHost {
   nav: Nav
@@ -77,6 +78,8 @@ export class BossCrane {
   private readonly z0: number
   private readonly z1: number
   readonly y: number
+  /** The bottom of a carried crate over the floor (m). */
+  readonly crateY: number
 
   constructor(private readonly host: CraneHost, readonly room: Room) {
     this.drops = new Drops(host)
@@ -88,12 +91,30 @@ export class BossCrane {
     const cz = (room.z0 + room.h / 2) * CELL
     this.y = Math.max(0, floorAt(host.nav, cx, cz))
     const t = host.theme
-    const len = room.w * CELL
-    const span = room.h * CELL
-    // The two rails along the walls, on the room's x axis.
-    const rails = merge([-1, 1].map(s => xform(paint(rbox(len, 0.35, 0.45, 0.08), t.pilaster), [0, 0, s * (span / 2 - 0.4)])))
-    const railMesh = this.toon(rails)
-    railMesh.position.set(cx, this.y + RAIL_H + 0.5, cz)
+    const len = room.w * CELL + 0.4
+    // The rails stand on the two long walls' slabs, 0.1 out of the room.
+    const span = room.h * CELL + 0.2
+    const map = host.nav.map
+    const wallTop = map.terrain?.wallTop?.[room.id] ?? WALL_H
+    const railY = wallTop + RAIL_POST_H + GIRDER / 2
+    this.crateY = railY - this.y - HANG - 1.5
+    // A post on every cell of the long walls that has one.
+    const wallAt = (i: number, j: number, dj: number): boolean =>
+      i >= 0 && i < map.w && j + dj >= 0 && j + dj < map.h && map.cell[(j + dj) * map.w + i] === Cell.Void
+    const railGeo = [-1, 1].flatMap(s => {
+      const z = s * span / 2
+      const jEdge = s < 0 ? room.z0 : room.z0 + room.h - 1
+      const parts = [xform(paint(rbox(len, GIRDER, 0.45, 0.08), t.pilaster), [0, 0, z])]
+      for (let n = 0; n < room.w; n++) {
+        if (!wallAt(room.x0 + n, jEdge, s)) continue
+        const u = (n + 0.5 - room.w / 2) * CELL
+        parts.push(xform(paint(rbox(0.24, RAIL_POST_H + 0.1, 0.2, 0.06), t.trim), [u, -GIRDER / 2 - RAIL_POST_H / 2 + 0.03, z]))
+        parts.push(xform(paint(rbox(0.4, 0.08, 0.3, 0.03), t.trim), [u, -GIRDER / 2 - RAIL_POST_H + 0.03, z]))
+      }
+      return parts
+    })
+    const railMesh = this.toon(merge(railGeo))
+    railMesh.position.set(cx, railY, cz)
     this.root.add(railMesh)
     // The bridge spans the rails and rolls along x; the trolley rolls along it.
     this.bridge = new Group()
@@ -101,7 +122,7 @@ export class BossCrane {
       xform(paint(rbox(0.6, 0.5, span - 0.6, 0.1), '#e0a21a'), [0, 0, 0]),
       ...[-1, 1].map(s => xform(paint(rbox(0.9, 0.35, 0.6, 0.08), t.trim), [0, 0.1, s * (span / 2 - 0.4)]))
     ])))
-    this.bridge.position.set(cx, this.y + RAIL_H + 0.5, cz)
+    this.bridge.position.set(cx, railY, cz)
     this.trolley = new Group()
     this.trolley.add(this.toon(paint(rbox(0.9, 0.5, 0.9, 0.12), '#3a3f4a')))
     this.cable = this.toon(paint(rcyl(0.04, 1, 0.01, 6), '#202430'))
@@ -164,7 +185,7 @@ export class BossCrane {
       const k = Math.min(1, this.t / TRAVEL)
       const e = k * k * (3 - 2 * k)
       this.at(this.from.x + (this.to.x - this.from.x) * e, this.from.z + (this.to.z - this.from.z) * e)
-      this.hanging.position.set(this.bridge.position.x, this.y + CRATE_Y, this.bridge.position.z + this.trolley.position.z)
+      this.hanging.position.set(this.bridge.position.x, this.y + this.crateY, this.bridge.position.z + this.trolley.position.z)
       if (k >= 1) this.release(boss)
       return
     }
@@ -204,7 +225,7 @@ export class BossCrane {
     this.carry = { x, z }
     this.drops.drop({
       x, z, y: this.y,
-      warn: CRANE_WARN, fall: CRANE_FALL, height: CRATE_Y,
+      warn: CRANE_WARN, fall: CRANE_FALL, height: this.crateY,
       reach: 0.9, cost: CRANE_COST, mesh: this.hanging, sound: 'alert', hazard: 'crate', color: '#ffb12a',
       onLand: () => this.landed(boss)
     })

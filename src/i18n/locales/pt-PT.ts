@@ -938,12 +938,19 @@ export default {
         'panel': 'Vês aquela placa vermelha e azul? Dispara contra ela para inverter o carril.',
         'rail': 'Carril magnético! As setas mostram a atração. Força contra ela, ou deixa-te levar.',
       },
+      'scrapyard': {
+        // The Wake-Up Call's cliff hall (#215)
+        'bridge': 'As pontes estão bloqueadas. Dispara ao drone azul do outro lado do precipício!',
+      },
       'blaze': {
         'lava': 'Aquilo lá em baixo é lava. Fica no metal.',
         'leap': 'Largo demais para ir a pé. Desliza pela borda e passas.',
         'vents': 'Primeiro o silvo, depois o fogo. Deixa passar o rugido e vai.',
         'barrels': 'Barris! Olha para as luzes e passa entre eles.',
         'hammers': 'Martelos de forja. Conta o ritmo e corre.',
+        'board': 'O velho camião de escória do Vex. Ainda anda. Agarra-te e dispara!',
+        'crest': 'Passámos o cume! Agora a descer, com drones à frente.',
+        'guard': 'Guardroide! Bloqueia mesmo quando o golpe aterra. Um bloqueio perfeito atordoa-o.',
       },
       'cryo': {
         'ice': 'Gelo! Larga o manípulo e continuas a deslizar.',

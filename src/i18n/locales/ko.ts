@@ -901,6 +901,10 @@ export default {
         'panel': '저 빨강-파랑 판 보여? 쏘면 레일이 뒤집혀.',
         'rail': '자석 레일! 화살표가 당기는 방향이야. 버티며 가거나, 타고 가!',
       },
+      'scrapyard': {
+        // The Wake-Up Call's cliff hall (#215)
+        'bridge': '다리가 잠겨 있어. 절벽 건너편의 파란 드론을 쏴!',
+      },
       'blaze': {
         // Meltdown Descent (blaze stage)
         'lava': '아래는 용암이야. 금속 위에만 있어.',
@@ -908,6 +912,9 @@ export default {
         'vents': '쉿 소리 다음엔 불이야. 불길이 멎으면 가.',
         'barrels': '통이다! 램프를 보고 사이로 건너.',
         'hammers': '단조 해머야. 박자를 세고 달려.',
+        'board': 'Vex의 낡은 광재 운반차야. 아직 달려. 꽉 잡고 쏴!',
+        'crest': '정상을 넘었어! 이제 내리막이야, 앞에 드론이 있어.',
+        'guard': '가드로이드야! 공격이 닿는 순간에 맞춰 막아. 완벽한 막기는 기절시켜.',
       },
       'cryo': {
         // Glacier Run (cryo stage)

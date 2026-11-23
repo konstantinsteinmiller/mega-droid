@@ -18,6 +18,7 @@ import { SecretsFeature } from './secrets'
 import { MagnetFeature, polarityCues } from './stages/magnet'
 import { WaterFeature } from './stages/water'
 import { NeonFeature } from './stages/neon'
+import { DrawbridgeFeature } from './stages/drawbridge'
 
 /**
  * ─── Stage features: the platform stages' mechanics, one file each ───────────
@@ -115,9 +116,9 @@ export const buildStageFeatures = (host: ClimbHost, t: Terrain, run: StageRun): 
 
   // ── volt (Rail Rush) ──
   // (The Deep Mine's cart came later: its slot is at the end.)
-  const rail = t.rails?.[0] && host.theme.id !== 'drill' ? new RailFeature(host, t.rails[0]) : null
+  const rail = t.rails?.[0] && host.theme.id !== 'drill' && host.theme.id !== 'blaze' ? new RailFeature(host, t.rails[0]) : null
   if (rail) out.push(rail)
-  if (t.waves) out.push(new WaveFeature(host, t.waves, rail))
+  if (t.waves && host.theme.id !== 'blaze') out.push(new WaveFeature(host, t.waves, rail))
   if (t.vents?.some(v => v.kind === 'shock')) out.push(new ShockFeature(host, t.vents))
 
   // ── gale (Sky Docks) ──
@@ -140,6 +141,16 @@ export const buildStageFeatures = (host: ClimbHost, t: Terrain, run: StageRun): 
 
   // ── drill (Deep Mine): the mine cart (#111), after every older slot ──
   if (host.theme.id === 'drill' && t.rails?.[0]) out.push(new RailFeature(host, t.rails[0]))
+
+  // ── blaze (Meltdown Descent): the lorry ride (#212) and its drones, after every older slot ──
+  if (host.theme.id === 'blaze' && t.rails?.[0]) {
+    const lorry = new RailFeature(host, t.rails[0])
+    out.push(lorry)
+    if (t.waves) out.push(new WaveFeature(host, t.waves, lorry))
+  }
+
+  // ── the Wake-Up Call's cliff hall: drawbridges lowered by a drone (#215), last ──
+  if (t.drawbridges?.length) out.push(new DrawbridgeFeature(host, t))
 
   return out
 }

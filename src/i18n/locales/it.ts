@@ -901,6 +901,10 @@ export default {
         'panel': 'Vedi quella piastra rossa e blu? Sparale per invertire il binario.',
         'rail': "Binario magnetico! Le frecce mostrano l'attrazione. Resisti, o fatti portare.",
       },
+      'scrapyard': {
+        // The Wake-Up Call's cliff hall (#215)
+        'bridge': "I ponti sono bloccati. Spara al drone blu dall'altra parte del baratro!",
+      },
       'blaze': {
         // Meltdown Descent (blaze stage)
         'lava': "Laggiù c'è lava. Resta sul metallo.",
@@ -908,6 +912,9 @@ export default {
         'vents': 'Prima il sibilo, poi il fuoco. Aspetta il ruggito, poi vai.',
         'barrels': "Barili! Guarda le luci e passa tra uno e l'altro.",
         'hammers': 'Magli da forgia. Conta il ritmo, poi corri.',
+        'board': 'Il vecchio camion per scorie di Vex. Funziona ancora. Reggiti e spara!',
+        'crest': 'Oltre la cima! Ora in discesa, con droni davanti.',
+        'guard': 'Guardroide! Para proprio quando il colpo arriva. Una parata perfetta lo stordisce.',
       },
       'cryo': {
         // Glacier Run (cryo stage)

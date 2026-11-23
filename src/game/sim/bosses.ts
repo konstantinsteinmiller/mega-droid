@@ -9,6 +9,7 @@ import { newBossAnim, stepBossAnim } from '../models/bossAnim'
 import { makeTeleRing, setTeleRing, makeBlobShadow } from '../fx/markers'
 import { scaleDmg, scaleHp } from '../data/enemies'
 import { moveCircle, hasLineOfSight, isSolidAt } from '../world/nav'
+import type { Pillar } from '../world/levelGen'
 import { cellCenter, type Room } from '../world/levelGen'
 import { PARRY_WINDOW, stepMotion, keepOffPlayer } from './enemies'
 import { PLAYER_R, EYE_H } from './constants'
@@ -121,7 +122,20 @@ const PATTERN: Record<string, { tele: number; red: boolean }> = {
   rotorStorm: { tele: 0.8, red: false },
   // #188 Every Master's two charged attacks (`bossSpecial`)
   chargedBlast: { tele: 0.35, red: true },
-  homingSalvo: { tele: 0.7, red: false }
+  homingSalvo: { tele: 0.7, red: false },
+  // #211 Each Master's second-stage attack
+  whirlwind: { tele: 0.9, red: true },
+  fireTornado: { tele: 0.9, red: true },
+  absoluteZero: { tele: 0.9, red: true },
+  shortCircuit: { tele: 0.7, red: false },
+  razorCyclone: { tele: 0.8, red: false },
+  scrapStorm: { tele: 0.9, red: false },
+  decoyBurrow: { tele: 0.6, red: true },
+  floodRise: { tele: 1.2, red: true },
+  afterimage: { tele: 0.9, red: false },
+  carpetBomb: { tele: 1.0, red: true },
+  medley: { tele: 0.9, red: false },
+  coreSweep: { tele: 1.2, red: true }
 }
 
 /**
@@ -183,6 +197,99 @@ const BURROW_R = 2.3
 const POLE_PULL_T = 1.8
 const POLE_PULL_S = 3.4
 const POLE_CLAMP_R = 2.4
+
+// ─── #211: each Master's second-stage attack ────────────────────────────────
+
+/** Below half health the new attack takes this share of the picks (the first
+ *  after the roar is always it), never twice in a row. */
+const FRESH_SHARE = 0.4
+/** Seconds before an attack may come again (Absolute Zero is rare by design). */
+const FRESH_COOLDOWN: Record<string, number> = { absoluteZero: 20 }
+const lastUse = new WeakMap<Enemy, Record<string, number>>()
+
+/** The Scrapper's whirlwind: its speed (m/s; faster than a walk), how fast it
+ *  can turn after Flux (rad/s), the blades' reach and how long it hunts (s). */
+const WIND_V = 5.5
+const WIND_TURN = 1.5
+const WIND_R = 2.4
+const WIND_T = 4
+/** The Blaze Master's fire tornado: the climb, the whirl and a burst's gap (s), its drift (m/s). */
+const TORNADO_RISE = 0.6
+const TORNADO_SPIN = 4.8
+const TORNADO_TICK = 0.6
+const TORNADO_DRIFT = 2.2
+/** Absolute Zero: how long it freezes Flux (s). */
+const FREEZE_S = 3
+/** The Volt Master's short circuit: hops, their gap (s) and how near it lands (m). */
+const HOPS = 3
+const HOP_GAP = 0.45
+const HOP_NEAR = 3.2
+/** The Tide Master's flood: the wait (s) and how long it stands (s), Flux's walk in it. */
+const FLOOD_WAIT = 1.0
+const FLOOD_S = 4
+const FLOOD_SLOW = 0.6
+/** The Neon Master's afterimages: dashes, their gap (s), the blink's distance (m). */
+const GHOSTS = 3
+const GHOST_GAP = 0.6
+const GHOST_FROM = 7
+/** The Rotor Master's carpet: bombs a strip, spacing (m), strips' offset (m). */
+const CARPET_N = 8
+const CARPET_STEP = 2.6
+const CARPET_LANE = 5.5
+/** Vex's Core sweep: its turn (s) and the beam's length (m). */
+const SWEEP_T = 3.5
+const SWEEP_LEN = 14
+
+const _dry = new Color('#9dffc2')
+
+/** The cover pillar standing between (ax, az) and (bx, bz), if any. */
+const pillarBetween = (w: World, ax: number, az: number, bx: number, bz: number): Pillar | null => {
+  const dx = bx - ax
+  const dz = bz - az
+  const l2 = dx * dx + dz * dz || 1
+  for (const c of w.map.pillars) {
+    if (c.gone) continue
+    const t = Math.max(0, Math.min(1, ((c.x - ax) * dx + (c.z - az) * dz) / l2))
+    if (Math.hypot(ax + dx * t - c.x, az + dz * t - c.z) < c.r + 0.35) return c
+  }
+  return null
+}
+
+/** Whether (x, z) is inside `room`'s cells. */
+const inRoom = (room: Room | null, x: number, z: number): boolean =>
+  !room || (x >= room.x0 * 3 && x < (room.x0 + room.w) * 3 && z >= room.z0 * 3 && z < (room.z0 + room.h) * 3)
+
+/** A free spot `r` m from Flux, near bearing `a` (from him), in the room. */
+const spotNear = (w: World, room: Room | null, a: number, r: number): [number, number] | null => {
+  const p = w.player
+  for (let k = 0; k < 9; k++) {
+    const aa = a + Math.ceil(k / 2) * 0.45 * (k % 2 ? 1 : -1)
+    const x = p.x + Math.sin(aa) * r
+    const z = p.z + Math.cos(aa) * r
+    if (inRoom(room, x, z) && !isSolidAt(w.nav, x, z)) return [x, z]
+  }
+  return null
+}
+
+/** The scrap the Magnet Master flings: where each piece starts. */
+const scrapQ = new WeakMap<Enemy, Array<{ x: number; y: number; z: number }>>()
+/** The Drill Master's decoy trails. */
+const decoyQ = new WeakMap<Enemy, Array<{ x: number; z: number }>>()
+/** Vex's medley: the attacks still to run (`n` the one running, `gap` the pause before the next). */
+const medleyQ = new WeakMap<Enemy, { ids: string[]; n: number; gap: number }>()
+/** What the Medley may chain: quick, no stun on the user, none that needs cover or a long wait. */
+const MEDLEY_POOL = ['shortCircuit', 'razorCyclone', 'carpetBomb', 'afterimage', 'scrapStorm']
+
+/** The attack that is new in this stage (#211), when it can start now. */
+const freshAttack = (w: World, e: Enemy, d: number): string | null => {
+  if (e.onboard) return null
+  const stage = e.bossStage ?? 0
+  const id = e.bossId === 'vexMk1' ? (stage === 1 ? 'medley' : stage >= 2 ? 'coreSweep' : null) : e.phase2 ? bdef(e).stage2 : null
+  if (!id || !bossCanStart(w, e.x, e.z, id, d)) return null
+  const cd = FRESH_COOLDOWN[id]
+  if (cd && w.time - (lastUse.get(e)?.[id] ?? -999) < cd) return null
+  return id
+}
 
 // ─── Intro / phase control (called by the mission) ──────────────────────────
 
@@ -298,6 +405,7 @@ const bossTick = (w: World, e: Enemy, dt: number, room: Room | null): void => {
   // Phase 2: roar (invulnerable beat) + ring burst
   if (!e.phase2 && e.hp < e.maxHp * 0.5 && (e.state === 'engage' || e.state === 'recover')) {
     e.phase2 = true
+    e.newSeen = false
     e.state = 'act'
     e.attack = 'roar'
     e.st = 0
@@ -342,9 +450,18 @@ const bossTick = (w: World, e: Enemy, dt: number, room: Room | null): void => {
       // Only a pattern that reaches him from here (#180): none does, and it
       // keeps closing in (the strafe above walks it into its band).
       const pool = e.cd <= 0 && !special ? (e.phase2 ? [...def.patterns, ...def.patterns2] : def.patterns).filter(a => bossCanStart(w, e.x, e.z, a, d)) : []
-      if (special || pool.length) {
-        let pick = special ?? pool[Math.floor(Math.random() * pool.length)]!
-        if (!special && pick === e.attack && pool.length > 1) pick = pool[(pool.indexOf(pick) + 1) % pool.length]!
+      // #211 The attack new to this stage: first after the roar, then often.
+      const fresh = !special && e.cd <= 0 ? freshAttack(w, e, d) : null
+      const wantFresh = !!fresh && (!e.newSeen || (Math.random() < FRESH_SHARE && e.attack !== fresh))
+      if (special || wantFresh || pool.length) {
+        let pick = special ?? (wantFresh ? fresh! : pool[Math.floor(Math.random() * pool.length)]!)
+        if (!special && !wantFresh && pick === e.attack && pool.length > 1) pick = pool[(pool.indexOf(pick) + 1) % pool.length]!
+        if (pick === fresh) {
+          e.newSeen = true
+          const u = lastUse.get(e) ?? {}
+          u[pick] = w.time
+          lastUse.set(e, u)
+        }
         if (!blastWaits) e.bossN = (e.bossN ?? 0) + 1
         const meta = PATTERN[pick] ?? { tele: 0.8, red: false }
         e.attack = pick
@@ -363,13 +480,15 @@ const bossTick = (w: World, e: Enemy, dt: number, room: Room | null): void => {
     }
     case 'tele': {
       faceTo(e, w.player.x, w.player.z, e.attack === 'charge' || e.attack === 'dashSlash' ? 3 : 7, dt)
-      if (e.attack === 'dive') e.y += (4 - e.y) * Math.min(1, dt * 3)
+      if (e.attack === 'dive' || e.attack === 'carpetBomb') e.y += (4 - e.y) * Math.min(1, dt * 3)
       const pw = Math.min(0.5, PARRY_WINDOW / e.teleDur)
       setTeleRing(e.ring, e.st / e.teleDur, e.teleRed, pw, 1.4 * def.scale)
       if (e.st >= e.teleDur) {
         e.state = 'act'
         e.st = 0
         e.step = 0
+        e.a = 0
+        e.b = 0
         e.sx = e.x
         e.sz = e.z
         e.ring.visible = false
@@ -456,8 +575,37 @@ const lightning = (w: World, ax: number, ay: number, az: number, bx: number, by:
   }
 }
 
-/** Run the current pattern; return true when it is finished. */
+/** Run the current pattern; return true when it is finished. Vex's medley
+ *  (#211) runs two others one after the other under its own name. */
 const runPattern = (w: World, e: Enemy, dt: number, d: number, room: Room | null): boolean => {
+  const q = medleyQ.get(e)
+  // A medley cut short (stunned, parried) leaves its queue behind: another attack now owns the boss.
+  if (q && e.attack !== 'medley' && !q.ids.includes(e.attack)) medleyQ.delete(e)
+  if (!q || !medleyQ.has(e)) return runOne(w, e, dt, d, room)
+  if (q.gap > 0) {
+    q.gap -= dt
+    if (q.gap <= 0) {
+      e.attack = q.ids[q.n]!
+      e.st = 0
+      e.step = 0
+      e.a = 0
+      e.b = 0
+      e.hitPlayer = false
+    }
+    return false
+  }
+  if (!runOne(w, e, dt, d, room)) return false
+  q.n++
+  if (q.n >= q.ids.length) {
+    medleyQ.delete(e)
+    e.attack = 'medley'
+    return true
+  }
+  q.gap = 0.6
+  return false
+}
+
+const runOne = (w: World, e: Enemy, dt: number, d: number, room: Room | null): boolean => {
   const def = bdef(e)
   const s = def.scale
   const p = w.player
@@ -807,7 +955,11 @@ const runPattern = (w: World, e: Enemy, dt: number, d: number, room: Room | null
       }
       return e.st > POLE_PULL_T + 0.35
     }
-    case 'burrow': {
+    case 'burrow':
+    case 'decoyBurrow': {
+      // #211 The decoy burrow: two false dust trails run after Flux from the same spot; only the real one bursts up (its ring marks it).
+      const decoy = e.attack === 'decoyBurrow'
+      const BT = decoy ? BURROW_T + 0.5 : BURROW_T
       // Down into the floor (untouchable), a dust trail chasing Flux; the
       // marker shows where it will burst up, then it does.
       if (e.step === 0) {
@@ -816,21 +968,39 @@ const runPattern = (w: World, e: Enemy, dt: number, d: number, room: Room | null
         e.buried = true
         w.fx.sparks(e.x, 0.3, e.z, '#8a6a52', 20, 6, 0.3)
         w.sfx('stomp', e.x, e.z)
+        if (decoy) decoyQ.set(e, [{ x: e.x, z: e.z }, { x: e.x, z: e.z }])
       }
       if (e.step === 1) {
+        const fakes = decoy ? decoyQ.get(e) : undefined
+        if (fakes) {
+          for (let k = 0; k < fakes.length; k++) {
+            const f = fakes[k]!
+            const a = k * 2.4 + 1.1 + e.st * 1.2
+            const gx = p.x + Math.cos(a) * 3.5 - f.x
+            const gz = p.z + Math.sin(a) * 3.5 - f.z
+            const gl = Math.hypot(gx, gz) || 1
+            f.x += (gx / gl) * BURROW_SPEED * dt
+            f.z += (gz / gl) * BURROW_SPEED * dt
+            if (Math.random() < 0.7) w.fx.emit({ x: f.x + (Math.random() - 0.5) * 1.2, y: 0.1, z: f.z + (Math.random() - 0.5) * 1.2, vy: 1.5 + Math.random() * 1.5, color: Math.random() < 0.5 ? '#8a6a52' : '#c9b08a', size: 0.5, sizeEnd: 0.1, life: 0.55, gravity: 3 })
+          }
+        }
         const dx = p.x - e.x
         const dz = p.z - e.z
         const l = Math.hypot(dx, dz)
         if (l > 0.3) step(w, e, (dx / l) * BURROW_SPEED * dt, (dz / l) * BURROW_SPEED * dt)
         if (Math.random() < 0.7) w.fx.emit({ x: e.x + (Math.random() - 0.5) * 1.2, y: 0.1, z: e.z + (Math.random() - 0.5) * 1.2, vy: 1.5 + Math.random() * 1.5, color: Math.random() < 0.5 ? '#8a6a52' : '#c9b08a', size: 0.5, sizeEnd: 0.1, life: 0.55, gravity: 3 })
-        if (e.st >= BURROW_T - BURROW_WARN && e.a === 0) {
+        if (e.st >= BT - BURROW_WARN && e.a === 0) {
           e.a = 1
           w.markers.spawn(e.x, e.z, BURROW_R, BURROW_WARN + 0.2, e)
         }
-        if (e.st >= BURROW_T) {
+        if (e.st >= BT) {
           e.step = 2
           e.a = 0
           e.buried = false
+          for (const f of fakes ?? []) {
+            w.fx.sparks(f.x, 0.4, f.z, '#8a6a52', 14, 5, 0.25)
+            w.sfx('stomp', f.x, f.z)
+          }
           w.shocks.spawn(e.x, 0.05, e.z, BURROW_R + 0.6, def.color, 0.45)
           w.fx.sparks(e.x, 0.5, e.z, '#ffd35a', 26, 9, 0.28)
           w.shake(0.5)
@@ -839,7 +1009,7 @@ const runPattern = (w: World, e: Enemy, dt: number, d: number, room: Room | null
         }
         return false
       }
-      return e.st > BURROW_T + 0.5
+      return e.st > BT + 0.5
     }
     case 'drillBombs': {
       // Two bombs lobbed either side of Flux, then one at him.
@@ -874,6 +1044,292 @@ const runPattern = (w: World, e: Enemy, dt: number, d: number, room: Room | null
         e.step++
       }
       return e.st > 1.7
+    }
+    case 'whirlwind': {
+      // #211 The Scrapper hunts Flux in a spin of blades, faster than a walk but slow to turn: a sidestep does not lose it, a slide through it or a perfect block does. Into a wall, it is dizzy.
+      if (e.step === 0) {
+        e.step = 1
+        e.a = Math.atan2(p.x - e.x, p.z - e.z)
+        e.b = 0
+        w.sfx('dash', e.x, e.z)
+      }
+      const want = Math.atan2(p.x - e.x, p.z - e.z)
+      e.a += Math.max(-WIND_TURN * dt, Math.min(WIND_TURN * dt, angDiff(want, e.a)))
+      const sp = Math.min(WIND_V, 2.5 + e.st * 3.5)
+      const got = step(w, e, Math.sin(e.a) * sp * dt, Math.cos(e.a) * sp * dt)
+      e.yaw += 16 * dt
+      if (Math.random() < 0.9) {
+        const a = Math.random() * Math.PI * 2
+        w.fx.emit({ x: e.x + Math.sin(a) * WIND_R * 0.9, y: 0.4 + Math.random() * 1.4, z: e.z + Math.cos(a) * WIND_R * 0.9, vx: Math.cos(a) * 4, vz: -Math.sin(a) * 4, color: Math.random() < 0.5 ? '#ffe07a' : '#d8dde6', size: 0.4, sizeEnd: 0.08, life: 0.3 })
+      }
+      e.b -= dt
+      if (e.b <= 0 && d < WIND_R + PLAYER_R) {
+        e.b = 1
+        if (w.hitPlayer(e, Math.round(e.dmg * 1.2), { blockable: false, parryable: true, fromX: e.x, fromZ: e.z, kind: 'melee' }) === 'parry') return false
+      }
+      if (got < 0.35 && e.st > 0.5) {
+        w.fx.sparks(e.x + Math.sin(e.a), 1, e.z + Math.cos(e.a), '#ffe07a', 20, 7)
+        w.shake(0.35)
+        w.sfx('bonk', e.x, e.z)
+        e.state = 'stun'
+        e.stunT = 1.4
+        e.st = 0
+        pushHud({ t: 'text', x: e.x, y: 2.8, z: e.z, key: 'combat.dizzy', color: '#ffe07a' })
+        return false
+      }
+      return e.st > WIND_T
+    }
+    case 'fireTornado': {
+      // #211 The Blaze Master leaps up and whirls toward Flux, throwing fire in eight spokes every beat (a turn on each), every third beat one aimed at him; it ends in a slam and a breather.
+      if (e.step === 0) {
+        e.step = 1
+        w.sfx('dash', e.x, e.z)
+      }
+      const t = e.st - TORNADO_RISE
+      if (t < 0) {
+        e.y += (3 - e.y) * Math.min(1, dt * 8)
+        return false
+      }
+      if (t < TORNADO_SPIN) {
+        e.y += (3 - e.y) * Math.min(1, dt * 6)
+        if (d > 1.5) step(w, e, ((p.x - e.x) / d) * TORNADO_DRIFT * dt, ((p.z - e.z) / d) * TORNADO_DRIFT * dt)
+        e.yaw += 14 * dt
+        if (t >= e.a * TORNADO_TICK) {
+          const k = e.a
+          e.a++
+          for (let n = 0; n < 8; n++) {
+            const a = k * 0.39 + (n * Math.PI) / 4
+            w.spawnWave(e, e.x + Math.sin(a) * 1.2, e.z + Math.cos(a) * 1.2, Math.sin(a), Math.cos(a), 6, 0.7, 13, Math.round(e.dmg * 0.7), '#ff7a2a')
+          }
+          if ((k + 1) % 3 === 0) {
+            const a = Math.atan2(p.x - e.x, p.z - e.z)
+            w.spawnWave(e, e.x + Math.sin(a) * 1.2, e.z + Math.cos(a) * 1.2, Math.sin(a), Math.cos(a), 8.5, 0.9, 16, Math.round(e.dmg * 0.9), '#ffd24a')
+          }
+          w.sfx('dash', e.x, e.z)
+        }
+        return false
+      }
+      if (e.step === 1) {
+        e.step = 2
+        e.y = def.fly
+        w.spawnRing(e, e.x, e.z, 8, 6, Math.round(e.dmg * 0.9), '#ff7a2a')
+        landDust(w, e.x, e.z, 1.2)
+        w.shake(0.5)
+        w.sfx('stomp', e.x, e.z)
+        e.state = 'stun'
+        e.stunT = 1.2
+        e.st = 0
+      }
+      return false
+    }
+    case 'absoluteZero': {
+      // #211 The Frost Master's cold snap: the whole room, in sight of it. A pillar between them takes the hit (and a crack), nothing else saves Flux; frozen for FREEZE_S s, a hit breaks the ice.
+      if (e.step === 0) {
+        e.step = 1
+        w.shocks.spawn(e.x, 0.05, e.z, 16, '#9fe8ff', 0.6)
+        w.fx.orbBurst(e.x, 1.4 * s, e.z, '#bff3ff', 2.4)
+        pushHud({ t: 'flash', color: '#bff3ff', strength: 0.3 })
+        w.shake(0.5)
+        w.sfx('explode', e.x, e.z)
+        const cover = pillarBetween(w, e.x, e.z, p.x, p.z)
+        if (cover) {
+          w.crackPillar?.(cover.x, cover.z)
+          w.fx.sparks(cover.x, 1.4, cover.z, '#bff3ff', 18, 5, 0.25)
+        } else if (w.hitPlayer(e, Math.round(e.dmg * 0.6), { blockable: false, fromX: e.x, fromZ: e.z, kind: 'aoe', blast: true }) !== 'parry') {
+          w.freezePlayer?.(FREEZE_S)
+        }
+      }
+      return e.st > 1.6
+    }
+    case 'shortCircuit': {
+      // #211 The Volt Master blinks in beside Flux three times, a small arc from each landing: hard to dodge, easy to block, and it ends next to him.
+      if (e.step < HOPS && e.st >= e.step * HOP_GAP) {
+        const k = e.step
+        const spot = spotNear(w, room, Math.atan2(e.x - p.x, e.z - p.z) + [0, 2.1, -2.1][k]!, HOP_NEAR)
+        w.fx.riseRing(e.x, 0.2, e.z, def.color, 0.8, 14)
+        if (spot) {
+          e.x = e.px = spot[0]
+          e.z = e.pz = spot[1]
+        }
+        e.yaw = Math.atan2(p.x - e.x, p.z - e.z)
+        w.fx.riseRing(e.x, 0.2, e.z, def.color, 0.8, 14)
+        w.sfx('beamIn', e.x, e.z)
+        lightning(w, e.x, e.y + def.aimY * s, e.z, p.x, EYE_H - 0.4, p.z, '#fff27a')
+        w.sfx('crit', e.x, e.z)
+        w.hitPlayer(e, Math.round(e.dmg * 0.35), { blockable: true, fromX: e.x, fromZ: e.z, kind: 'shot' })
+        e.step++
+      }
+      return e.st > HOPS * HOP_GAP + 0.3
+    }
+    case 'razorCyclone': {
+      // #211 The Gale Master spins up three blades, then flings them: they curve after Flux (a block takes them, a late slide breaks the lock).
+      if (e.st < 1) {
+        e.yaw += 12 * dt
+        for (let k = 0; k < 3; k++) {
+          const a = e.st * 9 + k * 2.094
+          w.fx.emit({ x: e.x + Math.sin(a) * 2.8, y: 1.2 * s, z: e.z + Math.cos(a) * 2.8, color: '#b8ff5a', size: 0.7, sizeEnd: 0.2, life: 0.16 })
+        }
+        return false
+      }
+      if (e.step === 0) {
+        e.step = 1
+        const base = Math.atan2(p.x - e.x, p.z - e.z)
+        for (let k = 0; k < 3; k++) {
+          const a = base + (k - 1) * 0.9
+          if (w.fireMissile) w.fireMissile(e, e.x + Math.sin(a) * s, 1.4 * s, e.z + Math.cos(a) * s, Math.sin(a), Math.cos(a), 10, 1.5, Math.round(e.dmg * 0.9), '#b8ff5a')
+        }
+        if (!w.fireMissile) volley(w, e, 3, 1.8, 11, 0.9)
+        w.sfx('enemyShot', e.x, e.z)
+      }
+      return e.st > 1.5
+    }
+    case 'scrapStorm': {
+      // #211 The Magnet Master rips the arena's crates and barrels off the floor (scrap from the walls when there are none) and hurls them at Flux, one after another.
+      if (e.step === 0) {
+        e.step = 1
+        const list = [...(w.takeArenaCrates?.() ?? [])]
+        const r = room
+        const corners: Array<[number, number]> = r
+          ? [[(r.x0 + 1.5) * 3, (r.z0 + 1.5) * 3], [(r.x0 + r.w - 1.5) * 3, (r.z0 + 1.5) * 3], [(r.x0 + 1.5) * 3, (r.z0 + r.h - 1.5) * 3], [(r.x0 + r.w - 1.5) * 3, (r.z0 + r.h - 1.5) * 3]]
+          : [[e.x - 6, e.z], [e.x + 6, e.z], [e.x, e.z - 6]]
+        for (let k = 0; list.length < 3 && k < corners.length; k++) list.push({ x: corners[k]![0], y: 0, z: corners[k]![1] })
+        scrapQ.set(e, list)
+        for (const c of list) w.fx.sparks(c.x, c.y + 1, c.z, '#8fb0ff', 12, 4, 0.2)
+        w.sfx('alert', e.x, e.z)
+      }
+      const list = scrapQ.get(e) ?? []
+      if (e.b < list.length && e.st >= 0.5 + e.b * 0.4) {
+        const c = list[e.b]!
+        const dx = p.x - c.x
+        const dz = p.z - c.z
+        const l = Math.hypot(dx, dz) || 1
+        const y = c.y + 1.2
+        const dy = (p.y ?? 0) + EYE_H - 0.45 - y
+        w.fireEnemyShot(e, c.x, y, c.z, dx / l, dy / l, dz / l, 10, Math.round(e.dmg))
+        w.fx.sparks(c.x, y, c.z, '#8fb0ff', 10, 5, 0.2)
+        w.sfx('enemyShot', c.x, c.z)
+        e.b++
+      }
+      return e.st > 0.5 + Math.max(3, list.length) * 0.4 + 0.5
+    }
+    case 'floodRise': {
+      // #211 The Tide Master floods the floor for FLOOD_S s: Flux wades (slow) everywhere but beside a cover pillar, and the Master presses in, a bubble every beat.
+      if (e.step === 0) {
+        e.step = 1
+        w.sfx('gust', e.x, e.z)
+        w.shake(0.4)
+        pushHud({ t: 'flash', color: '#5fd2ff', strength: 0.2 })
+        for (const c of w.map.pillars) if (!c.gone) w.markers.spawn(c.x, c.z, 2, FLOOD_WAIT + FLOOD_S, null, _dry)
+      }
+      if (room && Math.random() < 0.9) {
+        w.fx.emit({ x: (room.x0 + Math.random() * room.w) * 3, y: 0.1, z: (room.z0 + Math.random() * room.h) * 3, vy: 1.2, color: Math.random() < 0.5 ? '#5fd2ff' : '#bff0ff', size: 0.5, sizeEnd: 0.1, life: 0.5 })
+      }
+      const t = e.st - FLOOD_WAIT
+      if (t >= 0 && t < FLOOD_S) {
+        let dry = false
+        for (const c of w.map.pillars) if (!c.gone && Math.hypot(c.x - p.x, c.z - p.z) < 2) dry = true
+        if (!dry) w.slowPlayer?.(FLOOD_SLOW, 0.2)
+        if (d > 2.5) step(w, e, ((p.x - e.x) / d) * def.speed * 1.4 * dt, ((p.z - e.z) / d) * def.speed * 1.4 * dt)
+        if (t >= e.a * 1.4 && e.a < 3) {
+          e.a++
+          const a = Math.atan2(p.x - e.x, p.z - e.z)
+          w.fireOrb(e, e.x + Math.sin(a) * s, 1.4 * s, e.z + Math.cos(a) * s, 4.6, Math.round(e.dmg * 0.75))
+        }
+      }
+      return e.st > FLOOD_WAIT + FLOOD_S + 0.3
+    }
+    case 'afterimage': {
+      // #211 The Neon Master blinks in on three sides and dashes at Flux each time: two afterimages that sting, then the real cut.
+      if (e.step < GHOSTS) {
+        const k = e.step
+        if (e.a === 0 && e.st >= k * GHOST_GAP) {
+          e.a = 1
+          e.b = 0
+          const spot = spotNear(w, room, Math.atan2(e.x - p.x, e.z - p.z) + [0, 2.3, -2.3][k]!, GHOST_FROM)
+          w.fx.riseRing(e.x, 0.2, e.z, def.color, 0.8, 14)
+          if (spot) {
+            e.x = e.px = spot[0]
+            e.z = e.pz = spot[1]
+          }
+          e.yaw = Math.atan2(p.x - e.x, p.z - e.z)
+          w.fx.riseRing(e.x, 0.2, e.z, def.color, 0.8, 14)
+          w.sfx('dash', e.x, e.z)
+        }
+        if (e.a === 1) {
+          e.b += dt
+          const dd = Math.hypot(p.x - e.x, p.z - e.z) || 1
+          if (dd > 1.9) step(w, e, ((p.x - e.x) / dd) * 18 * dt, ((p.z - e.z) / dd) * 18 * dt)
+          if (Math.random() < 0.8) w.fx.emit({ x: e.x, y: 0.8 * s, z: e.z, color: def.color, size: 0.9, sizeEnd: 0.1, life: 0.25 })
+          if (dd <= 1.9 || e.b > 0.45) {
+            melee(w, e, 2.6, k < GHOSTS - 1 ? 0.4 : 1.2)
+            e.a = 0
+            e.step++
+          }
+        }
+        return false
+      }
+      return e.st > (GHOSTS - 1) * GHOST_GAP + 0.9
+    }
+    case 'carpetBomb': {
+      // #211 The Rotor Master climbs and carpets three strips across the arena over Flux; each bomb is marked a second ahead.
+      if (e.step === 0) {
+        e.step = 1
+        e.tx = (p.x - e.x) / (d || 1)
+        e.tz = (p.z - e.z) / (d || 1)
+        e.sx = p.x
+        e.sz = p.z
+        w.sfx('gust', e.x, e.z)
+      }
+      e.y += (4 - e.y) * Math.min(1, dt * 3)
+      if (e.b < CARPET_N && e.st >= e.b * 0.11) {
+        const along = (e.b - (CARPET_N - 1) / 2) * CARPET_STEP
+        for (const lane of [-CARPET_LANE, 0, CARPET_LANE]) {
+          const x = e.sx + e.tx * along - e.tz * lane
+          const z = e.sz + e.tz * along + e.tx * lane
+          w.markers.spawn(x, z, 1.3, 1.0)
+          w.lobShell(e, x, z, 1.0, Math.round(e.dmg * 0.9))
+        }
+        w.sfx('lob', e.x, e.z)
+        e.b++
+      }
+      return e.st > CARPET_N * 0.11 + 1.2
+    }
+    case 'medley': {
+      // #211 Vex chains two of the Masters' new attacks (see `runPattern`).
+      const ids = [...MEDLEY_POOL]
+      const first = ids.splice(Math.floor(Math.random() * ids.length), 1)[0]!
+      const second = ids[Math.floor(Math.random() * ids.length)]!
+      medleyQ.set(e, { ids: [first, second], n: 0, gap: 0 })
+      e.attack = first
+      e.st = 0
+      e.step = 0
+      e.a = 0
+      e.b = 0
+      return false
+    }
+    case 'coreSweep': {
+      // #211 A beam from the Core sweeps all the way round the ring: a line on the floor shows where it starts, then a slide through it (or standing out of its reach) is the answer.
+      if (e.step === 0) {
+        e.step = 1
+        e.c0 = Math.atan2(p.x - e.x, p.z - e.z)
+        w.sfx('alert', e.x, e.z)
+      }
+      const dir = (e.bossN ?? 0) % 2 ? 1 : -1
+      const t = e.st - 0.6
+      const ang = (e.c0 ?? 0) + dir * Math.max(0, t / SWEEP_T) * Math.PI * 2
+      const live = t >= 0 && t < SWEEP_T
+      if (e.st < 0.6 + SWEEP_T) {
+        const n = Math.round(SWEEP_LEN * 1.2)
+        for (let k = 1; k <= n; k++) {
+          const r = (k / n) * SWEEP_LEN
+          w.fx.emit({ x: e.x + Math.sin(ang) * r, y: 0.3 + (live ? 0.6 : 0), z: e.z + Math.cos(ang) * r, color: live ? '#ff4a5e' : '#ffb0b8', size: live ? 0.5 : 0.25, sizeEnd: 0.05, life: 0.12 })
+        }
+      }
+      if (live && !e.hitPlayer && d < SWEEP_LEN && Math.abs(angDiff(Math.atan2(p.x - e.x, p.z - e.z), ang)) < 0.1 + 0.8 / Math.max(2, d)) {
+        e.hitPlayer = true
+        w.hitPlayer(e, Math.round(e.dmg * 1.1), { blockable: false, fromX: e.x, fromZ: e.z, kind: 'aoe' })
+      }
+      return e.st > 0.6 + SWEEP_T + 0.3
     }
     case 'chargedBlast': {
       // #188 It stops in its bubble, energy drawn in off the floor as the

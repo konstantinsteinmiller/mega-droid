@@ -75,7 +75,9 @@ export class RoomCrane {
     this.cz = (spot.z0 + spot.z1) / 2
     const len = spot.alongX ? spot.x1 - spot.x0 : spot.z1 - spot.z0
     const span = spot.alongX ? spot.z1 - spot.z0 : spot.x1 - spot.x0
-    this.crane = buildGantryCrane(len - 0.2, span - 0.8, spot.carry === 'claw' ? 'claw' : 'none')
+    // The girders run along the walls' tops: on the wall slab's middle (the
+    // room's edge, 0.1 out), over the corners (#216).
+    this.crane = buildGantryCrane(len + 0.4, span + 0.2, spot.carry === 'claw' ? 'claw' : 'none', spot.posts)
     const r = this.crane.root
     r.position.set(this.cx, spot.y, this.cz)
     // Local x along the rails: turned onto z when they run that way.

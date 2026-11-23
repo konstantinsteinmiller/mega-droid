@@ -117,6 +117,7 @@ const KIND: Array<[RegExp, string]> = [
   [/^SecretsFeature\.list\.plates/, 'floor plate'],
   [/^NeonFeature\.switches/, 'neon switch'],
   [/^NeonFeature\.bridges/, 'light bridge'],
+  [/^DrawbridgeFeature\.bridges/, 'drawbridge'],
   [/^MagnetFeature\.rails\.panel/, 'polarity panel'],
   [/^MagnetFeature\.rails/, 'magnet rail'],
   [/^WaterFeature\.zones\.valve/, 'valve'],

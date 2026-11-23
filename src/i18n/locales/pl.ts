@@ -901,6 +901,10 @@ export default {
         'panel': 'Widzisz tę czerwono-niebieską płytę? Strzel w nią, by odwrócić szynę.',
         'rail': 'Szyna magnetyczna! Strzałki pokazują przyciąganie. Przebij się albo daj się nieść.',
       },
+      'scrapyard': {
+        // The Wake-Up Call's cliff hall (#215)
+        'bridge': 'Mosty są zablokowane. Zestrzel niebieskiego drona po drugiej stronie przepaści!',
+      },
       'blaze': {
         // Meltdown Descent (blaze stage)
         'lava': 'Tam na dole jest lawa. Trzymaj się metalu.',
@@ -908,6 +912,9 @@ export default {
         'vents': 'Najpierw syk, potem ogień. Poczekaj na ryk i biegnij.',
         'barrels': 'Beczki! Patrz na lampki i przechodź między nimi.',
         'hammers': 'Młoty kuźnicze. Policz rytm, potem biegnij.',
+        'board': 'Stara wywrotka na żużel Vexa. Wciąż jeździ. Trzymaj się i strzelaj!',
+        'crest': 'Za szczytem! Teraz w dół, a z przodu drony.',
+        'guard': 'Strażdroid! Blokuj dokładnie, gdy cios ląduje. Idealny blok go ogłusza.',
       },
       'cryo': {
         // Glacier Run (cryo stage)

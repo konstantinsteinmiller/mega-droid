@@ -938,12 +938,19 @@ export default {
         'panel': 'Ĉu vi vidas tiun ruĝe-bluan platon? Pafu ĝin por inversigi la relon.',
         'rail': 'Magneta relo! La sagoj montras la tiron. Trapuŝu, aŭ veturu kun ĝi.'
       },
+      'scrapyard': {
+        // The Wake-Up Call's cliff hall (#215)
+        'bridge': 'La pontoj estas ŝlositaj. Pafu la bluan virabelon trans la abismo!',
+      },
       'blaze': {
         'lava': 'Tie malsupre estas lafo. Restu sur la metalo.',
         'leap': 'Tro larĝe por iri. Glitu de la rando, vi flugos trans.',
         'vents': 'Sibilo, poste fajro. Lasu la muĝon pasi, poste iru.',
         'barrels': 'Bareloj! Rigardu la lampojn, transiru inter ili.',
         'hammers': 'Forĝaj martelegoj. Kalkulu la takton, poste kuru.',
+        'board': 'La malnova skorioveturilo de Vex. Ĝi ankoraŭ funkcias. Tenu vin kaj pafu!',
+        'crest': 'Super la pinto! Nun malsupren, kun dronoj antaŭe.',
+        'guard': 'Gardroido! Baru ĝuste kiam la bato alvenas. Perfekta baro konfuzas ĝin.',
       },
       'cryo': {
         'ice': 'Glacio! Lasu la stirstangon, kaj vi plu glitos.',

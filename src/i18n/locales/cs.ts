@@ -938,12 +938,19 @@ export default {
         'panel': 'Vidíš tu červeno-modrou desku? Střel do ní a přepólovaš kolejnici.',
         'rail': 'Magnetická kolejnice! Šipky ukazují tah. Probij se proti němu, nebo se svez.'
       },
+      'scrapyard': {
+        // The Wake-Up Call's cliff hall (#215)
+        'bridge': 'Mosty jsou zamčené. Sestřel modrý dron na druhé straně propasti!',
+      },
       'blaze': {
         'lava': 'Dole je láva. Drž se na kovu.',
         'leap': 'Moc široké na chůzi. Sklouzni z okraje, přeneseš se.',
         'vents': 'Syčení, pak oheň. Nech řev přejít a jdi.',
         'barrels': 'Sudy! Sleduj lampy a projdi mezi nimi.',
         'hammers': 'Kovářská kladiva. Počítej rytmus, pak běž.',
+        'board': 'Starý Vexův vůz na strusku. Pořád jezdí. Drž se a střílej!',
+        'crest': 'Přes vrchol! Teď z kopce, vpředu jsou drony.',
+        'guard': 'Gardroid! Blokuj přesně ve chvíli, kdy dopadne úder. Dokonalý blok ho omráčí.',
       },
       'cryo': {
         'ice': 'Led! Pustíš páčku a budeš klouzat dál.',

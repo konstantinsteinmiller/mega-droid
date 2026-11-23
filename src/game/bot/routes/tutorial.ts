@@ -2,6 +2,8 @@ import type { Ctx, Task } from '../ctx'
 import { BotStuck } from '../ctx'
 import { afterBoss, fightBoss } from './boss'
 import { hud } from '../../state/hud'
+import { CELL, cellCenter } from '../../world/levelGen'
+import { floorAt } from '../../world/nav'
 
 /**
  * ─── Wake-Up Call: the tutorial, then the Scrapper ───────────────────────────
@@ -11,6 +13,67 @@ import { hud } from '../../state/hud'
  * each kind of goal needs — the same as a player following the yellow
  * chevrons. It works from any state: it reads the goal afresh every turn.
  */
+/**
+ * The cliff hall (#215): shoot the blue drone across the pit from the near
+ * ledge, wait for the decks to slide out, wall-kick up the first tower (the
+ * slide, facing its wall), walk the deck and the ramp down to the far ledge.
+ * Does nothing outside the hall, or once the player is across.
+ */
+function* crossCliff(c: Ctx): Task {
+  const m = c.m
+  const t = m.map.terrain
+  const d = t?.drawbridges?.[0]
+  if (!t || !d) return
+  const row = Math.floor(c.p.z / CELL) * m.map.w + Math.floor(c.p.x / CELL)
+  if (m.map.room[row] !== d.room || c.p.x > cellCenter(d.i)) return
+  const deckX = cellCenter(d.i + 1)
+  const deckZ = cellCenter(d.j)
+  const out = () => floorAt(m.nav, deckX, deckZ) > 1
+  if (!out()) {
+    // From the ledge's edge, level with the drone.
+    const drone = m.enemies.find(e => e.kind === 'heli' && e.hold && e.room === d.room)
+    if (!drone) { yield* c.wait(0.3); return }
+    yield* c.goto(cellCenter(d.i - 1), d.drone.z, { tol: 0.8 })
+    c.log('cliff: shooting the blue drone')
+    for (let n = 0; n < 400 && drone.state !== 'dead'; n++) {
+      c.shootOnce(drone)
+      yield
+      m.input.fireHeld = false
+      m.input.fireReleased = true
+      yield
+      yield
+      yield
+    }
+    yield* c.until(out, 8, 'the deck to slide out')
+  }
+  // The first tower: the foot of its shaft, facing its wall.
+  const L = t.ladders.find(l => l.kick)!
+  yield* c.goto(cellCenter(L.i), cellCenter(L.j), { tol: 0.4 })
+  // Up against the wall (the kick wants him within a stride of it), facing it.
+  const wallX = L.di > 0 ? (L.i + 1) * CELL : L.di < 0 ? L.i * CELL : cellCenter(L.i)
+  const wallZ = L.dj > 0 ? (L.j + 1) * CELL : L.dj < 0 ? L.j * CELL : cellCenter(L.j)
+  for (let n = 0; n < 120 && Math.abs((c.p.x - wallX) * L.di + (c.p.z - wallZ) * L.dj) > 0.45; n++) {
+    c.p.yaw = Math.atan2(-L.di, -L.dj)
+    c.steer(c.p.x + L.di * 2, c.p.z + L.dj * 2, 0.5)
+    yield
+  }
+  c.stop()
+  c.p.yaw = Math.atan2(-L.di, -L.dj)
+  yield
+  c.log('cliff: wall-kick')
+  c.slide()
+  yield* c.until(() => c.p.ladder < 0 && c.p.ground && c.p.y > L.y1 - 0.3, 6, 'the kick to reach the tower top')
+  // Along the deck and down the ramp, level with the deck.
+  const endX = cellCenter(d.i + d.n + 1)
+  c.log('cliff: across')
+  for (let n = 0; n < 600 && c.p.x < endX; n++) {
+    c.p.yaw = Math.atan2(-(endX - c.p.x), -(deckZ - c.p.z))
+    c.steer(endX, deckZ)
+    yield
+  }
+  c.stop()
+}
+
 export function* tutorialRoute(c: Ctx): Task {
   const m = c.m
   let said = ''
@@ -19,6 +82,7 @@ export function* tutorialRoute(c: Ctx): Task {
     // The Master is down (wherever it fell): the weapon lesson, then the beam.
     if (m.boss && m.boss.state === 'dead') { yield* afterBoss(c); return }
     if (m.boss && m.bossStarted) { yield* fightBoss(c); continue }
+    yield* crossCliff(c)
     const walk = m.walk
     const g = walk?.goal() ?? null
     if (!g) {
@@ -41,8 +105,14 @@ export function* tutorialRoute(c: Ctx): Task {
         break
       }
       case 'machine': {
-        const e = c.foes().find(x => Math.hypot(x.x - g.x, x.z - g.z) < 3) ?? c.foes()[0]
-        if (!e) { yield* c.wait(0.2); break }
+        // (A held drone is the cliff hall's: its own step, `crossCliff`.)
+        const e = c.foes().find(x => !x.hold && Math.hypot(x.x - g.x, x.z - g.z) < 3) ?? c.foes().find(x => !x.hold)
+        if (!e) {
+          const cliff = m.map.terrain?.drawbridges?.[0]
+          if (cliff && Math.hypot(cliff.drone.x - g.x, cliff.drone.z - g.z) < 3) yield* c.goto(cellCenter(cliff.i - 1), cliff.drone.z, { tol: 0.8 })
+          else yield* c.wait(0.2)
+          break
+        }
         yield* c.kill(e, { charge: e.kind === 'trooper' ? 2 : undefined, timeout: 60 })
         break
       }

@@ -61,7 +61,8 @@ describe('a machine stranded behind a shut door (#208)', () => {
     const room = m.map.rooms[gate.room]!
     const foe = m.enemies.find(e => e.room === gate.room && !e.boss)
     expect(foe, 'a machine in the first gate room').toBeTruthy()
-    const far = m.map.rooms.filter(r => r.id !== gate.room).pop()!
+    // (The last room before the cliff hall: its pit (#215) cuts the flat floor a machine keeps to in two.)
+    const far = m.map.rooms.filter(r => r.id !== gate.room && r.id <= 9).pop()!
     // Flux in the room, the machine across the level behind shut doors.
     m.player.x = m.player.px = (room.x0 + room.w / 2) * CELL
     m.player.z = m.player.pz = (room.z0 + room.h / 2) * CELL

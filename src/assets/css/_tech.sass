@@ -83,6 +83,28 @@
   border-radius: 0
   background: tech-cut-strokes($edge, $c, $bw), repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.06) 0 1px, transparent 1px 0.6rem) padding-box, linear-gradient(180deg, var(--ui-deep-3, #150c2b), var(--ui-deep-2, #241552)) padding-box
 
+/**
+ * The well (or a first and last cell) laid inside a `tech-track($edge, $c, $bw)`
+ * frame, its corners at the frame's two cuts cut along the same diagonal: the
+ * frame's stroke runs inside the cut line (c + bw*sqrt2 along each side), the
+ * well starts `$ox` / `$oy` in from the frame's outer edge on the two sides
+ * of that corner (its border + padding), so a square corner there pokes onto
+ * the stroke and the first and last block look bitten. The chamfer leaves
+ * `$gap` (the width of the gaps between blocks) clear of the stroke. A corner
+ * the frame's cut does not reach (a glyph cap stands there) takes `$tl: false`.
+ */
+@function tech-well-k($c, $bw, $ox, $oy, $gap: 1.5px)
+  @return max(0px, calc(#{$c} + 1.42 * #{$bw} + #{$gap} - #{$ox} - #{$oy}))
+
+=tech-well-cut($c, $bw, $ox, $oy, $gap: 1.5px, $tl: true, $br: true)
+  $k: tech-well-k($c, $bw, $ox, $oy, $gap)
+  @if $tl and $br
+    clip-path: polygon(#{$k} 0, 100% 0, 100% calc(100% - #{$k}), calc(100% - #{$k}) 100%, 0 100%, 0 #{$k})
+  @else if $br
+    clip-path: polygon(0 0, 100% 0, 100% calc(100% - #{$k}), calc(100% - #{$k}) 100%, 0 100%)
+  @else if $tl
+    clip-path: polygon(#{$k} 0, 100% 0, 100% 100%, 0 100%, 0 #{$k})
+
 /** A bar's fill with no frame of its own: the same cut. */
 =tech-fillbar($c: 0.25rem)
   +tech-cut($c)

@@ -314,6 +314,24 @@ export interface CrumbleSpec {
   d?: number
 }
 
+/**
+ * A drawbridge over a pit (#215, `sim/stages/drawbridge.ts`): a deck of `n`
+ * cells that slides out of a tower's side, from the hinge cell (i, j) along
+ * the unit axis (di, dj), its top at `y`; until it is out the cells are pit.
+ * Shooting the blue drone hovering at `drone` (world x, z, and the floor under it)
+ * lowers it; bridges sharing a drone come out together.
+ */
+export interface DrawbridgeSpec {
+  i: number
+  j: number
+  di: number
+  dj: number
+  n: number
+  y: number
+  room: number
+  drone: { x: number; y: number; z: number }
+}
+
 /** A wind tunnel's gusts over a rectangle of cells (inclusive): a push of
  *  `strength` m/s along the unit (dx, dz), blowing `on` s then still `off`
  *  s, offset by `phase` on the mission clock. */
@@ -598,6 +616,8 @@ export interface Terrain {
   pitKind?: Array<PitKind | undefined>
   /** Crumbling platforms over pits (`sim/stages/crumble.ts`). */
   crumbles?: CrumbleSpec[]
+  /** Drawbridges over pits, lowered by shooting a drone (#215). */
+  drawbridges?: DrawbridgeSpec[]
   wind?: WindZone[]
   /** Magnet rails (the Polarity Works). */
   magnets?: MagnetRail[]

@@ -165,7 +165,7 @@ export class RailFeature implements StageFeature {
   private oz = 0
   /** The Rotor Run's flight (a quadcopter, no track). */
   private air = false
-  /** The Deep Mine's ore tub on a sleepered track (#111). */
+  /** The Deep Mine's ore tub on a sleepered track (#111), and the Meltdown's ore lorry (#212). */
   private mine = false
   /** Atlas's lines for this ride: the volt's, the rotor's or the mine's. */
   private lines = 'volt'
@@ -223,13 +223,14 @@ export class RailFeature implements StageFeature {
       const j = Math.floor(z / CELL)
       const r = i >= 0 && j >= 0 && i < map.w && j < map.h ? map.room[j * map.w + i]! : -1
       return r >= 0 ? t.pitBottom[r] ?? -12 : -12
-    }, host.theme.id === 'drill')
+    }, host.theme.id === 'drill' || host.theme.id === 'blaze')
     host.scene.add(this.rail.root)
     // The Rotor Run flies its course: no track, a quadcopter for a cart,
     // and Atlas's own lines.
     this.air = host.theme.id === 'rotor'
-    this.mine = host.theme.id === 'drill'
-    this.lines = this.air ? 'rotor' : this.mine ? 'drill' : 'volt'
+    // The Deep Mine's ore tub and the Meltdown's ore lorry (#212) ride the same sleepered steel.
+    this.mine = host.theme.id === 'drill' || host.theme.id === 'blaze'
+    this.lines = this.air ? 'rotor' : host.theme.id === 'drill' ? 'drill' : host.theme.id === 'blaze' ? 'blaze' : 'volt'
     this.rail.root.visible = !this.air
     this.cart = this.air ? buildQuadcopter(host.theme) : this.mine ? buildMineCart(host.theme) : buildCart(host.theme)
     host.scene.add(this.cart.root)

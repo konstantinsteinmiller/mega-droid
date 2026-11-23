@@ -1,0 +1,461 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mega Droid – Boss stage 2 picks (#211)</title>
+<style>
+  :root {
+    --bg: #0e1118; --panel: #171c27; --panel2: #1e2533; --line: #2c3548; --text: #e8ecf5; --dim: #97a2b8;
+    --accent: #5fd2ff; --good: #7ee08a; --warn: #ffc857; --bad: #ff6b6b; --pick: #2a6a4a;
+    color-scheme: dark;
+  }
+  @media (prefers-color-scheme: light) {
+    :root { --bg: #f3f5fa; --panel: #ffffff; --panel2: #eef1f8; --line: #d3d9e6; --text: #171c27; --dim: #5a667c; --accent: #0a6fa0; --good: #1c7a2c; --warn: #9a6a00; --bad: #b3261e; --pick: #d6f0e0; color-scheme: light; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.5 system-ui, "Segoe UI", sans-serif; }
+  .wrap { max-width: 1060px; margin: 0 auto; padding: 24px 16px 140px; }
+  h1 { font-size: 26px; margin: 0 0 4px; }
+  h2 { font-size: 21px; margin: 0; }
+  h3 { font-size: 15px; margin: 0 0 4px; }
+  .sub { color: var(--dim); margin: 0 0 20px; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px; margin: 14px 0; }
+  .rules ul { margin: 6px 0 0 18px; padding: 0; }
+  .rules li { margin: 3px 0; }
+  nav { display: flex; flex-wrap: wrap; gap: 6px; margin: 12px 0 4px; }
+  nav a { color: var(--text); text-decoration: none; font-size: 13px; padding: 4px 10px; border: 1px solid var(--line); border-radius: 999px; background: var(--panel); }
+  nav a.done { border-color: var(--good); color: var(--good); }
+  .boss { border-left: 6px solid var(--c, var(--accent)); }
+  .boss header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 10px; margin-bottom: 6px; }
+  .tag { font-size: 12px; color: var(--dim); }
+  .now { background: var(--panel2); border-radius: 8px; padding: 8px 12px; font-size: 13.5px; color: var(--dim); margin: 6px 0 12px; }
+  .now b { color: var(--text); }
+  .opts { display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
+  label.opt { display: block; background: var(--panel2); border: 2px solid var(--line); border-radius: 10px; padding: 12px 14px; cursor: pointer; }
+  label.opt:hover { border-color: var(--accent); }
+  label.opt.sel { border-color: var(--good); background: var(--pick); }
+  label.opt input { float: right; margin: 2px 0 0 8px; transform: scale(1.3); }
+  .opt h3 { font-size: 16px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 5px; margin: 4px 0 8px; }
+  .chip { font-size: 11.5px; padding: 1px 8px; border-radius: 999px; border: 1px solid var(--line); color: var(--dim); }
+  .chip.rec { border-color: var(--good); color: var(--good); font-weight: 600; }
+  .chip.you { border-color: var(--accent); color: var(--accent); font-weight: 600; }
+  .chip.S { border-color: var(--good); color: var(--good); }
+  .chip.M { border-color: var(--warn); color: var(--warn); }
+  .chip.L { border-color: var(--bad); color: var(--bad); }
+  dl { margin: 0; font-size: 13.5px; }
+  dt { font-weight: 600; margin-top: 6px; color: var(--accent); font-size: 12px; text-transform: uppercase; letter-spacing: .04em; }
+  dd { margin: 1px 0 0; }
+  textarea { width: 100%; margin-top: 10px; min-height: 40px; background: var(--panel2); color: var(--text); border: 1px solid var(--line); border-radius: 8px; padding: 8px; font: inherit; }
+  .skip { margin-top: 8px; font-size: 13px; color: var(--dim); }
+  #bar { position: fixed; left: 0; right: 0; bottom: 0; background: var(--panel); border-top: 1px solid var(--line); padding: 10px 16px; display: flex; gap: 12px; align-items: center; flex-wrap: wrap; z-index: 5; }
+  #bar .count { color: var(--dim); font-size: 14px; }
+  button { background: var(--accent); color: #04141c; border: 0; border-radius: 8px; padding: 8px 14px; font: inherit; font-weight: 600; cursor: pointer; }
+  button.ghost { background: transparent; color: var(--text); border: 1px solid var(--line); }
+  #out { display: none; width: 100%; min-height: 150px; margin: 0; }
+  .ok { color: var(--good); font-size: 13px; }
+  table { border-collapse: collapse; width: 100%; font-size: 13.5px; }
+  td, th { border: 1px solid var(--line); padding: 5px 8px; text-align: left; vertical-align: top; }
+  th { background: var(--panel2); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Boss stage 2 – attack picks <span class="tag">roadmap #211</span></h1>
+  <p class="sub">Pick one attack per boss (or skip / write your own). Nothing is built yet. “Copy my picks” at the bottom gives you text to paste back to me.</p>
+
+  <div class="card rules">
+    <h3>What stage 2 already is (so the proposals fit)</h3>
+    <ul>
+      <li>Below <b>50% HP</b> every Master roars once (invulnerable beat, damage ring), then keeps all its stage-1 attacks <b>plus one more</b>, picked at random with equal weight. Its wind-ups are 15% shorter, its pause between attacks 30% shorter (0.45 s recover instead of 0.7 s).</li>
+      <li>Every 4th–6th attack is already the <b>charged blast</b> (stand-still bubble, only running clear avoids it) and every ~7th a <b>homing salvo</b>. The proposals below never take those slots.</li>
+      <li>Player tools that “count” as the answer: <b>slide/dash</b> (1.5 s cooldown), <b>perfect block = parry</b> (0.42 s window; a parried melee stuns the boss), <b>cover pillars</b> (1–2 per arena, stop shots both ways, crumble after 3 boss hits), floor markers, arena hazards.</li>
+      <li><b>Proposed shared change, all bosses:</b> the new attack gets a <b>~40% weight</b> in stage 2 instead of equal chance, is <b>never used twice in a row</b>, and is the <b>first attack after the roar</b> so the player always sees it once while the boss is “fresh”. The current stage-2 extra pattern stays in the pool (switch below if you would rather replace it).</li>
+      <li>Fairness rule for every proposal: one fully telegraphed wind-up (the existing red/blue ring + sound), a clearly named answer, and total damage ≤ about 1.3× one normal hit if the answer is done wrong once. “Undodgable” attacks (Volt) are tuned weak and blockable.</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h3>Keep the current stage-2 extra pattern?</h3>
+    <label><input type="radio" name="keep" value="keep" checked> Keep it in the pool (stage 2 gets +1 new attack on top: more variety)</label><br>
+    <label><input type="radio" name="keep" value="replace"> Replace it with the new attack (same pool size, new one is the only stage-2 addition)</label>
+  </div>
+
+  <nav id="nav"></nav>
+  <div id="bosses"></div>
+
+  <div class="card">
+    <h3>Not covered</h3>
+    The Grand Master Bot (final Fortress fight, four weak-spot parts) already has its own rotating part attacks, so it is left out. Tell me if you want a stage-2 beat for it too. The tutorial Master keeps its fixed scripted fight.
+  </div>
+</div>
+
+<div id="bar">
+  <span class="count" id="count"></span>
+  <button id="copy">Copy my picks</button>
+  <button class="ghost" id="reset">Clear</button>
+  <span class="ok" id="ok"></span>
+  <textarea id="out" readonly></textarea>
+</div>
+
+<script>
+// Each boss: id, name, color, sector, now (what it does today), options.
+// cost: S = a few hours (reuses existing helpers), M = a day (new motion/visual), L = new player status or arena object.
+const BOSSES = [
+{ id:'scrapper', name:'Scrapyard Master', color:'#b9a58a', tag:'Boss 1, Scrapyard',
+  now:'<b>Stage 1:</b> charge (dizzy on a wall hit), scrap toss (3 lobbed shells), stomp. <b>Stage 2 today:</b> magnet punch (lunge + swing). Slow walker, 580 HP.',
+  opts:[
+  { id:'A', name:'Scrap Whirlwind', you:true, rec:true, cost:'M',
+    pitch:'Your idea, tuned: the Master folds its arms into a spinning blade ring and hunts Flux for about 4 seconds.',
+    windup:'0.9 s red ring, it hunches and starts to spin (sound ramps up). A parry cannot be done during the wind-up, only on contact.',
+    how:'Spins at 5.5 m/s (faster than a walk) but its turn is limited to ~1.6 rad/s. Radius 2.4 m ring of blades, 1.2× damage on touch. It re-aims only slowly, so walking sideways never loses it.',
+    counter:'<b>Slide sideways</b> when it is 3–4 m away: it overshoots and the arc is wide. Or <b>perfect-block the touch</b>: parry stops the spin and stuns it (like the charge). Missed? It slams into a wall, gets dizzy 1.4 s = free damage.',
+    fair:'One hit per pass (cooldown on the blades), never more than two passes. Stage 2 prefers it over charge / scrap toss as you described.',
+    build:'New pattern in the boss AI (homing movement already exists for the burrow), spin visual on the rig, 1 new telegraph.' },
+  { id:'B', name:'Barrel Ricochet', cost:'M',
+    pitch:'It kicks three scrap barrels in a fan. They bounce off the arena walls once.',
+    windup:'Leg draws back 0.8 s, the three lanes light up on the floor.',
+    how:'Three wide waves (like the tidal wave) that reflect once at the wall and come back along a mirrored line. 0.9× damage each.',
+    counter:'Read the lanes, stand in the gap, slide the one that comes back. A pillar eats one barrel.',
+    fair:'Both legs are telegraphed on the floor; only the first leg is a surprise for a new player.',
+    build:'Wave projectile with one bounce. Needs a wall-reflect helper (small).' },
+  { id:'C', name:'Sweeper Arm', cost:'S',
+    pitch:'The crane arm swings a full circle round it, twice.',
+    windup:'1.0 s, arm raised, a thin ring marks the reach (5.5 m).',
+    how:'A bar rotating at ~2 rev/s round the boss, 1.1× damage, passes Flux every 0.5 s. Only reaches 5.5 m.',
+    counter:'Stay out of the ring (the boss does not move while spinning), or slide through the bar between passes. Parry works on the first touch.',
+    fair:'Boss stands still the whole time, so it is the easiest of the three to learn.',
+    build:'Pure ring-radius check + rotating bar visual; no new movement.' }
+  ]},
+{ id:'blazeMaster', name:'Blaze Master', color:'#ff7a2a', tag:'Boss 2, Meltdown Descent',
+  now:'<b>Stage 1:</b> fire wave (a fast wave line), flame burst (5-shot fan), leap slam. <b>Stage 2 today:</b> flame ring (two expanding rings). Arena already has 4 fire vents.',
+  opts:[
+  { id:'A', name:'Fire Tornado', you:true, rec:true, cost:'M',
+    pitch:'Your idea: it leaps up, whirls in the air and drifts after Flux for 5 seconds, throwing fire in every direction.',
+    windup:'0.9 s red crouch, then the air lunge (a 3 m hop up with a ring where it will hang).',
+    how:'Drifts at 2.2 m/s toward Flux. Every 0.5 s a burst of 8 slow fire waves in all directions, the ring rotated each tick. Every <b>3rd tick</b> one extra wave is aimed straight at Flux. Ends with a slam: ring, 0.9× damage, then 1.2 s stunned on the floor.',
+    counter:'Weave through the gaps between the 8 spokes (45° wide), slide the aimed wave, or block it. Staying far away works too: waves only travel 9 m. The spokes can be walked, so no pure luck.',
+    fair:'About 10 ticks but only the aimed ones are forced hits. Fire vents in the arena stay off during the tornado (never stacked).',
+    build:'New pattern: airborne motion like the dive, repeated wave spawns (spawnWave exists), end slam + stun.' },
+  { id:'B', name:'Slag Bombs', cost:'S',
+    pitch:'It lobs three molten bombs that leave burning slag puddles for 6 seconds.',
+    windup:'0.8 s, hands glow.',
+    how:'Like drill bombs (marker, then shell) but each leaves a 1.8 m fire patch that burns for 6 s. Patches are placed around Flux’s position, not on it.',
+    counter:'Move out of the circles, keep the fight in the clean half. With stage 1’s fire wave it shrinks the safe floor over time.',
+    fair:'Max 6 patches alive at once, they all fade, and the boss is stationary while throwing.',
+    build:'Lingering ground hazard (the vent code has a fire-zone hit test to reuse).' },
+  { id:'C', name:'Inferno Breath', cost:'M',
+    pitch:'A 100° cone of fire that sweeps from one side to the other.',
+    windup:'1.1 s inhale, the cone’s sweep start is shown by a glow line.',
+    how:'Cone of range 8 m sweeps 100° in 1.6 s, 1.0× damage per second spent inside (max 2 ticks).',
+    counter:'Run round the sweep’s end, slide through the cone’s thin edge, or sit behind a pillar (pillar blocks it).',
+    fair:'The sweep direction is always telegraphed by the glow line.',
+    build:'Sweeping cone hit test + visual (flame cone fx exists).' }
+  ]},
+{ id:'frostMaster', name:'Frost Master', color:'#7fe0ff', tag:'Boss 3, Glacier',
+  now:'<b>Stage 1:</b> ice volley (3 fast shots), freeze floor (three ice shells), dash slash. <b>Stage 2 today:</b> big ice volley (5 shots). Arena: two slick ice sheets, two frost throwers on the walls.',
+  opts:[
+  { id:'A', name:'Absolute Zero', you:true, rec:true, cost:'L',
+    pitch:'Your idea: a short wind-up, then the whole arena flashes. Anyone in its line of sight is frozen for 3 s. Only a pillar saves you.',
+    windup:'0.9 s (short as you wanted): it raises both arms, blue light gathers, floor frosts outward, a loud rising whine.',
+    how:'At the flash, every spot with a clear line from the boss is hit: <b>frozen for 3 s</b> (can look and block, cannot move or shoot), 0.6× damage. The freeze breaks early if Flux is hit. A pillar between boss and Flux blocks it completely. Each cast costs the pillar 1 of its 3 hit points, so the cover wears out.',
+    counter:'Run behind a pillar during the wind-up. <b>Needs a pillar:</b> I would add one fixed pillar to this arena (near the middle-back, so you have to cross the ice to reach it) on top of the random 1–2.',
+    fair:'The punish for a missed freeze is the boss’ stage-1 volley, which is slow to start (it recovers 0.8 s first). Cap: only once per 20 s.',
+    build:'New player status “frozen” (root) with its own overlay, a LOS check from the boss, a fixed pillar in the Frost arena.' },
+  { id:'B', name:'Glacier Lanes', cost:'M',
+    pitch:'Ice walls rise from the floor and slice the arena into lanes, then it dashes down one lane.',
+    windup:'1.0 s, three markers light on the floor, walls rise one by one.',
+    how:'Three 4 m ice walls (solid, shootable) split the floor. The boss then dash-slashes along the lane Flux is in, 1.2× damage.',
+    counter:'Stand in a lane behind a wall, or slide out of the lane at the last moment, parry the slash.',
+    fair:'Walls vanish after 5 s; the dash is the only damage.',
+    build:'Temporary solid props in the arena (the pillar kit does this), a dash along a lane.' },
+  { id:'C', name:'Icicle Rain', cost:'S',
+    pitch:'Icicles fall in a line that sweeps across the arena, from the player’s own edge to the other.',
+    windup:'0.8 s, shadows grow in a row.',
+    how:'8 marker circles at 1 m spacing fall one after the other (0.15 s apart) in a sweep line. 0.8× damage each.',
+    counter:'Move sideways across the line, slide the one that tracks you. Pillars do NOT help (they fall from the roof), which contrasts nicely with Absolute Zero.',
+    fair:'Every circle is marked 1.0 s before impact.',
+    build:'Reuse the marker + shell used by freeze floor, only in a row.' }
+  ]},
+{ id:'voltMaster', name:'Volt Master', color:'#fff27a', tag:'Boss 4, Rail Rush',
+  now:'<b>Stage 1:</b> chain bolt (instant lightning), orb storm (4 slow orbs), blink (teleport 5–10 m from Flux). <b>Stage 2 today:</b> volt ring (two rings). Arena: a conductive floor grid in three phases, rubber mats between.',
+  opts:[
+  { id:'A', name:'Short-Circuit Teleports', you:true, rec:true, cost:'M',
+    pitch:'Your idea: it vanishes and reappears in 3 quick hops round Flux, a small current arcing from each landing spot.',
+    windup:'0.7 s: it flickers and a spark circle forms round Flux.',
+    how:'3 hops, 0.35 s apart, each at a different side of Flux (front, back, side) 3 m away. Each landing releases a fast arc, 0.35× damage, blockable. Total 1.05× if nothing is blocked.',
+    counter:'It is meant to be near-unavoidable by moving: <b>hold block</b> (a shield takes all three, a perfect block on the last stuns it). After the third hop it is next to Flux for a 1.2 s recover = melee window.',
+    fair:'Low damage per pulse, always blockable, boss ends adjacent and exposed.',
+    build:'Reuses the blink code (3 hops), a short lightning per hop.' },
+  { id:'B', name:'Grid Overload', cost:'S',
+    pitch:'All floor panels go live at once, except for one marked rubber mat.',
+    windup:'1.2 s, panels hum, one rubber mat lights green.',
+    how:'Every panel hits 1.0× for 1.5 s. The safe mat moves each cast so it is never the same spot.',
+    counter:'Run to the lit mat (or stand on any of the always-safe cells between panels).',
+    fair:'The telegraph tells you exactly where to go.',
+    build:'The arena panels (vent shock) exist, a new cycle that sets them all live.' },
+  { id:'C', name:'Tesla Pylons', cost:'L',
+    pitch:'It plants two coils, an arc runs between them and the boss, sweeping across the floor.',
+    windup:'1.0 s, two coils rise.',
+    how:'A beam from each coil to the boss rotates for 3 s. 0.8× damage per touch. Coils are destroyed by shooting.',
+    counter:'Shoot a coil (it stops that beam), slide between beams, or stand outside the triangle.',
+    fair:'The coils are slow to build and can be shot in one hit.',
+    build:'New destructible props and a beam hit test.' }
+  ]},
+{ id:'galeMaster', name:'Gale Master', color:'#b8ff5a', tag:'Boss 5, Sky Docks',
+  now:'<b>Stage 1:</b> feather fan (7 shots), tornado (2 slow waves), dive. <b>Stage 2 today:</b> feather storm (3 fans). Arena: a gust sweeps across now and then.',
+  opts:[
+  { id:'A', name:'Razor Cyclone', rec:true, cost:'M',
+    pitch:'Three crescent blades orbit it, then it flings them outward in a spiral that curves back.',
+    windup:'0.8 s: blades appear orbiting and the boss spins.',
+    how:'3 blades at 3 m orbit for 1 s, then each is thrown on a curving path (boomerang with a wide arc). 0.9× damage.',
+    counter:'Slide between two blades at launch, or block; the curve means standing still at a distance is the worst place.',
+    fair:'The curve path is drawn as faint feathers on the floor.',
+    build:'Reuse the blade boomerang, with a curving path (turn rate).' },
+  { id:'B', name:'Triple Dive', cost:'S',
+    pitch:'Three dives in a row at three marked spots, 0.6 s apart.',
+    windup:'0.8 s, three target rings appear one after another.',
+    how:'Each dive is the existing dive aimed at one marker, 1.0× damage.',
+    counter:'Move out of each ring when it lands, then reposition; a slide covers two.',
+    fair:'Markers are shown up front, in the order they will be hit.',
+    build:'Chain the dive pattern with stored targets.' },
+  { id:'C', name:'Crosswind Fan', cost:'M',
+    pitch:'A strong side wind pushes Flux sideways while a fan of feathers comes in.',
+    windup:'1.0 s, arrows streak across the floor.',
+    how:'Push of 3 m/s for 2 s (the pull helper with a negative sign sideways) + one 7-shot fan.',
+    counter:'Lean into the wind, or use the push to slide out of the fan.',
+    fair:'The wind never pushes into a pit (the arena has none).',
+    build:'Sideways push (pull helper exists).' }
+  ]},
+{ id:'magnetMaster', name:'Magnet Master', color:'#5a8cff', tag:'Boss 6, Polarity Works',
+  now:'<b>Stage 1:</b> magnet missiles (3 homing), pole pull (drag + clamp), charge. <b>Stage 2 today:</b> polar storm (8 missiles + ring). Arena: two rails that flip on the clock.',
+  opts:[
+  { id:'A', name:'Scrap Storm', rec:true, cost:'M',
+    pitch:'It rips the crates and barrels off the arena walls and flings them at Flux.',
+    windup:'1.0 s, the arena crates shake and rise.',
+    how:'Every arena crate and barrel (1–3 of them) flies at Flux in turn, 1.0× damage each, and breaks on impact. No crates left means a lighter version using scrap pieces.',
+    counter:'Slide the incoming crate, a pillar stops one, block it. Destroying a crate first with a shot removes it from the attack (and drops its energy pill).',
+    fair:'Crates are visible from the start of the fight, so the player knows what is “loaded”.',
+    build:'Uses the arena crate list (the arena kit already spawns them).' },
+  { id:'B', name:'Polarity Flip', cost:'M',
+    pitch:'The floor halves glow red and blue and swap every 2 s; the wrong half pulls Flux toward the boss.',
+    windup:'1.2 s, the floor splits into two colours.',
+    how:'Standing on the active half = pull toward the boss (3 m/s) for 4 s then a clamp ring (existing). The flips are on a clock.',
+    counter:'Stay on the safe half, cross when it flips (slide).',
+    fair:'The pull is weak enough to walk against.',
+    build:'Floor halves with clock; pull helper exists.' },
+  { id:'C', name:'Magnet Slam', cost:'S',
+    pitch:'It jumps, magnetises the floor and slams a ring that pulls Flux inward on landing.',
+    windup:'0.8 s.',
+    how:'Leap slam + a 1 s inward pull of 4 m/s, then the clamp.',
+    counter:'Slide away from the landing, or out of the ring.',
+    fair:'Close to existing patterns; low novelty.',
+    build:'Combination of existing pieces.' }
+  ]},
+{ id:'drillMaster', name:'Drill Master', color:'#ffc21a', tag:'Boss 7, Deep Mine',
+  now:'<b>Stage 1:</b> burrow (tunnels at Flux, bursts up), drill bombs (3 lobs), charge. <b>Stage 2 today:</b> quake (2 rings + 4 falling rocks).',
+  opts:[
+  { id:'A', name:'Decoy Burrow', rec:true, cost:'M',
+    pitch:'It splits into three dust trails; only one is the real one, then it bursts under Flux.',
+    windup:'0.8 s, it digs in.',
+    how:'Two fake dust trails and one real; at burst time the marker only appears under the real one (0.7 s before). The decoys pop harmlessly.',
+    counter:'Watch for the marker under your feet, slide out. Shooting the real one while it is buried is not possible.',
+    fair:'Decoys do no damage; the marker rule is identical to the existing burrow.',
+    build:'Extra “ghost” dust trails (visual) over the existing burrow logic.' },
+  { id:'B', name:'Auger Charge', cost:'M',
+    pitch:'A charge that leaves rock spikes in its trail.',
+    windup:'0.9 s, the drill revs.',
+    how:'The existing charge + spikes along the line that stay for 4 s and hit 0.7×.',
+    counter:'Slide or parry the charge, avoid the trench afterwards.',
+    fair:'Spikes appear after the charge so they are only a lingering area denial.',
+    build:'Lingering ground hazard.' },
+  { id:'C', name:'Cave-in Columns', cost:'S',
+    pitch:'Rocks drop in four columns across the arena, one after the other.',
+    windup:'1.0 s, the ceiling rumbles.',
+    how:'Four 2 m markers appear in a row at one third of the floor each; they fall 0.4 s apart. 0.9× damage.',
+    counter:'Read the row and step through the gap between columns.',
+    fair:'Always leaves a gap wider than 3 m.',
+    build:'Marker + shell in a row.' }
+  ]},
+{ id:'tideMaster', name:'Tide Master', color:'#5fd2ff', tag:'Boss 8, Tidewater Locks',
+  now:'<b>Stage 1:</b> dash slash, tidal wave (2 walls of water to slide under), bubble volley. <b>Stage 2 today:</b> whirlpool (pull + ring).',
+  opts:[
+  { id:'A', name:'Riptide Lance', rec:true, cost:'M',
+    pitch:'It plants its lance, locks onto Flux and fires a long water jet down that line.',
+    windup:'1.0 s, a thin blue lock line grows from the lance and the aim freezes on the last 0.3 s.',
+    how:'A 14 m beam of water in the locked direction, 1.3× damage, knocks Flux back.',
+    counter:'Slide sideways after the aim locks; block (partial); a pillar stops it.',
+    fair:'The line is on the floor before the hit.',
+    build:'A line hit test (the beam code from the Grand Master head has one).' },
+  { id:'B', name:'Flood Rise', cost:'M',
+    pitch:'The arena floor floods ankle-deep for 4 s; only the pillars and mats stay dry.',
+    windup:'1.2 s, water gurgles in from the doors.',
+    how:'Standing in the flood slows Flux by 40% while bubbles spawn. The boss gets a speed bonus.',
+    counter:'Stand on a dry cell until the water drains.',
+    fair:'Never more than a slow, no direct damage.',
+    build:'Slow zone over the whole floor (the tide arena has water zones).' },
+  { id:'C', name:'Bubble Prison', cost:'M',
+    pitch:'A huge bubble traps Flux for 2 s unless popped by a shot.',
+    windup:'0.8 s, a slow bubble drifts toward Flux.',
+    how:'If it touches Flux: rooted 2 s. A single shot pops it.',
+    counter:'Shoot it, slide, or dodge.',
+    fair:'Cheap to counter for anyone who shoots.',
+    build:'Needs a root status and a shootable orb.' }
+  ]},
+{ id:'neonMaster', name:'Neon Master', color:'#ff3fd2', tag:'Boss 9, Blackout Boulevard',
+  now:'<b>Stage 1:</b> blade boomerang (out and back), dash slash, neon volley. <b>Stage 2 today:</b> laser grid (4 waves + ring).',
+  opts:[
+  { id:'A', name:'Afterimage Dash', rec:true, cost:'M',
+    pitch:'Three afterimages dash at Flux one after the other from different angles; only the last is the real hit.',
+    windup:'0.9 s: two ghost outlines appear around Flux.',
+    how:'Clone 1 and 2 fire a visual dash that does 0.4× damage, the real one 1.2×. They come 0.3 s apart.',
+    counter:'Slide on the third; parry the real one (a parry makes the clones vanish).',
+    fair:'The real one is drawn brighter.',
+    build:'Dash code ×3 with ghost visuals.' },
+  { id:'B', name:'Strobe Cut', cost:'S',
+    pitch:'Lights cut out for 1.2 s; three neon blade lines flash on the floor in the dark and cut.',
+    windup:'0.8 s a strobe.',
+    how:'3 straight lines (waves) at random angles through Flux’s position, 0.9× damage.',
+    counter:'Step off the lines (they are visible as thin neon in the dark).',
+    fair:'Never darker than the lines.',
+    build:'3 waves with visual.' },
+  { id:'C', name:'Spotlight Execution', cost:'M',
+    pitch:'A spotlight follows Flux; after 1.5 s a laser lands inside it.',
+    windup:'1.5 s following spotlight.',
+    how:'The light follows with a lag. When it stops and flashes, a laser strikes: 1.3× damage.',
+    counter:'Keep moving so the light lags, dash out when it flashes.',
+    fair:'Flash is 0.4 s before the laser.',
+    build:'A lagging marker and a delayed hit.' }
+  ]},
+{ id:'rotorMaster', name:'Rotor Master', color:'#ffe9a0', tag:'Boss 10, Rotor Run',
+  now:'<b>Stage 1:</b> drone swarm (5 homing drones), downdraft (blows Flux back), dive. <b>Stage 2 today:</b> rotor storm (10 drones + ring). Arena: gusts across it.',
+  opts:[
+  { id:'A', name:'Carpet Bombing', rec:true, cost:'M',
+    pitch:'It flies high and drops bombs in three parallel strips across the arena.',
+    windup:'1.0 s rises, three strips glow on the floor.',
+    how:'Strips are 2 m wide, bombs fall in a sweep 0.1 s apart along each; 0.9× damage.',
+    counter:'Stand between strips (3 m gaps), slide across a strip when it’s clear.',
+    fair:'Strips are fully visible.',
+    build:'Marker rows + a flight line.' },
+  { id:'B', name:'Drone Shield', cost:'M',
+    pitch:'Four drones orbit it as a shield; shoot them or they explode on Flux.',
+    windup:'0.8 s.',
+    how:'While drones live the boss takes 50% damage. After 5 s they dive at Flux for 0.7× each.',
+    counter:'Shoot the drones first (one shot each), then hit the boss.',
+    fair:'Gives a reason to switch weapons.',
+    build:'Orbiting drone enemies tied to the boss.' },
+  { id:'C', name:'Helicopter Strafe', cost:'S',
+    pitch:'It circles the arena at height firing aimed volleys, 4 s.',
+    windup:'0.8 s.',
+    how:'Orbit round the room 2 m/s, a 3-shot volley every 0.7 s.',
+    counter:'Use pillars, slide the volleys.',
+    fair:'Never stacked with downdraft.',
+    build:'Orbit motion + volley.' }
+  ]},
+{ id:'vex2', name:'Dr. Vex Mk-I – stage 2 (reactor hall)', color:'#ff4a5e', tag:'Final boss, 3 stages (roof → reactor hall → Core ring)',
+  now:'<b>Stage 1 (roof):</b> flame burst, ice volley, orb storm, lob barrage. <b>Later in the fight:</b> volt ring, fire wave, dive. Atlas calls out the element of each attack. Fight is 1650 HP across three rooms.',
+  opts:[
+  { id:'A', name:'Master’s Medley', rec:true, cost:'S',
+    pitch:'Vex chains the new stage-2 attack of two Masters back to back (e.g. Scrap Whirlwind + Absolute Zero).',
+    windup:'Atlas names the element; two telegraphs are shown one after the other.',
+    how:'A random pair from the new attacks you picked above, with a 0.6 s gap. Total damage is capped at 1.3×.',
+    counter:'Whatever the two Masters’ answers were.',
+    fair:'Pairs that are mutually impossible (two stuns) are excluded.',
+    build:'Almost free once the Masters’ attacks exist: a combiner.' },
+  { id:'B', name:'Reactor Overload', cost:'M',
+    pitch:'The reactor hall’s vents all pulse and Vex rises, shooting rings on the beat.',
+    windup:'Alarm, 1.2 s.',
+    how:'Vex hovers and fires 3 rings with a 0.5 s beat; floor panels go live between the rings.',
+    counter:'Stand on the beat-free cells and slide the ring.',
+    fair:'Panels are shown a beat before.',
+    build:'Uses the hall’s existing shock panels.' }
+  ]},
+{ id:'vex3', name:'Dr. Vex Mk-I – stage 3 (Core ring)', color:'#ff4a5e', tag:'Narrow 2-cell ring round a molten pit',
+  now:'The last stage is fought on a walkway round the Core’s molten pit (a fall costs health, Atlas pulls Flux out). Vex hovers in the middle with a faster tempo.',
+  opts:[
+  { id:'A', name:'Core Sweep', rec:true, cost:'M',
+    pitch:'A beam from the Core sweeps round the ring like a clock hand.',
+    windup:'1.2 s, a glowing line shows the start.',
+    how:'One 360° sweep in 3.5 s along the ring. Dash is needed to pass it (jumps over are not possible).',
+    counter:'Slide through the beam when it passes (the dash has invulnerability frames), or stand behind a pillar.',
+    fair:'Direction alternates each time, beam is slow.',
+    build:'Rotating beam (Grand Master head beam code).' },
+  { id:'B', name:'Knockback Pulse', cost:'S',
+    pitch:'A pulse from the Core pushes Flux to the pit’s edge.',
+    windup:'0.9 s.',
+    how:'Radial push 5 m/s and a ring; the pit is molten, so a bad slide into it costs health.',
+    counter:'Block it, or slide against the push.',
+    fair:'Atlas pulls Flux out, existing rule.',
+    build:'Push helper.' }
+  ]}
+];
+
+const KEY = 'megadroid.boss2.picks';
+let st = { picks: {}, notes: {}, keep: 'keep' };
+try { const r = localStorage.getItem(KEY); if (r) st = Object.assign(st, JSON.parse(r)); } catch (e) {}
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) {} };
+
+const root = document.getElementById('bosses');
+const nav = document.getElementById('nav');
+const esc = s => String(s);
+
+BOSSES.forEach(b => {
+  const a = document.createElement('a'); a.href = '#' + b.id; a.textContent = b.name.replace(/ – .*/, '').replace('Dr. Vex Mk-I', 'Vex') + (b.id.startsWith('vex') ? ' ' + b.id.slice(-1) : ''); a.id = 'n-' + b.id; nav.appendChild(a);
+  const card = document.createElement('div'); card.className = 'card boss'; card.id = b.id; card.style.setProperty('--c', b.color);
+  card.innerHTML = '<header><h2>' + b.name + '</h2><span class="tag">' + b.tag + '</span></header><div class="now">' + b.now + '</div><div class="opts"></div>' +
+    '<div class="skip"><label><input type="radio" name="' + b.id + '" value="skip"> Skip this boss for now</label> &nbsp; <label><input type="radio" name="' + b.id + '" value="own"> My own idea (write below)</label></div>' +
+    '<textarea placeholder="Notes / my own idea for ' + b.name + '…" data-note="' + b.id + '"></textarea>';
+  const box = card.querySelector('.opts');
+  b.opts.forEach(o => {
+    const l = document.createElement('label'); l.className = 'opt';
+    const chips = (o.you ? '<span class="chip you">your idea</span>' : '') + (o.rec ? '<span class="chip rec">my pick</span>' : '') + '<span class="chip ' + o.cost + '">build ' + o.cost + '</span>';
+    l.innerHTML = '<input type="radio" name="' + b.id + '" value="' + o.id + '"><h3>' + o.id + ' · ' + o.name + '</h3><div class="chips">' + chips + '</div><p style="margin:0 0 6px">' + o.pitch + '</p>' +
+      '<dl><dt>Telegraph</dt><dd>' + o.windup + '</dd><dt>What it does</dt><dd>' + o.how + '</dd><dt>The answer</dt><dd>' + o.counter + '</dd><dt>Fairness</dt><dd>' + o.fair + '</dd><dt>Build</dt><dd>' + o.build + '</dd></dl>';
+    box.appendChild(l);
+  });
+  root.appendChild(card);
+});
+
+const refresh = () => {
+  let n = 0;
+  BOSSES.forEach(b => {
+    const card = document.getElementById(b.id);
+    const v = st.picks[b.id];
+    card.querySelectorAll('label.opt').forEach(l => l.classList.toggle('sel', l.querySelector('input').value === v));
+    card.querySelectorAll('input[type=radio]').forEach(i => { i.checked = i.value === v; });
+    card.querySelector('textarea').value = st.notes[b.id] || '';
+    document.getElementById('n-' + b.id).classList.toggle('done', !!v);
+    if (v) n++;
+  });
+  document.querySelectorAll('input[name=keep]').forEach(i => { i.checked = i.value === st.keep; });
+  document.getElementById('count').textContent = n + ' of ' + BOSSES.length + ' decided';
+};
+document.addEventListener('change', e => {
+  const t = e.target;
+  if (t.name === 'keep') { st.keep = t.value; save(); return; }
+  if (t.type === 'radio' && BOSSES.some(b => b.id === t.name)) { st.picks[t.name] = t.value; save(); refresh(); }
+});
+document.addEventListener('input', e => {
+  const id = e.target.dataset && e.target.dataset.note;
+  if (id) { st.notes[id] = e.target.value; save(); }
+});
+document.getElementById('reset').onclick = () => { st = { picks: {}, notes: {}, keep: 'keep' }; save(); refresh(); document.getElementById('out').style.display = 'none'; };
+document.getElementById('copy').onclick = () => {
+  const lines = ['#211 boss stage 2 picks (keep current stage-2 pattern: ' + (st.keep === 'keep' ? 'yes' : 'no, replace it') + ')'];
+  BOSSES.forEach(b => {
+    const v = st.picks[b.id];
+    const o = b.opts.find(x => x.id === v);
+    const note = (st.notes[b.id] || '').trim();
+    lines.push('- ' + b.name + ': ' + (o ? o.id + ' ' + o.name : v === 'own' ? 'my own idea' : v === 'skip' ? 'skip' : 'undecided') + (note ? ' — ' + note : ''));
+  });
+  const text = lines.join('\n');
+  const out = document.getElementById('out'); out.value = text; out.style.display = 'block';
+  const done = () => { document.getElementById('ok').textContent = 'Copied. Paste it into the chat.'; };
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done, () => { out.select(); });
+  else { out.select(); }
+};
+refresh();
+</script>
+</body>
+</html>

@@ -163,7 +163,7 @@ function* tick(c: Ctx, st: State): Task {
     }
   }
   if (way.hop && !threats.length) {
-    yield* hop(c, way.hop.fx, way.hop.fz, way.hop.tx, way.hop.tz)
+    yield* hop(c, way.hop.fx, way.hop.fz, way.hop.tx, way.hop.tz, st)
     return
   }
   // Shoot what is in sight; stand and fight what is near.
@@ -179,7 +179,7 @@ function* tick(c: Ctx, st: State): Task {
     if (threats.length) { kite(c, threats, way.wx, way.wz); yield; return }
     if (Math.hypot(way.wx - p.x, way.wz - p.z) > 0.3) p.yaw = Math.atan2(-(way.wx - p.x), -(way.wz - p.z))
   }
-  if (way.hop) { yield* hop(c, way.hop.fx, way.hop.fz, way.hop.tx, way.hop.tz); return }
+  if (way.hop) { yield* hop(c, way.hop.fx, way.hop.fz, way.hop.tx, way.hop.tz, st); return }
   move(c, st, tx, tz)
   yield
 }
@@ -401,12 +401,29 @@ const shoot = (c: Ctx, st: State, e: Enemy): void => {
   else i.fireReleased = m.time - st.lastShot < 0.1
 }
 
-/** A hop the walk cannot make: a lift, or a gap to leap. */
-function* hop(c: Ctx, fx: number, fz: number, tx: number, tz: number): Task {
+/** A hop the walk cannot make: the lorry, a lift, or a gap to leap. */
+function* hop(c: Ctx, fx: number, fz: number, tx: number, tz: number, st: State): Task {
   const m = c.m
   const t = m.map.terrain!
   const fy = floorAt(m.nav, fx, fz)
   const ty = floorAt(m.nav, tx, tz)
+  // The lorry (#212): stand in its slot until it sets off, ride it shooting
+  // what flies and what shells it, and step off in the yard.
+  const rail = t.rails?.[0]
+  if (rail && Math.floor(fx / CELL) === rail.boardAt.i && Math.floor(fz / CELL) === rail.boardAt.j) {
+    c.log('lorry: boarding')
+    yield* c.goto(fx, fz, { tol: 0.35, patience: 6 })
+    const start = m.time
+    while (c.dist(tx, tz) > 1.6 || !c.p.ground) {
+      if (m.time - start > 70) throw new BotStuck('the lorry never arrived')
+      const foe = c.p.ground ? null : pickFoe(c, st)
+      if (foe) shoot(c, st, foe)
+      else c.stop()
+      yield
+    }
+    c.log('lorry: arrived')
+    return
+  }
   // A lift: stand on its platform and ride.
   for (const lf of t.lifts) {
     const nearA = Math.hypot(lf.ax - fx, lf.az - fz) < CELL * 1.6 && Math.abs(lf.ay - fy) < 0.4

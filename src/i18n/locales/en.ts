@@ -1021,6 +1021,10 @@ export default {
         'panel': 'See that red-blue plate? Shoot it to flip the rail.',
         'rail': 'Magnet rail! The arrows show the pull. Push through, or ride it.',
       },
+      'scrapyard': {
+        // The Wake-Up Call's cliff hall (#215)
+        'bridge': 'Bridges locked. Shoot the blue drone across the gap!',
+      },
       'blaze': {
         // Meltdown Descent (blaze stage)
         'lava': "That's lava down there. Stay on the metal.",
@@ -1028,6 +1032,9 @@ export default {
         'vents': 'Hiss, then fire. Let the roar pass, then go.',
         'barrels': 'Barrels! Watch the lamps, cross between them.',
         'hammers': 'Forge hammers. Count the beat, then run.',
+        'board': "Vex's old slag lorry. It still runs. Hold on and shoot!",
+        'crest': 'Over the top! Downhill now, drones ahead.',
+        'guard': 'Guardroid! Block as its swing lands. A perfect block stuns it.',
       },
       'cryo': {
         // Glacier Run (cryo stage)

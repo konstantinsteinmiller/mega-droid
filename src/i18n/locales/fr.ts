@@ -901,6 +901,10 @@ export default {
         'panel': 'Tu vois la plaque rouge et bleue ? Tire dessus pour inverser le rail.',
         'rail': "Rail magnétique ! Les flèches montrent l'attraction. Résiste, ou laisse-toi porter.",
       },
+      'scrapyard': {
+        // The Wake-Up Call's cliff hall (#215)
+        'bridge': "Les ponts sont verrouillés. Tire sur le drone bleu de l'autre côté du gouffre !",
+      },
       'blaze': {
         // Meltdown Descent (blaze stage)
         'lava': "C'est de la lave en bas. Reste sur le métal.",
@@ -908,6 +912,9 @@ export default {
         'vents': 'Un sifflement, puis le feu. Attends le rugissement, puis fonce.',
         'barrels': 'Des barils ! Surveille les lampes, passe entre eux.',
         'hammers': 'Marteaux de forge. Compte le rythme, puis cours.',
+        'board': 'Le vieux camion à scories de Vex. Il roule encore. Accroche-toi et tire !',
+        'crest': 'On passe le sommet ! Maintenant la descente, avec des drones devant.',
+        'guard': "Gardroïde ! Bloque pile quand le coup tombe. Un blocage parfait l'étourdit.",
       },
       'cryo': {
         // Glacier Run (cryo stage)

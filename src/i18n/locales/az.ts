@@ -938,12 +938,19 @@ export default {
         'panel': 'O qırmızı-mavi lövhəni görürsən? Relsi çevirmək üçün onu vur.',
         'rail': 'Maqnit relsi! Oxlar cazibəni göstərir. Ya irəli itələ, ya da axınla get.'
       },
+      'scrapyard': {
+        // The Wake-Up Call's cliff hall (#215)
+        'bridge': 'Körpülər bağlıdır. Boşluğun o tayındakı mavi dronu vur!',
+      },
       'blaze': {
         'lava': 'Aşağıda lava var. Metalın üstündə qal.',
         'leap': 'Yeriyib keçmək üçün çox genişdir. Kənardan sürüş, uçub keçəcəksən.',
         'vents': 'Əvvəl fısıltı, sonra od. Gurultu keçsin, sonra get.',
         'barrels': 'Çəlləklər! Lampalara bax, aralarından keç.',
         'hammers': 'Dəmirçi çəkicləri. Ritmi say, sonra qaç.',
+        'board': 'Vex-in köhnə şlak yük maşını. Hələ işləyir. Möhkəm yapış və at!',
+        'crest': 'Zirvədən aşdıq! İndi eniş, qabaqda dronlar var.',
+        'guard': 'Gözətçi Droid! Zərbə dəyəndə tam vaxtında blokla. Mükəmməl blok onu çaşdırır.',
       },
       'cryo': {
         'ice': 'Buz! Çubuğu buraxsan, sürüşməyə davam edəcəksən.',

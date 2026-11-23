@@ -901,6 +901,10 @@ export default {
         'panel': 'Lihat pelat merah-biru itu? Tembak untuk membalik relnya.',
         'rail': 'Rel magnet! Panah menunjukkan tarikannya. Lawan arusnya, atau ikuti saja.',
       },
+      'scrapyard': {
+        // The Wake-Up Call's cliff hall (#215)
+        'bridge': 'Jembatan terkunci. Tembak drone biru di seberang jurang!',
+      },
       'blaze': {
         // Meltdown Descent (blaze stage)
         'lava': 'Di bawah itu lava. Tetap di atas logam.',
@@ -908,6 +912,9 @@ export default {
         'vents': 'Desis dulu, lalu api. Tunggu raungannya, lalu jalan.',
         'barrels': 'Tong! Perhatikan lampunya, menyeberang di sela-selanya.',
         'hammers': 'Palu tempa. Hitung iramanya, lalu lari.',
+        'board': 'Truk terak tua milik Vex. Masih jalan. Pegangan dan tembak!',
+        'crest': 'Lewat puncak! Sekarang menurun, ada drone di depan.',
+        'guard': 'Robot Penjaga! Tangkis tepat saat pukulan mendarat. Tangkisan sempurna membuatnya pusing.',
       },
       'cryo': {
         // Glacier Run (cryo stage)

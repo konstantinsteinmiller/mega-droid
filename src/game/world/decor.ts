@@ -2,6 +2,7 @@ import { CELL, Cell, cellCenter, type MapData, type Terrain } from './levelGen'
 import { mulberry32 } from './rng'
 import { DECOR, SECTOR_DECOR, type DecorKind } from '../models/decorProps'
 import type { SectorId } from './themes'
+import { RAIL_POST_H } from '../models/gantryCrane'
 
 /**
  * ─── Where each level's set dressing stands (#114) ───────────────────────────
@@ -66,6 +67,10 @@ export interface CraneSpot {
   floor: number
   /** What hangs on its hook while it idles. */
   carry: 'crate' | 'claw' | 'none'
+  /** Where the girders stand on a wall (#216): the crane's local u of each
+   *  steel post, per side (the girders run along the walls' tops). Absent:
+   *  none (a bare frame). */
+  posts?: { minus: number[]; plus: number[] }
 }
 
 export interface DecorPlan {
@@ -134,6 +139,8 @@ export const reservedCells = (map: MapData, spotsFree: readonly number[] = []): 
     for (const m of s.mirrors ?? []) cellAt(m.x, m.z)
     for (const p of s.tiles ?? []) cellAt(p.x, p.z)
   }
+  // A drawbridge's deck and the drone that lowers it (#215).
+  for (const d of t.drawbridges ?? []) { box(d.i, d.j, d.i + d.di * (d.n - 1), d.j + d.dj * (d.n - 1)); cellAt(d.drone.x, d.drone.z) }
   for (const c of t.crumbles ?? []) box(c.i, c.j, c.i + (c.w ?? 1) - 1, c.j + (c.d ?? 1) - 1)
   for (const z of t.wind ?? []) {
     box(z.i0, z.j0, z.i1, z.j1)
@@ -393,9 +400,27 @@ const planDecorUncached = (map: MapData, sector: SectorId): DecorPlan => {
     }
     if (open < room.w * room.h * 0.85 || !Number.isFinite(floor)) return null
     const alongX = room.w >= room.h
+    // A post on every cell of the room whose edge toward the void is a wall.
+    const posts = { minus: [] as number[], plus: [] as number[] }
+    const wall = (i: number, j: number) => inMap(i, j) && map.cell[K(i, j)] === Cell.Room && map.room[K(i, j)] === r
+    const wallBeyond = (i: number, j: number, di: number, dj: number) => wall(i, j) && !walk(i + di, j + dj)
+    if (alongX) {
+      for (let i = room.x0; i < room.x0 + room.w; i++) {
+        const u = cellCenter(i) - (room.x0 + room.w / 2) * CELL
+        if (wallBeyond(i, room.z0, 0, -1)) posts.minus.push(u)
+        if (wallBeyond(i, room.z0 + room.h - 1, 0, 1)) posts.plus.push(u)
+      }
+    } else {
+      // Turned onto z: local −v is the east wall, +v the west one.
+      for (let j = room.z0; j < room.z0 + room.h; j++) {
+        const u = cellCenter(j) - (room.z0 + room.h / 2) * CELL
+        if (wallBeyond(room.x0 + room.w - 1, j, 1, 0)) posts.minus.push(u)
+        if (wallBeyond(room.x0, j, -1, 0)) posts.plus.push(u)
+      }
+    }
     return {
       room: r, alongX, x0: room.x0 * CELL, z0: room.z0 * CELL, x1: (room.x0 + room.w) * CELL, z1: (room.z0 + room.h) * CELL,
-      y: (t.wallTop[r] ?? floor + 5) + 0.35, floor, carry: sector === 'magnet' ? 'claw' : 'crate'
+      y: (t.wallTop[r] ?? floor + 5) + 0.36 + RAIL_POST_H, floor, carry: sector === 'magnet' ? 'claw' : 'crate', posts
     }
   }
 

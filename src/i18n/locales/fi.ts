@@ -938,12 +938,19 @@ export default {
         'panel': 'Näetkö tuon punasinisen levyn? Ammu sitä kääntääksesi kiskon.',
         'rail': 'Magneettikisko! Nuolet näyttävät vedon. Puske vastaan tai mene kyydissä.',
       },
+      'scrapyard': {
+        // The Wake-Up Call's cliff hall (#215)
+        'bridge': 'Sillat ovat lukossa. Ammu sininen drooni rotkon toiselta puolelta!',
+      },
       'blaze': {
         'lava': 'Tuolla alhaalla on laavaa. Pysy metallilla.',
         'leap': 'Liian leveä käveltäväksi. Liu\'u reunan yli, niin vauhti kantaa.',
         'vents': 'Sihinä, sitten tuli. Anna jyrinän mennä ohi ja mene.',
         'barrels': 'Tynnyreitä! Seuraa lamppuja ja ylitä niiden välistä.',
         'hammers': 'Takovasarat. Laske tahti ja juokse.',
+        'board': 'Vexin vanha kuonarekka. Se vielä kulkee. Pidä kiinni ja ammu!',
+        'crest': 'Huipun yli! Nyt alamäkeen, edessä on droonia.',
+        'guard': 'Vartiodroidi! Torju juuri kun isku osuu. Täydellinen torjunta tyrmää sen.',
       },
       'cryo': {
         'ice': 'Jäätä! Päästä tikusta irti, niin liu\'ut eteenpäin.',

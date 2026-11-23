@@ -938,12 +938,19 @@ export default {
         'panel': 'Vezi placa aia roșu-albastră? Trage în ea ca să întorci șina.',
         'rail': 'Șină magnetică! Săgețile arată atracția. Treci prin ea sau las-o să te ducă.'
       },
+      'scrapyard': {
+        // The Wake-Up Call's cliff hall (#215)
+        'bridge': 'Podurile sunt blocate. Împușcă drona albastră de pe partea cealaltă a prăpastiei!',
+      },
       'blaze': {
         'lava': 'Acolo jos e lavă. Stai pe metal.',
         'leap': 'Prea lat ca să mergi. Alunecă de pe margine și o să treci.',
         'vents': 'Întâi șuieră, apoi foc. Lasă vuietul să treacă, apoi pornește.',
         'barrels': 'Butoaie! Urmărește lămpile și treci printre ele.',
         'hammers': 'Ciocane de forjă. Numără ritmul, apoi fugi.',
+        'board': 'Vechiul camion de zgură al lui Vex. Încă merge. Ține-te bine și trage!',
+        'crest': 'Peste vârf! Acum la vale, cu drone în față.',
+        'guard': 'Gardroid! Blochează exact când lovitura aterizează. O blocare perfectă îl năucește.',
       },
       'cryo': {
         'ice': 'Gheață! Dacă dai drumul la stick, aluneci mai departe.',

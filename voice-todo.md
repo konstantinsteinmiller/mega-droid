@@ -17,18 +17,23 @@ itself, so a new line shows up here as missing until it is voiced.
 
 | Who | Lines | EN voiced | DE voiced | ES voiced | ZH voiced | FR voiced |
 | --- | --- | --- | --- | --- | --- | --- |
-| Atlas | 216 | 216 | 216 | 216 | 216 | 216 |
+| Atlas | 220 | 216 | 216 | 216 | 216 | 216 |
 | Vex | 33 | 33 | 33 | 33 | 33 | 33 |
 | Flux | 45 | 45 | 45 | 45 | 45 | 45 |
 | Gauss | 2 | 2 | 2 | 2 | 2 | 2 |
 | Pip | 56 | 56 | 56 | 56 | 56 | 56 |
-| **All** | **352** | **352** | **352** | **352** | **352** | **352** |
+| **All** | **356** | **352** | **352** | **352** | **352** | **352** |
 
-## Missing (0)
+## Missing (4)
 
-Nothing: every line has its recordings.
+| File | Who | Plays when | English | German | Spanish | Chinese | French | EN | DE | ES | ZH | FR |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `atlas_hint_blaze_board` | Atlas | Meltdown Descent: the lorry sets off | Vex's old slag lorry. It still runs. Hold on and shoot! | Vex' alte Schlackenlore. Sie fährt noch. Halt dich fest und schieß! | El viejo camión de escoria de Vex. Aún funciona. ¡Agárrate y dispara! | Vex的旧矿渣车，还能开。抓紧，开火！ | Le vieux camion à scories de Vex. Il roule encore. Accroche-toi et tire ! | **missing** | **missing** | **missing** | **missing** | **missing** |
+| `atlas_hint_blaze_crest` | Atlas | Meltdown Descent: the lorry tops the first hill | Over the top! Downhill now, drones ahead. | Über den Gipfel! Jetzt bergab, Drohnen voraus. | ¡Pasamos la cima! Ahora cuesta abajo, con drones delante. | 翻过山顶了！接下来下坡，前方有无人机。 | On passe le sommet ! Maintenant la descente, avec des drones devant. | **missing** | **missing** | **missing** | **missing** | **missing** |
+| `atlas_hint_blaze_guard` | Atlas | Meltdown Descent: the lorry stops in the yard, a Guardroid in it | Guardroid! Block as its swing lands. A perfect block stuns it. | Wachdroide! Blocke genau, wenn der Schlag landet. Ein perfekter Block betäubt sie. | ¡Guardroide! Bloquea justo cuando cae el golpe. Un bloqueo perfecto lo aturde. | 守卫机兵！在攻击落下的瞬间格挡。完美格挡能把它震晕。 | Gardroïde ! Bloque pile quand le coup tombe. Un blocage parfait l'étourdit. | **missing** | **missing** | **missing** | **missing** | **missing** |
+| `atlas_hint_scrapyard_bridge` | Atlas | Wake-Up Call: the cliff hall, at the foot of the first tower | Bridges locked. Shoot the blue drone across the gap! | Die Brücken sind gesperrt. Schieß die blaue Drohne auf der anderen Seite ab! | ¡Puentes bloqueados! Dispara al dron azul al otro lado del abismo. | 桥被锁住了。射击悬崖对面的蓝色无人机！ | Les ponts sont verrouillés. Tire sur le drone bleu de l'autre côté du gouffre ! | **missing** | **missing** | **missing** | **missing** | **missing** |
 
-## Every line (352)
+## Every line (356)
 
 | File | Who | Plays when | English | German | Spanish | Chinese | French | EN | DE | ES | ZH | FR |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -183,6 +188,10 @@ Nothing: every line has its recordings.
 | `atlas_hint_blaze_vents` | Atlas | Meltdown Descent: the flame-vent walkway | Hiss, then fire. Let the roar pass, then go. | Erst Zischen, dann Feuer. Warte das Fauchen ab, dann los. | Silbido y luego fuego. Espera el rugido y pasa. | 先嘶嘶响，再喷火。等火焰停了再走。 | Un sifflement, puis le feu. Attends le rugissement, puis fonce. | elevenlabs | elevenlabs | chatterbox | chatterbox | chatterbox |
 | `atlas_hint_blaze_barrels` | Atlas | Meltdown Descent: the ember barrels cross the stairs | Barrels! Watch the lamps, cross between them. | Fässer! Achte auf die Lampen, geh zwischen ihnen durch. | ¡Barriles! Mira las luces y cruza entre ellos. | 油桶来了！看好指示灯，从空隙穿过去。 | Des barils ! Surveille les lampes, passe entre eux. | elevenlabs | elevenlabs | chatterbox | chatterbox | chatterbox |
 | `atlas_hint_blaze_hammers` | Atlas | Meltdown Descent: the forge hammers over the walkway | Forge hammers. Count the beat, then run. | Schmiedehämmer. Zähl den Takt, dann lauf. | Martillos de forja. Cuenta el ritmo y corre. | 锻锤来了。数准节拍，再冲过去。 | Marteaux de forge. Compte le rythme, puis cours. | elevenlabs | elevenlabs | chatterbox | chatterbox | chatterbox |
+| `atlas_hint_blaze_board` | Atlas | Meltdown Descent: the lorry sets off | Vex's old slag lorry. It still runs. Hold on and shoot! | Vex' alte Schlackenlore. Sie fährt noch. Halt dich fest und schieß! | El viejo camión de escoria de Vex. Aún funciona. ¡Agárrate y dispara! | Vex的旧矿渣车，还能开。抓紧，开火！ | Le vieux camion à scories de Vex. Il roule encore. Accroche-toi et tire ! | **missing** | **missing** | **missing** | **missing** | **missing** |
+| `atlas_hint_blaze_crest` | Atlas | Meltdown Descent: the lorry tops the first hill | Over the top! Downhill now, drones ahead. | Über den Gipfel! Jetzt bergab, Drohnen voraus. | ¡Pasamos la cima! Ahora cuesta abajo, con drones delante. | 翻过山顶了！接下来下坡，前方有无人机。 | On passe le sommet ! Maintenant la descente, avec des drones devant. | **missing** | **missing** | **missing** | **missing** | **missing** |
+| `atlas_hint_blaze_guard` | Atlas | Meltdown Descent: the lorry stops in the yard, a Guardroid in it | Guardroid! Block as its swing lands. A perfect block stuns it. | Wachdroide! Blocke genau, wenn der Schlag landet. Ein perfekter Block betäubt sie. | ¡Guardroide! Bloquea justo cuando cae el golpe. Un bloqueo perfecto lo aturde. | 守卫机兵！在攻击落下的瞬间格挡。完美格挡能把它震晕。 | Gardroïde ! Bloque pile quand le coup tombe. Un blocage parfait l'étourdit. | **missing** | **missing** | **missing** | **missing** | **missing** |
+| `atlas_hint_scrapyard_bridge` | Atlas | Wake-Up Call: the cliff hall, at the foot of the first tower | Bridges locked. Shoot the blue drone across the gap! | Die Brücken sind gesperrt. Schieß die blaue Drohne auf der anderen Seite ab! | ¡Puentes bloqueados! Dispara al dron azul al otro lado del abismo. | 桥被锁住了。射击悬崖对面的蓝色无人机！ | Les ponts sont verrouillés. Tire sur le drone bleu de l'autre côté du gouffre ! | **missing** | **missing** | **missing** | **missing** | **missing** |
 | `atlas_hint_cryo_ice` | Atlas | Glacier Run: the first ice patch, in the lobby | Ice! Let go of the stick and you'll keep sliding. | Eis! Lass den Stick los, und du rutschst weiter. | ¡Hielo! Si sueltas el stick, sigues deslizándote. | 是冰！松开摇杆，你还会继续滑。 | De la glace ! Lâche le stick et tu continues de glisser. | elevenlabs | elevenlabs | chatterbox | chatterbox | chatterbox |
 | `atlas_hint_cryo_spikes` | Atlas | Glacier Run: the ice bridge over the spike pit | Spikes under that ice. Walk it straight, no sharp turns. | Stacheln unter dem Eis. Geh geradeaus, keine scharfen Kurven. | Pinchos bajo ese hielo. Camina recto, sin giros bruscos. | 冰下面全是尖刺。走直线，别急转弯。 | Des pointes sous cette glace. Marche droit, pas de virage serré. | elevenlabs | elevenlabs | chatterbox | chatterbox | chatterbox |
 | `atlas_hint_cryo_frost` | Atlas | Glacier Run: the first frost thrower | Frost thrower. It glows and hisses first. Cross when it's quiet. | Frostwerfer. Erst glüht und zischt er. Geh, wenn er still ist. | Lanzaescarcha. Primero brilla y sisea. Cruza cuando calle. | 冰霜喷射器。它会先发光、嘶嘶作响。等它安静了再过去。 | Lance-givre. Il brille et siffle d'abord. Passe quand il se tait. | elevenlabs | elevenlabs | chatterbox | chatterbox | chatterbox |

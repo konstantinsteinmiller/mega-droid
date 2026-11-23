@@ -901,6 +901,10 @@ export default {
         'panel': '看到那块红蓝板了吗？射击它就能翻转轨道。',
         'rail': '磁力轨道！箭头指向吸力方向。顶着冲过去，或者顺势滑行。',
       },
+      'scrapyard': {
+        // The Wake-Up Call's cliff hall (#215)
+        'bridge': '桥被锁住了。射击悬崖对面的蓝色无人机！',
+      },
       'blaze': {
         // Meltdown Descent (blaze stage)
         'lava': '下面是岩浆。待在金属上。',
@@ -908,6 +912,9 @@ export default {
         'vents': '先嘶嘶响，再喷火。等火焰停了再走。',
         'barrels': '油桶来了！看好指示灯，从空隙穿过去。',
         'hammers': '锻锤来了。数准节拍，再冲过去。',
+        'board': 'Vex的旧矿渣车，还能开。抓紧，开火！',
+        'crest': '翻过山顶了！接下来下坡，前方有无人机。',
+        'guard': '守卫机兵！在攻击落下的瞬间格挡。完美格挡能把它震晕。',
       },
       'cryo': {
         // Glacier Run (cryo stage)

@@ -938,12 +938,19 @@ export default {
         'panel': 'Ser du den rød-blå plata? Skyt den for å snu skinnen.',
         'rail': 'Magnetskinne! Pilene viser draget. Kjemp imot, eller bli med.',
       },
+      'scrapyard': {
+        // The Wake-Up Call's cliff hall (#215)
+        'bridge': 'Broene er låst. Skyt den blå dronen på den andre siden av juvet!',
+      },
       'blaze': {
         'lava': 'Det er lava der nede. Hold deg på metallet.',
         'leap': 'For langt å gå. Skli over kanten, du flyr over.',
         'vents': 'Først hvesing, så ild. La brølet passere, og så kjør.',
         'barrels': 'Tønner! Følg med på lampene, gå mellom dem.',
         'hammers': 'Smiehammere. Tell takten, og løp.',
+        'board': "Vex' gamle slaggbil. Den går fortsatt. Hold deg fast og skyt!",
+        'crest': 'Over toppen! Nå går det nedover, med droner foran.',
+        'guard': 'Vaktdroide! Blokker akkurat når slaget lander. En perfekt blokkering gjør den groggy.',
       },
       'cryo': {
         'ice': 'Is! Slipper du spaken, sklir du videre.',

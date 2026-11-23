@@ -100,7 +100,20 @@ export const BOSS_REACH: Record<string, number> = {
   // the blast is gated per Master on its own ring (`blastReaches`,
   // sim/bosses.ts) — it walks in and holds it until he is inside
   chargedBlast: ANYWHERE,
-  homingSalvo: ANYWHERE
+  homingSalvo: ANYWHERE,
+  // #211 The second-stage attacks
+  whirlwind: 20, // hunts him at 5.5 m/s for 4 s, a 2.4 m ring of blades
+  fireTornado: 18, // drifts 10 m, its fire reaches 13 m on
+  absoluteZero: ANYWHERE, // the whole room, in sight
+  shortCircuit: ANYWHERE, // it blinks in beside him
+  razorCyclone: ANYWHERE, // homing blades
+  scrapStorm: ANYWHERE, // flung from the crates
+  decoyBurrow: 12, // as the burrow
+  floodRise: ANYWHERE, // the whole floor
+  afterimage: 12, // a 7 m blink in, then the dash
+  carpetBomb: ANYWHERE, // strips over his spot
+  medley: ANYWHERE, // two of the above
+  coreSweep: 14 // a beam 14 m long
 }
 
 /** Patterns that only land along a clear line (an instant bolt). */

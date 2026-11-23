@@ -938,12 +938,19 @@ export default {
         'panel': 'Ser du den röd-blå plattan? Skjut på den för att vända rälsen.',
         'rail': 'Magnetskena! Pilarna visar dragningen. Kämpa emot, eller åk med.',
       },
+      'scrapyard': {
+        // The Wake-Up Call's cliff hall (#215)
+        'bridge': 'Broarna är låsta. Skjut den blå drönaren på andra sidan klyftan!',
+      },
       'blaze': {
         'lava': 'Det är lava där nere. Håll dig på metallen.',
         'leap': 'För långt att gå. Glid över kanten, du flyger över.',
         'vents': 'Först väs, sedan eld. Låt dånet passera, sedan kör.',
         'barrels': 'Tunnor! Håll koll på lamporna, gå emellan dem.',
         'hammers': 'Smideshammare. Räkna takten, spring sedan.',
+        'board': 'Vex gamla slaggbil. Den rullar fortfarande. Håll i dig och skjut!',
+        'crest': 'Över toppen! Nu bär det nedåt, med drönare framför.',
+        'guard': 'Vaktdroid! Blockera precis när slaget landar. Ett perfekt block bedövar den.',
       },
       'cryo': {
         'ice': 'Is! Släpper du spaken glider du vidare.',

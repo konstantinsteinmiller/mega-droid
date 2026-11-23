@@ -91,6 +91,8 @@ const segPct = computed(() => (Math.ceil(Math.min(1, Math.max(0, hud.bossHp01)) 
   border-radius: 0
   background: #0b1433
   overflow: hidden
+  // The first and last block follow the frame's cuts (1px edge + 3px padding)
+  +tech-well-cut(0.45em, 1px, 4px, 4px)
   // Segment gaps drawn over whatever fill is below
   &::after
     content: ''

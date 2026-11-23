@@ -901,6 +901,10 @@ export default {
         'panel': 'Anavi qizil-koʻk plitani koʻryapsanmi? Relsni aylantirish uchun unga oʻq uz.',
         'rail': 'Magnit relsi! Oʻqlar tortish yoʻnalishini koʻrsatadi. Kuch bilan oʻt yoki unda sirpan.',
       },
+      'scrapyard': {
+        // The Wake-Up Call's cliff hall (#215)
+        'bridge': "Ko'priklar qulflangan. Jarlikning narigi tomonidagi ko'k dronni ur!",
+      },
       'blaze': {
         // Meltdown Descent (blaze stage)
         'lava': 'Pastda lava. Metall ustida qol.',
@@ -908,6 +912,9 @@ export default {
         'vents': 'Avval vishillash, keyin olov. Guvillash tinishini kut, keyin yur.',
         'barrels': 'Bochkalar! Chiroqlarga qara, oralaridan o‘t.',
         'hammers': 'Temirchilik bolg‘alari. Ritmni sana, keyin yugur.',
+        'board': 'Vex-ning eski shlak yuk mashinasi. Hali yuradi. Mahkam ushla va ot!',
+        'crest': 'Cho‘qqidan o‘tdik! Endi pastga, oldinda dronlar bor.',
+        'guard': 'Qoʻriqchi-droid! Zarba tushayotgan paytda aynan blokla. Mukammal blok uni gangitadi.',
       },
       'cryo': {
         // Glacier Run (cryo stage)

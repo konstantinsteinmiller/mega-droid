@@ -103,3 +103,15 @@ describe('cover pillar geometry', () => {
     expect(Math.min(...parts.map(g => box(g).min.y))).toBeCloseTo(0, 3)
   })
 })
+
+describe('the Frost arena (#211)', () => {
+  it('always has a cover pillar in the middle-back for Absolute Zero, and a cast cracks the nearest one', () => {
+    const { host, arena } = rig()
+    const frost = new BossArena(host, arena.room, 42, true)
+    const mid = frost.pillars.find(c => Math.abs(c.p.x - (arena.room.x0 + Math.floor(arena.room.w / 2) + 0.5) * 3) < 0.01)
+    expect(mid).toBeTruthy()
+    const hp = mid!.hp
+    frost.crackNear(mid!.p.x + 0.4, mid!.p.z)
+    expect(mid!.hp).toBe(hp - 1)
+  })
+})

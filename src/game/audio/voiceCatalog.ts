@@ -526,10 +526,26 @@ const ATLAS_HINT_BLAZE: VoiceLine[] = ([
   ['barrels', 'Meltdown Descent: the ember barrels cross the stairs', 'Kernschmelze: Glutfässer rollen über die Treppe',
     'Barrels! Watch the lamps, cross between them.', 'Fässer! Achte auf die Lampen, geh zwischen ihnen durch.', 2.4, 'Quick, a little alarmed.', 'Schnell, leicht alarmiert.'],
   ['hammers', 'Meltdown Descent: the forge hammers over the walkway', 'Kernschmelze: die Schmiedehämmer über dem Steg',
-    'Forge hammers. Count the beat, then run.', 'Schmiedehämmer. Zähl den Takt, dann lauf.', 2.2, 'Steady, like a metronome.', 'Gleichmäßig, wie ein Metronom.']
+    'Forge hammers. Count the beat, then run.', 'Schmiedehämmer. Zähl den Takt, dann lauf.', 2.2, 'Steady, like a metronome.', 'Gleichmäßig, wie ein Metronom.'],
+  // #212: the lorry ride that opens the level
+  ['board', 'Meltdown Descent: the lorry sets off', 'Kernschmelze: die Lore setzt sich in Bewegung',
+    "Vex's old slag lorry. It still runs. Hold on and shoot!", "Vex' alte Schlackenlore. Sie fährt noch. Halt dich fest und schieß!", 3.2, 'Excited, a hand on the rail.', 'Aufgeregt, eine Hand am Geländer.'],
+  ['crest', 'Meltdown Descent: the lorry tops the first hill', 'Kernschmelze: die Lore erreicht den ersten Gipfel',
+    'Over the top! Downhill now, drones ahead.', 'Über den Gipfel! Jetzt bergab, Drohnen voraus.', 2.4, 'A quick heads-up as the ground drops away.', 'Eine kurze Vorwarnung, während der Boden abfällt.'],
+  ['guard', 'Meltdown Descent: the lorry stops in the yard, a Guardroid in it', 'Kernschmelze: die Lore hält im Hof, ein Wachdroide steht darin',
+    'Guardroid! Block as its swing lands. A perfect block stuns it.', 'Wachdroide! Blocke genau, wenn der Schlag landet. Ein perfekter Block betäubt sie.', 3.5, "A coach's tip, steady.", 'Ein Trainer-Tipp, ruhig.']
 ] as const).map(([id, when, whenDe, en, de, max, dir, dirDe]) => ship(`atlas.hint.blaze.${id}`, 'atlas', 'act1', max, {
   when: [when, whenDe], draft: [en, de], direction: [dir, dirDe]
 }))
+
+// #215: the Wake-Up Call's cliff hall (the first mission, a hint of its own)
+const ATLAS_HINT_SCRAPYARD: VoiceLine[] = [
+  ship('atlas.hint.scrapyard.bridge', 'atlas', 'act1', 3, {
+    when: ['Wake-Up Call: the cliff hall, at the foot of the first tower', 'Weckruf: die Klippenhalle, am Fuß des ersten Turms'],
+    draft: ['Bridges locked. Shoot the blue drone across the gap!', 'Die Brücken sind gesperrt. Schieß die blaue Drohne auf der anderen Seite ab!'],
+    direction: ["A coach's tip, upbeat.", 'Ein Trainer-Tipp, gut gelaunt.']
+  })
+]
 
 const ATLAS_HINT_CRYO: VoiceLine[] = [
   ship('atlas.hint.cryo.ice', 'atlas', 'fieldWarn', 2.2, {
@@ -1384,7 +1400,7 @@ const FLUX_FUMBLE: VoiceLine[] = ['1', '2', '3', '4', '5', '6'].map(n => live(`f
  *  no text (barks, laughs, planned lines). */
 export const VOICE_DETAIL: readonly VoiceLine[] = [
   ...ATLAS_LIVE, ...ATLAS_PLAN,
-  ...ATLAS_HINT_BLAZE, ...ATLAS_HINT_CRYO, ...ATLAS_HINT_VOLT, ...ATLAS_HINT_GALE, ...ATLAS_SECRET,
+  ...ATLAS_HINT_BLAZE, ...ATLAS_HINT_SCRAPYARD, ...ATLAS_HINT_CRYO, ...ATLAS_HINT_VOLT, ...ATLAS_HINT_GALE, ...ATLAS_SECRET,
   ...VEX, ...FLUX, ...FINALE, ...PIP, ...ATLAS_LESSONS, ...FLUX_FUMBLE
 ]
 

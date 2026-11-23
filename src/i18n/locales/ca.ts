@@ -938,12 +938,19 @@ export default {
         'panel': 'Veus aquella placa vermella i blava? Dispara-hi per invertir el rail.',
         'rail': 'Rail magnètic! Les fletxes marquen l\'atracció. Resisteix o deixa\'t portar.',
       },
+      'scrapyard': {
+        // The Wake-Up Call's cliff hall (#215)
+        'bridge': "Els ponts estan bloquejats. Dispara al dron blau de l'altra banda!",
+      },
       'blaze': {
         'lava': 'Allò de baix és lava. Queda\'t al metall.',
         'leap': 'Massa ample per caminar. Llisca per la vora i hi arribaràs.',
         'vents': 'Xiulet i després foc. Deixa passar el rugit i vés.',
         'barrels': 'Barrils! Mira els llums i creua entre ells.',
         'hammers': 'Martells de forja. Compta el ritme i corre.',
+        'board': "El vell camió d'escòria de Vex. Encara funciona. Agafa't fort i dispara!",
+        'crest': 'Hem passat el cim! Ara avall, amb drons al davant.',
+        'guard': "Guardroide! Bloqueja just quan arriba el cop. Un bloqueig perfecte l'atordeix.",
       },
       'cryo': {
         'ice': 'Gel! Si deixes anar l\'estic, continues lliscant.',

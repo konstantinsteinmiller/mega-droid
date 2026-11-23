@@ -22,6 +22,8 @@ export interface BossDef extends EnemyDef {
   /** Patterns in phase 1 and the extra ones unlocked at half health. */
   patterns: string[]
   patterns2: string[]
+  /** #211 Its second-stage attack (`sim/bosses.ts` `freshAttack`): below half health it leads the first attack after the roar, then comes about two attacks in five, never twice in a row, on top of `patterns2`. Dr. Vex has none here: his come with his rooms. */
+  stage2: string | null
   color: string
   /** #188 The charged blast (`sim/bosses.ts` `bossSpecial`): every
    *  `every`-th attack the Master stands still in a shield bubble and
@@ -35,6 +37,7 @@ export interface BossDef extends EnemyDef {
 }
 
 const base = (o: Partial<BossDef> & Pick<BossDef, 'id' | 'hp' | 'dmg' | 'element' | 'weakTo' | 'patterns' | 'patterns2' | 'color'>): BossDef => ({
+  stage2: null,
   kind: 'brute',
   speed: 3,
   radius: 0.9,
@@ -57,63 +60,63 @@ const base = (o: Partial<BossDef> & Pick<BossDef, 'id' | 'hp' | 'dmg' | 'element
 
 export const BOSSES: Record<BossId, BossDef> = {
   scrapper: base({
-    id: 'scrapper', hp: 580, dmg: 14, element: 'none', weakTo: null, scale: 1, radius: 1.3, hitR: 1.4, aimY: 1.5,
+    id: 'scrapper', stage2: 'whirlwind', hp: 580, dmg: 14, element: 'none', weakTo: null, scale: 1, radius: 1.3, hitR: 1.4, aimY: 1.5,
     speed: 2.4, range: [4, 9], xp: 150, bolts: [40, 60], color: MASTER_COLOR.scrapper,
     patterns: ['charge', 'scrapToss', 'stomp'], patterns2: ['magnetPunch'],
     blast: { every: 5, r: 4.5 }, homing: { every: 8, n: 2, speed: 7.5, turn: 1.6 }
   }),
   blazeMaster: base({
-    id: 'blazeMaster', hp: 520, dmg: 16, element: 'fire', weakTo: 'galeGuard', color: MASTER_COLOR.blazeMaster,
+    id: 'blazeMaster', stage2: 'fireTornado', hp: 520, dmg: 16, element: 'fire', weakTo: 'galeGuard', color: MASTER_COLOR.blazeMaster,
     patterns: ['fireWave', 'flameBurst', 'leapSlam'], patterns2: ['flameRing'],
     blast: { every: 5, r: 5.5 }, homing: { every: 7, n: 3, speed: 9, turn: 2.0 }
   }),
   frostMaster: base({
-    id: 'frostMaster', hp: 560, dmg: 17, element: 'ice', weakTo: 'flameWave', color: MASTER_COLOR.frostMaster,
+    id: 'frostMaster', stage2: 'absoluteZero', hp: 560, dmg: 17, element: 'ice', weakTo: 'flameWave', color: MASTER_COLOR.frostMaster,
     patterns: ['iceVolley', 'freezeFloor', 'dashSlash'], patterns2: ['iceVolleyBig'],
     blast: { every: 6, r: 6.5 }, homing: { every: 7, n: 2, speed: 11, turn: 2.6 }
   }),
   voltMaster: base({
-    id: 'voltMaster', hp: 600, dmg: 18, element: 'volt', weakTo: 'iceLance', color: MASTER_COLOR.voltMaster,
+    id: 'voltMaster', stage2: 'shortCircuit', hp: 600, dmg: 18, element: 'volt', weakTo: 'iceLance', color: MASTER_COLOR.voltMaster,
     patterns: ['chainBolt', 'orbStorm', 'blink'], patterns2: ['voltRing'],
     blast: { every: 5, r: 4.5 }, homing: { every: 7, n: 4, speed: 9.5, turn: 2.2 }
   }),
   galeMaster: base({
-    id: 'galeMaster', hp: 640, dmg: 19, element: 'wind', weakTo: 'thunderArc', color: MASTER_COLOR.galeMaster,
+    id: 'galeMaster', stage2: 'razorCyclone', hp: 640, dmg: 19, element: 'wind', weakTo: 'thunderArc', color: MASTER_COLOR.galeMaster,
     patterns: ['featherFan', 'tornado', 'dive'], patterns2: ['featherStorm'],
     blast: { every: 5, r: 5 }, homing: { every: 7, n: 3, speed: 10, turn: 3.0 }
   }),
   // The Polarity Works' Master: homing horseshoes, a pull to its pole, a
   // rail-straight charge; phase 2 storms both poles at once.
   magnetMaster: base({
-    id: 'magnetMaster', hp: 680, dmg: 20, element: 'none', weakTo: 'droneSwarm', color: MASTER_COLOR.magnetMaster,
+    id: 'magnetMaster', stage2: 'scrapStorm', hp: 680, dmg: 20, element: 'none', weakTo: 'droneSwarm', color: MASTER_COLOR.magnetMaster,
     patterns: ['magnetMissiles', 'polePull', 'charge'], patterns2: ['polarStorm'],
     blast: { every: 6, r: 5.5 }, homing: { every: 7, n: 4, speed: 9, turn: 2.4 }
   }),
   // The Deep Mine's Master: it burrows and bursts up under Flux, lobs
   // drill bombs, charges; phase 2 shakes the mine (rings and falling rock).
   drillMaster: base({
-    id: 'drillMaster', hp: 720, dmg: 21, element: 'none', weakTo: 'magnetPull', color: MASTER_COLOR.drillMaster,
+    id: 'drillMaster', stage2: 'decoyBurrow', hp: 720, dmg: 21, element: 'none', weakTo: 'magnetPull', color: MASTER_COLOR.drillMaster,
     patterns: ['burrow', 'drillBombs', 'charge'], patterns2: ['quake'],
     blast: { every: 4, r: 6 }, homing: { every: 9, n: 2, speed: 8.5, turn: 2.0 }
   }),
   // The Tidewater Locks' Master: a lance thrust, tidal waves to slide
   // under, a slow volley of bubbles; phase 2 a whirlpool that pulls.
   tideMaster: base({
-    id: 'tideMaster', hp: 760, dmg: 22, element: 'none', weakTo: 'drillBomb', color: MASTER_COLOR.tideMaster,
+    id: 'tideMaster', stage2: 'floodRise', hp: 760, dmg: 22, element: 'none', weakTo: 'drillBomb', color: MASTER_COLOR.tideMaster,
     patterns: ['dashSlash', 'tidalWave', 'bubbleVolley'], patterns2: ['whirlpool'],
     blast: { every: 5, r: 7 }, homing: { every: 8, n: 3, speed: 8, turn: 1.8 }
   }),
   // The Blackout Boulevard's Master: a blade thrown out and back, a dash
   // out of the dark, a neon volley; phase 2 a laser grid of rings.
   neonMaster: base({
-    id: 'neonMaster', hp: 800, dmg: 23, element: 'none', weakTo: 'bubbleLance', color: MASTER_COLOR.neonMaster,
+    id: 'neonMaster', stage2: 'afterimage', hp: 800, dmg: 23, element: 'none', weakTo: 'bubbleLance', color: MASTER_COLOR.neonMaster,
     patterns: ['bladeBoomerang', 'dashSlash', 'neonVolley'], patterns2: ['laserGrid'],
     blast: { every: 5, r: 4.5 }, homing: { every: 7, n: 5, speed: 11, turn: 2.2 }
   }),
   // The Rotor Run's Master: a swarm of drones, a downdraft that blows Flux
   // back, a dive from above; phase 2 a storm of drones and rings.
   rotorMaster: base({
-    id: 'rotorMaster', hp: 840, dmg: 24, element: 'none', weakTo: 'neonBlade', color: MASTER_COLOR.rotorMaster,
+    id: 'rotorMaster', stage2: 'carpetBomb', hp: 840, dmg: 24, element: 'none', weakTo: 'neonBlade', color: MASTER_COLOR.rotorMaster,
     patterns: ['droneSwarm', 'downdraft', 'dive'], patterns2: ['rotorStorm'],
     blast: { every: 5, r: 5.5 }, homing: { every: 7, n: 4, speed: 10, turn: 2.8 }
   }),

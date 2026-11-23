@@ -1,4 +1,4 @@
-import { CELL, Ramp, cellCenter, type MapData, type VentSpec } from '../levelGen'
+import { CELL, Ramp, cellCenter, type MapData, type RailSpec, type VentSpec } from '../levelGen'
 import { mulberry32, shuffle } from '../rng'
 import { STOREY } from '../climbGen'
 import { Builder, finish, mirrorX, YAW_PX, YAW_NX, YAW_PZ, YAW_NZ } from './builder'
@@ -7,12 +7,20 @@ import { placeClimbs } from '../climbFeature'
 /**
  * ─── Meltdown Descent (the blaze sector's story stage) ──────────────────────
  *
- * The Tower Run upside down: Flux beams onto the roof of a burning refinery
- * stack, 21 m up, and works his way DOWN to the Blaze Master's arena at
- * y = 0. Every section teaches one hot thing; the verbs are the climb's
- * (walk, stairs, drops, a lift) plus the dash leap.
+ * The Tower Run upside down: Flux beams in beside an ore depot, rides a
+ * lorry up one hill and down the next to a burning refinery stack (#212),
+ * and works his way DOWN from its roof, 21 m up, to the Blaze Master's
+ * arena at y = 0. Every section teaches one hot thing; the verbs are the
+ * climb's (walk, stairs, drops, a lift) plus the dash leap.
  *
- *   1 Roof            the pad at +21 m, a turret on the chimney
+ *   A The lorry ride  (#212, built by `lorryRide`, laid in front of the
+ *                     stack): the depot and the lorry in its slot; the ride
+ *                     UP a hill under rotor drones and mortar cannons, DOWN
+ *                     the next; a yard where the lorry stops, a Guardroid
+ *                     holds it (best beaten with a perfect block) and a simple
+ *                     wall puzzle hides an alcove; a small room with a hard
+ *                     hat; the door onto the roof.
+ *   1 Roof           the pad at +21 m, a turret on the chimney
  *   2 Catwalks        ledge to ledge down 3 m at a time over LAVA, and one
  *                     dash-leap gap (1 cell, equal floors) in the middle
  *   3 Vent walkway    fire vents burst on a rhythm (wall jets and floor
@@ -45,10 +53,149 @@ import { placeClimbs } from '../climbFeature'
 
 const GRID_W = 48
 const GRID_H = 29
+/** The ride's strip over the stack (#212): the stack is built on a grid of
+ *  its own and laid this many rows down on the stage's, the ride above it. */
+const LEAD_ROWS = 11
+/** The rooms of the ride (depot, two hills, yard, hard-hat room): the stack's
+ *  room numbers below are its own, this many on in the finished map. */
+const RIDE_ROOMS = 5
 /** Fire vents: seconds per cycle (the jets roar `VENT_ON` of it), and the
  *  wall nozzle's mouth over its floor (chest height: the jet hits a body). */
 const VENT_ON = 1.1
 const VENT_MOUTH = 1.0
+
+/** The ride's hills: the lorry climbs this far (m) over the depot's floor, and
+ *  the same down again. */
+const HILL = 9
+const smoothstep = (k: number) => k * k * (3 - 2 * k)
+
+/**
+ * The lorry's floor (m) at world x: the depot's level (the roof's, 21 m), a
+ * long climb west to the crest (nine cells of ramp, 27 m), the crest flat
+ * through the gap between the two hills, then a long descent (27 m) to the
+ * yard's level again. The ground under the rail is laid from this same line
+ * (`lorryRide`), so the track rides on its hill.
+ */
+const HILL_FOOT = 37 * CELL
+const HILL_TOP = 28 * CELL
+const DOWN_TOP = 22 * CELL
+const DOWN_FOOT = 13 * CELL
+export const lorryY = (x: number, base: number): number => {
+  if (x >= HILL_FOOT) return base
+  if (x >= HILL_TOP) return base + HILL * smoothstep((HILL_FOOT - x) / (HILL_FOOT - HILL_TOP))
+  if (x >= DOWN_TOP) return base + HILL
+  if (x >= DOWN_FOOT) return base + HILL * (1 - smoothstep((DOWN_TOP - x) / (DOWN_TOP - DOWN_FOOT)))
+  return base
+}
+
+/**
+ * ─── The lorry ride (#212) ────────────────────────────────────────────────
+ *
+ * Laid in front of the stack, in a strip of rows over it, east to west: the
+ * first thing a new player does on the Blaze level is climb on an ore lorry
+ * and ride it into a fight, so the level starts on a story beat and not a
+ * ledge. Everything sits at the roof's height (21 m), so the stack's first
+ * room is the next room on.
+ *
+ *   0 Depot       the pad's door opens here; the lorry waits in its slot at
+ *                 the west end, a mortar cannon and a drone about
+ *   1 Hill up     the lorry climbs 9 m on a ramped hill (the rail rides the
+ *                 ground), rotor drones coming in ahead of it, mortars on
+ *                 the flats at the foot and at the crest
+ *   2 Hill down   over the crest and down the second hill, more drones, a
+ *                 mortar at the foot
+ *   3 Yard        the lorry stops; a Guardroid holds the yard (its three-
+ *                 swing combo is the lesson: a perfect block stuns it) and
+ *                 the way on stays shut until it is down; a wall puzzle
+ *                 (three lamps) hides an alcove with a prize
+ *   4 Hard hat    a small room, a hard hat in it, the door onto the roof
+ *
+ * The rail is a straight run west at z = row 4: its course and the ground
+ * under it come from one height line (\`lorryY\`), so the two cannot part.
+ */
+const lorryRide = (p: Builder, rng: () => number): void => {
+  const L7 = 7 * STOREY
+  const band = (i: number, y: number) => p.level(i, 3, i, 5, y)
+  const open = (i0: number, i1: number) => { for (let j = 3; j <= 5; j++) for (let i = i0; i <= i1; i++) p.pit[p.k(i, j)] = 0 }
+
+  // ── 0 Depot ───────────────────────────────────────────────────────────────
+  // The lorry waits on the platform's west column: the checkpoint for the
+  // whole ride (a fall, or a death on the lorry, puts Flux back here).
+  p.addRoom(40, 2, 7, 5, 'start', 'hall', L7)
+  p.checkpoint(40, 4, YAW_NX, [[40, 3], [40, 4], [40, 5], [41, 3], [41, 4], [41, 5]])
+  p.foe('turret', 46, 2, YAW_NX, [46, 2, 46, 2])
+  p.foe('flyer', 44, 4, YAW_NX, [41, 2, 46, 6], [L7 + 1.5, L7 + 3])
+  p.rewards.push({ x: cellCenter(45), z: cellCenter(5), y: L7, room: 0, kind: 'bolts' })
+  p.corridor(39, 4, -1, 0, 2, L7)
+
+  // ── 1 Hill up ─────────────────────────────────────────────────────────────
+  // Rows 3..5 are the hill, rows 2 and 6 the drop either side. Cells 36..28
+  // ramp up toward the west (the ground's height at each edge from the same
+  // line as the rail), the crest is flat.
+  p.addRoom(26, 2, 12, 5, 'combat', 'rail', L7)
+  p.pits(26, 2, 37, 6)
+  open(26, 37)
+  band(37, L7)
+  for (let i = 36; i >= 28; i--) {
+    for (let j = 3; j <= 5; j++) p.stair(i, j, Ramp.NX, lorryY((i + 1) * CELL, L7), lorryY(i * CELL, L7) - lorryY((i + 1) * CELL, L7))
+  }
+  band(27, L7 + HILL)
+  band(26, L7 + HILL)
+  p.foe('turret', 37, 5, YAW_NX, [37, 5, 37, 5])
+  p.foe('turret', 26, 3, YAW_PX, [26, 3, 26, 3])
+  p.waves.push({ room: 1, trigger: 'rail', kind: 'heli', count: 2, every: 5, total: 2 })
+  p.corridor(25, 4, -1, 0, 2, L7 + HILL)
+
+  // ── 2 Hill down ───────────────────────────────────────────────────────────
+  p.addRoom(12, 2, 12, 5, 'combat', 'rail', L7 + HILL)
+  p.pits(12, 2, 23, 6)
+  open(12, 23)
+  band(23, L7 + HILL)
+  band(22, L7 + HILL)
+  for (let i = 21; i >= 13; i--) {
+    for (let j = 3; j <= 5; j++) p.stair(i, j, Ramp.PX, lorryY(i * CELL, L7), lorryY((i + 1) * CELL, L7) - lorryY(i * CELL, L7))
+  }
+  band(12, L7)
+  p.foe('turret', 12, 3, YAW_PX, [12, 3, 12, 3])
+  p.waves.push({ room: 2, trigger: 'rail', kind: 'heli', count: 2, every: 4.5, total: 2 })
+  p.corridor(11, 4, -1, 0, 2, L7)
+
+  // ── 3 Yard ────────────────────────────────────────────────────────────────
+  // The lorry stops in the east column (the checkpoint); the Guardroid
+  // stands in the middle with its back to the puzzle's wall; the way on is
+  // the south door, shut until it is down.
+  p.addRoom(2, 2, 8, 5, 'combat', 'cart', L7)
+  p.checkpoint(8, 4, YAW_NX, [[8, 3], [8, 4], [8, 5], [9, 3], [9, 4], [9, 5]])
+  p.foe('ground', 4, 4, YAW_PX, [2, 3, 7, 5], undefined, 'brute')
+  p.guards.push(3)
+  // Three lamps on the walls and the panel beside the false wall: shoot the
+  // lamps to match it (the alcove is on the north wall, off the Guardroid's
+  // way).
+  const lamps = rng() < 0.5 ? [1, 0, 1] : [0, 1, 1]
+  p.secret(3, 'lights', [4, 1, 5, 1], { i: 4, j: 1, axis: 'z' }, [[2, 2, 'n'], [7, 2, 'n'], [2, 5, 'w']], lamps, 'tank')
+  p.corridor(5, 7, 0, 1, 2, L7)
+
+  // ── 4 Hard hat ────────────────────────────────────────────────────────────
+  // A small room before the roof: one hard hat, a repair capsule, the door.
+  p.addRoom(2, 9, 8, 2, 'combat', 'hall', L7)
+  p.checkpoint(3, 9, YAW_PX, [[2, 9], [2, 10], [3, 9], [3, 10]])
+  p.foe('ground', 7, 10, YAW_NX, [2, 9, 9, 10], undefined, 'hardhat')
+  p.rewards.push({ x: cellCenter(9), z: cellCenter(9), y: L7, room: 4, kind: 'hp' })
+
+  // ── The lorry's rail ──────────────────────────────────────────────────────
+  // West along row 4 from the depot's slot to the yard's, every 1.5 m, its
+  // height the hill line.
+  const x0 = cellCenter(40)
+  const x1 = cellCenter(8)
+  const n = Math.round((x0 - x1) / 1.5)
+  const points: RailSpec['points'] = []
+  for (let s = 0; s <= n; s++) {
+    const x = x0 - ((x0 - x1) * s) / n
+    points.push({ x, y: lorryY(x, L7), z: cellCenter(4) })
+  }
+  p.rails.push({ points, speed: 6.6 + rng() * 0.6, room: 0, boardAt: { i: 40, j: 4 }, exitAt: { i: 8, j: 4 } })
+  p.link([40, 4], [8, 4], 'rail')
+}
 
 /** Build the stack for `seed`. Floor levels L0..L7 = 0, 3, … 21. */
 export const generateMeltdown = (seed: number): MapData => {
@@ -60,7 +207,7 @@ export const generateMeltdown = (seed: number): MapData => {
   // ── 1 Roof ────────────────────────────────────────────────────────────────
   // The pad on the roof of the stack, a chimney in the corner with a turret
   // on it (out of reach: it shoots down at the pad), the way on east.
-  b.addRoom(2, 2, 6, 5, 'start', 'hall', L(7))
+  b.addRoom(2, 2, 6, 5, 'combat', 'hall', L(7))
   b.level(2, 2, 2, 2, L(8))
   b.foe('turret', 2, 2, YAW_PZ, [2, 2, 2, 2])
   b.foe('ground', 6, 3, YAW_NX, [5, 2, 7, 3])
@@ -267,21 +414,32 @@ export const generateMeltdown = (seed: number): MapData => {
     fire(5, 12, 0, 0, L(0), 4.5)
   }
 
-  // The beam-in room: below the roof's pad room, out of the turret's sight;
-  // two cells deep with a void row between it and the arena (no drop in).
-  b.beamRoom(2, 8, 8, 2, 4, 7, 0, -1, 1)
-  // Start: in the beam-in room, facing its door.
-  const start = { x: cellCenter(3), z: cellCenter(8) + CELL / 2, yaw: YAW_PX }
-  // The weapon lesson room behind the boss, where the grid has room for it.
-  b.exitRoom()
-  // The challenge room (`sim/challenge.ts`): off the big drop's bottom
-  // ledge, which now runs on to the shaft's south wall; the challenge door
-  // in that wall faces Flux as he lands, the way on (west, to the lift)
-  // never passes it. Level with the ledge, over the void like the stack.
+  // The big drop's bottom ledge runs on to the shaft's south wall: the
+  // challenge room's door (below) opens off it, level with the ledge, over
+  // the void like the stack.
   floor(19, 15, 21, 15, L(1))
-  b.challengeRoom(6, { mouth: { i: 20, j: 15, di: 0, dj: 1 } })
+
+  // ── The lorry ride, laid in front (#212) ──────────────────────────────────
+  // The stack above is built on a grid of its own; the ride is built on the
+  // stage's, over it, and the stack laid under it. The ride's last door opens
+  // onto the roof (the stack's first room).
+  const p = new Builder(GRID_W, GRID_H + LEAD_ROWS)
+  lorryRide(p, mulberry32(seed ^ 0x10771))
+  p.corridor(4, LEAD_ROWS, 0, 1, 2, L(7))
+  p.absorb(b, LEAD_ROWS)
+
+  // The beam-in room: beside the depot, the pad out of the machines' sight.
+  p.beamRoom(41, 8, 4, 3, 42, 7, 0, -1, 1)
+  // Start: in the beam-in room, facing its door.
+  const start = { x: (41 + 2) * CELL, z: cellCenter(9), yaw: YAW_NZ }
+  // The weapon lesson room behind the boss, where the grid has room for it.
+  p.exitRoom()
+  // The challenge room (`sim/challenge.ts`): off the big drop's bottom
+  // ledge; the challenge door in the shaft's south wall faces Flux as he
+  // lands, the way on (west, to the lift) never passes it.
+  p.challengeRoom(6 + RIDE_ROOMS, { mouth: { i: 20, j: 15 + LEAD_ROWS, di: 0, dj: 1 } })
   // The wall climbs (`world/climbFeature.ts`), last: nothing above moves.
-  placeClimbs(b, 'blaze', seed)
-  const map = finish(b, start, seed)
+  placeClimbs(p, 'blaze', seed)
+  const map = finish(p, start, seed)
   return rng() < 0.5 ? mirrorX(map) : map
 }

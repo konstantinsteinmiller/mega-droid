@@ -901,6 +901,10 @@ export default {
         'panel': 'Thấy tấm đỏ-xanh kia không? Bắn nó để đảo chiều ray.',
         'rail': 'Ray nam châm! Mũi tên chỉ hướng lực hút. Cố vượt qua, hoặc cứ lướt theo.',
       },
+      'scrapyard': {
+        // The Wake-Up Call's cliff hall (#215)
+        'bridge': 'Các cây cầu đang khóa. Hãy bắn chiếc drone xanh bên kia vực!',
+      },
       'blaze': {
         // Meltdown Descent (blaze stage)
         'lava': 'Dưới kia là dung nham. Đứng trên kim loại thôi.',
@@ -908,6 +912,9 @@ export default {
         'vents': 'Xì trước, lửa sau. Đợi tiếng gầm dứt rồi đi.',
         'barrels': 'Thùng lăn! Nhìn đèn, băng qua giữa chúng.',
         'hammers': 'Búa rèn. Đếm nhịp rồi chạy.',
+        'board': 'Xe tải xỉ cũ của Vex. Nó vẫn chạy. Bám chắc và bắn!',
+        'crest': 'Qua đỉnh rồi! Giờ xuống dốc, phía trước có drone.',
+        'guard': 'Vệ Binh Máy! Đỡ đúng lúc đòn đánh giáng xuống. Đỡ hoàn hảo sẽ làm nó choáng.',
       },
       'cryo': {
         // Glacier Run (cryo stage)

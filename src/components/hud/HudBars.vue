@@ -332,6 +332,9 @@ onUnmounted(() => offTicker?.())
   border-radius: 1px
   background: #0b1433
   overflow: hidden
+  // The bottom block follows the frame's cut at the bottom right (its edge,
+  // then 4px / 5px of padding); the top left is the glyph cap's.
+  +tech-well-cut(0.4rem, var(--ui-edge), 4px, 5px, 1.5px, false, true)
   // Segment gaps drawn over whatever fill is below
   &::after
     content: ''

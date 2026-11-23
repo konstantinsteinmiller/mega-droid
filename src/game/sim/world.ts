@@ -132,6 +132,11 @@ export interface Enemy {
    *  seconds its shield bubble still holds (untouchable meanwhile), and the
    *  bubble itself (made on its first charge). */
   bossN?: number
+  /** Boss-only (#211): which of Vex's rooms it is in (0 roof, 1 reactor hall, 2 Core ring), and whether its stage-2 attack has been shown since the stage began (it leads the first attack after the roar). */
+  bossStage?: number
+  newSeen?: boolean
+  /** Boss-only (#211): a heading a pattern keeps for itself (the Core sweep's start). */
+  c0?: number
   bossShield?: number
   shieldMesh?: Mesh | null
   /** The tutorial's boss (#188): its charged attacks wait for phase 2, and
@@ -335,6 +340,12 @@ export interface World {
   pull?(x: number, z: number, speed: number, dur: number): void
   /** Flux walks at `mul` of his speed for `dur` s (an Arc Spider's web). */
   slowPlayer?(mul: number, dur: number): void
+  /** Flux frozen solid for `dur` s (#211, the Frost Master's Absolute Zero): he cannot walk, slide or shoot; a hit breaks it early. */
+  freezePlayer?(dur: number): void
+  /** The arena's cover pillar nearest (x, z) takes a hit (#211: Absolute Zero wears its shelter down). */
+  crackPillar?(x: number, z: number): void
+  /** The arena's crates and barrels, lifted off the floor for the Magnet Master's Scrap Storm (#211): where each stood. */
+  takeArenaCrates?(): Array<{ x: number; y: number; z: number }>
   /** A machine joins the fight mid-mission (a Hornet Queen's drones). */
   addEnemy?(e: Enemy): void
   /** The block lesson's Rotor Drone, `eta` s from ramming Flux: true when

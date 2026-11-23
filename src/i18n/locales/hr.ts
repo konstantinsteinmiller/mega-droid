@@ -938,12 +938,19 @@ export default {
         'panel': 'Vidiš onu crveno-plavu ploču? Pucaj u nju da okreneš tračnicu.',
         'rail': 'Magnetna tračnica! Strelice pokazuju privlačenje. Probij se ili se vozi.'
       },
+      'scrapyard': {
+        // The Wake-Up Call's cliff hall (#215)
+        'bridge': 'Mostovi su zaključani. Pogodi plavi dron s druge strane ponora!',
+      },
       'blaze': {
         'lava': 'Ono dolje je lava. Ostani na metalu.',
         'leap': 'Preširoko za hodanje. Klizni s ruba, prenijet će te.',
         'vents': 'Šištanje, pa vatra. Pusti da huk prođe, pa kreni.',
         'barrels': 'Bačve! Prati svjetla i prođi između njih.',
         'hammers': 'Kovački čekići. Broji ritam, pa trči.',
+        'board': 'Vexov stari kamion za trosku. Još vozi. Drži se i pucaj!',
+        'crest': 'Preko vrha! Sad nizbrdo, a naprijed su dronovi.',
+        'guard': 'Gardroid! Blokiraj točno kad udarac sleti. Savršen blok ga omami.',
       },
       'cryo': {
         'ice': 'Led! Pusti palicu i nastavit ćeš kliziti.',

@@ -941,6 +941,13 @@ export class CombatSystem {
     }
   }
 
+  /** The player's quick shot that has flown longest ends silently, to make room for a new one (the three-in-flight rule must never swallow a click). */
+  retireOldestPellet(): void {
+    let old: Shot | null = null
+    for (const s of this.shots) if (s.active && s.kind === 'pellet' && s.owner === 'player' && (!old || s.life < old.life)) old = s
+    if (old) this.kill(old)
+  }
+
   private kill(s: Shot): void {
     if (s.active && s.weapon === 'drillBomb' && s.owner === 'player') this.blast(s)
     s.active = false

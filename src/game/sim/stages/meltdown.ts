@@ -12,6 +12,11 @@ import { cueFeature, type StageFeature } from '../stageFeatures'
  * leap gap, the vent walkway, the ember barrels, the forge hammers. Pinned to the terrain, not to numbers — each at its section's
  * entry checkpoint (the leap at its take-off cell) — so the mirror and any
  * change to the layout carry them along.
+ *
+ * The lorry ride's (#212): the boarding line is the lorry's own
+ * (`sim/stages/rail.ts`, `hint.blaze.board`); the crest where the lorry tops
+ * the first hill and the yard where it stops are cues here. They come after
+ * the five above: the save is positional.
  */
 
 /** A section's first checkpoint: where Flux enters it. */
@@ -32,5 +37,11 @@ export const meltdownCues = (host: Pick<ClimbHost, 'say' | 'map'>, t: Terrain): 
   at('hint.blaze.vents', t.vents?.find(v => v.kind === 'fire')?.room)
   at('hint.blaze.barrels', t.lanes[0]?.room)
   at('hint.blaze.hammers', t.crushers[0]?.room)
+  const rail = t.rails?.[0]
+  if (rail) {
+    const top = rail.points.reduce((a, q) => (q.y > a.y ? q : a))
+    cues.push({ line: 'hint.blaze.crest', x: top.x, y: top.y, z: top.z, r: 7 })
+  }
+  at('hint.blaze.guard', t.sections.indexOf('cart'))
   return cueFeature(host, cues)
 }

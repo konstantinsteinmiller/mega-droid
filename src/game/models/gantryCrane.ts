@@ -48,7 +48,26 @@ const toonMesh = (geos: BufferGeometry[]): Mesh => {
 const stripes = (g: BufferGeometry, along: 'x' | 'z'): BufferGeometry =>
   paintBy(g, (x, _y, z) => (Math.floor(((along === 'x' ? x : z) + 10) / 0.22) % 2 ? DARK : YELLOW))
 
-export const buildGantryCrane = (len: number, span: number, carry: 'crate' | 'claw' | 'none' = 'none'): GantryCrane => {
+/** The girders sit this far over their wall's top on steel posts (m). */
+export const RAIL_POST_H = 0.5
+/** A girder's underside under its running rail's top (y = 0) (m). */
+const GIRDER_BOTTOM = -0.36
+
+/**
+ * Where the girders rest on their walls (#216): the local `u` of each post, per
+ * side (`minus`: z = −span/2, `plus`: +span/2), standing RAIL_POST_H tall on
+ * the wall's top. The crane's rails are meant to run along the walls' tops,
+ * so the caller puts the origin RAIL_POST_H + 0.36 over them. No `posts`: a
+ * crane with floating rails (a test rig, a bare frame).
+ */
+export interface CranePosts {
+  minus: readonly number[]
+  plus: readonly number[]
+}
+
+export const buildGantryCrane = (
+  len: number, span: number, carry: 'crate' | 'claw' | 'none' = 'none', posts?: CranePosts
+): GantryCrane => {
   const root = new Group()
   // ── Rails: a girder each side, a running rail on top, end stops ──
   const rails: BufferGeometry[] = []
@@ -57,6 +76,12 @@ export const buildGantryCrane = (len: number, span: number, carry: 'crate' | 'cl
     rails.push(xform(paint(rbox(len, 0.32, 0.42, 0.12, 24, 6), IRON), [0, -0.2, z]))
     rails.push(xform(paint(rbox(len - 0.1, 0.08, 0.12, 0.3, 24, 2), STEEL), [0, 0.0, z]))
     for (const e of [-1, 1]) rails.push(xform(stripes(rbox(0.3, 0.42, 0.5, 0.2, 8, 6), 'x'), [e * (len / 2 - 0.15), 0.02, z]))
+    // Posts: from the wall's top (a hair into it) up under the girder, each
+    // with a foot plate.
+    for (const u of (s < 0 ? posts?.minus : posts?.plus) ?? []) {
+      rails.push(xform(paint(rbox(0.24, RAIL_POST_H + 0.1, 0.2, 0.06, 6, 4), DARK), [u, GIRDER_BOTTOM - RAIL_POST_H / 2 + 0.03, z]))
+      rails.push(xform(paint(rbox(0.4, 0.08, 0.3, 0.03, 6, 2), IRON), [u, GIRDER_BOTTOM - RAIL_POST_H + 0.03, z]))
+    }
   }
   root.add(toonMesh(rails))
 

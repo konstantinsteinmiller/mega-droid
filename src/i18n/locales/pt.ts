@@ -901,6 +901,10 @@ export default {
         'panel': 'Viu aquela placa vermelha e azul? Atira nela pra inverter o trilho.',
         'rail': 'Trilho magnético! As setas mostram a puxada. Força contra ou pega carona.',
       },
+      'scrapyard': {
+        // The Wake-Up Call's cliff hall (#215)
+        'bridge': 'As pontes estão travadas. Atire no drone azul do outro lado do abismo!',
+      },
       'blaze': {
         // Meltdown Descent (blaze stage)
         'lava': 'Aquilo lá embaixo é lava. Fica no metal.',
@@ -908,6 +912,9 @@ export default {
         'vents': 'Primeiro o chiado, depois o fogo. Espera o rugido e vai.',
         'barrels': 'Barris! Olha as luzes e passa entre eles.',
         'hammers': 'Martelos de forja. Conta o ritmo e corre.',
+        'board': 'O velho caminhão de escória do Vex. Ainda anda. Segura firme e atira!',
+        'crest': 'Passamos do topo! Agora ladeira abaixo, com drones à frente.',
+        'guard': 'Guardroide! Bloqueia bem quando o golpe cair. Um bloqueio perfeito o atordoa.',
       },
       'cryo': {
         // Glacier Run (cryo stage)

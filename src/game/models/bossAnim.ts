@@ -56,7 +56,10 @@ export const ATTACK_STYLE: Readonly<Record<string, BossStyle>> = {
   whirlpool: 'channel', polePull: 'channel', downdraft: 'channel',
   charge: 'ram', dashSlash: 'rush', magnetPunch: 'rush',
   stomp: 'leap', leapSlam: 'leap', dive: 'dive', blink: 'blink', burrow: 'burrow',
-  chargedBlast: 'channel', homingSalvo: 'shoot'
+  chargedBlast: 'channel', homingSalvo: 'shoot',
+  // #211 the second-stage attacks
+  whirlwind: 'ram', fireTornado: 'leap', absoluteZero: 'nova', shortCircuit: 'blink', razorCyclone: 'channel', scrapStorm: 'channel',
+  decoyBurrow: 'burrow', floodRise: 'channel', afterimage: 'rush', carpetBomb: 'dive', medley: 'shoot', coreSweep: 'channel'
 }
 
 export const styleOf = (attack: string): BossStyle => ATTACK_STYLE[attack] ?? 'shoot'

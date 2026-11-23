@@ -901,6 +901,10 @@ export default {
         'panel': 'Siehst du die rot-blaue Platte? Schieß drauf, um die Schiene umzupolen.',
         'rail': 'Magnetschiene! Die Pfeile zeigen den Sog. Kämpf dagegen an oder lass dich tragen.',
       },
+      'scrapyard': {
+        // The Wake-Up Call's cliff hall (#215)
+        'bridge': 'Die Brücken sind gesperrt. Schieß die blaue Drohne auf der anderen Seite ab!',
+      },
       'blaze': {
         // Meltdown Descent (blaze stage)
         'lava': 'Da unten ist Lava. Bleib auf dem Metall.',
@@ -908,6 +912,9 @@ export default {
         'vents': 'Erst Zischen, dann Feuer. Warte das Fauchen ab, dann los.',
         'barrels': 'Fässer! Achte auf die Lampen, geh zwischen ihnen durch.',
         'hammers': 'Schmiedehämmer. Zähl den Takt, dann lauf.',
+        'board': "Vex' alte Schlackenlore. Sie fährt noch. Halt dich fest und schieß!",
+        'crest': 'Über den Gipfel! Jetzt bergab, Drohnen voraus.',
+        'guard': 'Wachdroide! Blocke genau, wenn der Schlag landet. Ein perfekter Block betäubt sie.',
       },
       'cryo': {
         // Glacier Run (cryo stage)

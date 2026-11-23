@@ -938,12 +938,19 @@ export default {
         'panel': 'Redzi to sarkanzilo plāksni? Šauj tajā, lai apgrieztu sliedi.',
         'rail': 'Magnētiskā sliede! Bultas rāda vilkmi. Izlauzies cauri vai brauc līdzi.'
       },
+      'scrapyard': {
+        // The Wake-Up Call's cliff hall (#215)
+        'bridge': 'Tilti ir aizslēgti. Nošauj zilo dronu bezdibeņa otrā pusē!',
+      },
       'blaze': {
         'lava': 'Tur lejā ir lava. Paliec uz metāla.',
         'leap': 'Par platu, lai pārietu. Noslīdi no malas, tevi aiznesīs.',
         'vents': 'Šņāciens, tad uguns. Ļauj rūcienam pāriet, tad ej.',
         'barrels': 'Mucas! Vēro lampas, šķērso starp tām.',
         'hammers': 'Kalves āmuri. Skaiti ritmu, tad skrien.',
+        'board': 'Vex vecā izdedžu kravas mašīna. Tā vēl brauc. Turies un šauj!',
+        'crest': 'Pāri virsotnei! Tagad lejup, priekšā droni.',
+        'guard': 'Sargdroīds! Bloķē tieši tad, kad trieciens nolaižas. Perfekts bloks to apdullina.',
       },
       'cryo': {
         'ice': 'Ledus! Atlaid kursorsviru, un tu slīdēsi tālāk.',

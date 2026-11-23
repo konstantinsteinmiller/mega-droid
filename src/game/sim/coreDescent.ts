@@ -140,6 +140,9 @@ export class CoreDescent {
     const r = h.rooms[this.rooms[n]!]
     if (!r) return
     this.stage = n
+    // #211: Vex's second-stage attack follows his room (the reactor hall's Medley, the Core ring's Sweep).
+    boss.bossStage = n
+    boss.newSeen = false
     h.setBossRoom(r)
     const cx = (r.x0 + r.w / 2) * CELL
     const p = h.player

@@ -90,6 +90,8 @@ const reach = (m: MapData, leaps = true): Set<number> => {
       hop(aj * m.w + ai, bj * m.w + bi)
     }
   }
+  // The lorry's rail (#212): from the depot's slot to the yard's, one ride.
+  for (const l of t.links ?? []) if (l.kind === 'rail') hop(l.from[1] * m.w + l.from[0], l.to[1] * m.w + l.to[0])
   // A secret alcove is walled off until solved: not a place the verbs reach.
   const shut = new Set((t.secrets ?? []).flatMap(x => x.cells))
   const seen = new Set<number>()
@@ -145,14 +147,14 @@ describe('generateMeltdown', () => {
     expect(a.start).toEqual(b.start)
   })
 
-  it('eight sections and the arena; the seed varies the details, never the route', () => {
+  it('the lorry ride (#212), eight sections and the arena; the seed varies the details, never the route', () => {
     const mirrored = new Set<boolean>()
     const barrelSide = new Set<number>()
     for (const seed of SEEDS) {
       const m = generateMeltdown(seed)
       const t = m.terrain!
       // (The beam-in room, off the chain, comes last.)
-      expect(t.sections.slice(0, (m.beam ? -1 : 0) + (m.exit ? -1 : 0) + (m.challenge ? -1 : 0) || undefined)).toEqual(['hall', 'lava', 'vents', 'rolling', 'hall', 'hammer', 'drop', 'lift', 'arena'])
+      expect(t.sections.slice(0, (m.beam ? -1 : 0) + (m.exit ? -1 : 0) + (m.challenge ? -1 : 0) || undefined)).toEqual(['hall', 'rail', 'rail', 'cart', 'hall', 'hall', 'lava', 'vents', 'rolling', 'hall', 'hammer', 'drop', 'lift', 'arena'])
       expect(m.w).toBeLessThanOrEqual(48)
       expect(m.h).toBeLessThanOrEqual(40)
       mirrored.add(m.start.x > m.w * CELL / 2)
@@ -237,7 +239,7 @@ describe('generateMeltdown', () => {
       const path = findPath(nav, m.start.x, m.start.z, cellCenter(d.i), cellCenter(d.j), 6000, 0, true)
       expect(path, `seed ${seed}`).not.toBeNull()
       // It never needs the secret: the alcove is shut to paths.
-      const cells = new Set(m.terrain!.secrets![0]!.cells)
+      const cells = new Set(m.terrain!.secrets!.flatMap(x => x.cells))
       expect(path!.some(([x, z]) => cells.has(idx(m, x, z)))).toBe(false)
     }
   })
@@ -248,7 +250,8 @@ describe('generateMeltdown', () => {
       const t = m.terrain!
       for (const r of m.rooms) {
         // (The challenge room is off the route: a fall there has nowhere to go.)
-        if (t.sections[r.id] === 'arena' || r.role === 'challenge') continue
+        // (The ride's two hills share the depot's checkpoint: a fall on the lorry goes back to it.)
+        if (t.sections[r.id] === 'arena' || t.sections[r.id] === 'rail' || r.role === 'challenge') continue
         expect(t.checkpoints.some(c => c.room === r.id), `room ${r.id}`).toBe(true)
       }
       // (The beam-in room's checkpoint leads the list; it is off the chain.)
@@ -276,8 +279,9 @@ describe('generateMeltdown', () => {
       }
       const doorCells = new Set(m.doors.map(d => d.j * m.w + d.i))
       for (const c of t.chests!) expect(doorCells.has(idx(m, c.x, c.z))).toBe(false)
-      expect(t.secrets).toHaveLength(1)
-      const s = t.secrets![0]!
+      // The yard's lamps (#212) and the colour puzzle on the lift floor.
+      expect(t.secrets).toHaveLength(2)
+      for (const s of t.secrets!) {
       expect(['tank', 'power']).toContain(s.prize)
       // Off the route: in a room of its own cells at that room's floor, and
       // the floor in front of its false wall is one Flux reaches.
@@ -295,6 +299,7 @@ describe('generateMeltdown', () => {
       expect(t.floor[front]).toBe(s.prizeAt.y)
       for (const b of s.buttons) expect(got.has(idx(m, b.x + b.nx * 0.5, b.z + b.nz * 0.5))).toBe(true)
       expect(s.target.some(v => v === 1)).toBe(true)
+      }
     }
   })
 
@@ -451,38 +456,135 @@ describe('generateMeltdown', () => {
     }
   })
 
-  it('the blaze stage builds its vents and Atlas\'s six tips, each said once at its spot', () => {
+  it('the blaze stage builds its vents and Atlas\'s seven tips, each said once at its spot', () => {
     const m = generateMeltdown(7)
     const host = hostFor(m)
     // The secrets' feature opens walls through the run: a stand-in will do.
     const run = { openSecret: () => {}, secretOpen: () => false }
     const feats = buildStageFeatures(host, m.terrain!, run)
     expect(feats[0]).toBeInstanceOf(VentFeature)
-    // Vents, Atlas's tips, the secret room's puzzle, the catwalk's
-    // crumbling slabs.
-    expect(feats).toHaveLength(4)
+    // Vents, Atlas's tips, the secret rooms' puzzles, the catwalk's
+    // crumbling slabs, the lorry and its drones (#212, last: older saves
+    // keep their slots).
+    expect(feats).toHaveLength(6)
     // A Tower Run in the same sector builds neither: only its secret and its
     // crumbling path.
     expect(buildStageFeatures(host, generateClimb(7).terrain!, run)).toHaveLength(2)
     const said: AtlasLine[] = []
     const cues = meltdownCues(hostFor(m, { said }), m.terrain!)
     const t = m.terrain!
-    const spots = [...t.checkpoints.map(c => [c.x, c.y, c.z]), ...(t.links ?? []).map(l => [cellCenter(l.from[0]), t.floor[l.from[1] * m.w + l.from[0]]!, cellCenter(l.from[1])])]
+    const spots = [...t.checkpoints.map(c => [c.x, c.y, c.z]), ...(t.links ?? []).map(l => [cellCenter(l.from[0]), t.floor[l.from[1] * m.w + l.from[0]]!, cellCenter(l.from[1])]),
+      // The lorry's crest (#212): its highest point.
+      ...(t.rails ?? []).map(r => { const q = r.points.reduce((u, v) => (v.y > u.y ? v : u)); return [q.x, q.y, q.z] })]
     for (const [x, y, z] of spots) cues.update(DT, 0, body(x!, z!, y!), true)
     for (const [x, y, z] of spots) cues.update(DT, 0, body(x!, z!, y!), true)
-    expect(new Set(said)).toEqual(new Set(['hint.blaze.lava', 'hint.blaze.leap', 'hint.blaze.vents', 'hint.blaze.barrels', 'hint.blaze.hammers']))
-    expect(said).toHaveLength(5)
-    expect(cues.save!()).toEqual([1, 1, 1, 1, 1])
+    expect(new Set(said)).toEqual(new Set(['hint.blaze.lava', 'hint.blaze.leap', 'hint.blaze.vents', 'hint.blaze.barrels', 'hint.blaze.hammers', 'hint.blaze.crest', 'hint.blaze.guard']))
+    expect(said).toHaveLength(7)
+    expect(cues.save!()).toEqual([1, 1, 1, 1, 1, 1, 1])
   })
 
   it('runs under ClimbRun: the features ride in its save', () => {
     const m = generateMeltdown(11)
     const run = new ClimbRun(hostFor(m), 3)
-    // Vents, Atlas's tips, the secret room's puzzle, the crumbling slabs.
-    expect(run.features).toHaveLength(4)
+    // Vents, Atlas's tips, the secret rooms' puzzles, the crumbling slabs, the lorry and its drones.
+    expect(run.features).toHaveLength(6)
     const p = body(m.start.x, m.start.z, 21)
     for (let n = 0; n < 30; n++) run.update(DT, n * DT, p, true)
-    expect(run.save().feat).toHaveLength(4)
+    expect(run.save().feat).toHaveLength(6)
+  })
+})
+
+describe('the lorry ride (#212)', () => {
+  it('opens the level: a depot, two hills, a yard and a hard-hat room, then the roof', () => {
+    for (const seed of SEEDS) {
+      const m = generateMeltdown(seed)
+      const t = m.terrain!
+      expect(t.sections.slice(0, 7)).toEqual(['hall', 'rail', 'rail', 'cart', 'hall', 'hall', 'lava'])
+      // Flux beams in beside the depot, level with it and with the roof.
+      expect(m.beam).toBeTruthy()
+      expect(m.rooms[m.beam!.room]!.role).toBe('start')
+      expect(groundAt(m, m.start.x, m.start.z)).toBe(21)
+      expect(m.doors.find(d => d.id === m.beam!.door)!.to).toBe(0)
+      // The chain runs depot → hills → yard → hard hat → the roof (the sky shoot's room).
+      for (let n = 0; n < 5; n++) expect(m.doors.some(d => d.from === n && d.to === n + 1), `seed ${seed}: door ${n}`).toBe(true)
+      expect(m.skyShoot!.room).toBe(5)
+      expect(m.rooms[5]!.parent).toBe(4)
+    }
+  })
+
+  it('the lorry runs from the depot slot to the yard slot, up a 9 m hill and down the next, on ground laid under its rail', () => {
+    for (const seed of SEEDS) {
+      const m = generateMeltdown(seed)
+      const t = m.terrain!
+      const rail = t.rails![0]!
+      const first = rail.points[0]!
+      const last = rail.points[rail.points.length - 1]!
+      expect(m.room[idx(m, first.x, first.z)]).toBe(0)
+      expect([Math.floor(first.x / CELL), Math.floor(first.z / CELL)]).toEqual([rail.boardAt.i, rail.boardAt.j])
+      expect(t.sections[m.room[rail.exitAt.j * m.w + rail.exitAt.i]!]).toBe('cart')
+      expect([Math.floor(last.x / CELL), Math.floor(last.z / CELL)]).toEqual([rail.exitAt.i, rail.exitAt.j])
+      // The depot's level, the crest 9 m over it, the yard's level.
+      expect(first.y).toBe(21)
+      expect(last.y).toBe(21)
+      expect(Math.max(...rail.points.map(q => q.y))).toBeCloseTo(30, 6)
+      // Up, then down: never a dip between the feet of the two hills.
+      const top = rail.points.findIndex(q => q.y > 29.999)
+      for (let n = 1; n <= top; n++) expect(rail.points[n]!.y).toBeGreaterThanOrEqual(rail.points[n - 1]!.y - 1e-9)
+      // The rail rides its hill: where there is ground under it, it is within a step of it.
+      let over = 0
+      for (const q of rail.points) {
+        const g = groundAt(m, q.x, q.z)
+        if (g === -Infinity) continue
+        over++
+        expect(Math.abs(g - q.y), `seed ${seed}: at (${q.x.toFixed(1)}, ${q.z.toFixed(1)})`).toBeLessThan(0.4)
+      }
+      expect(over).toBeGreaterThan(rail.points.length * 0.9)
+      // Every point is over a floor (a room or a corridor), never the void.
+      for (const q of rail.points) expect(m.cell[idx(m, q.x, q.z)], `seed ${seed}`).not.toBe(Cell.Void)
+      expect(rail.speed).toBeGreaterThan(6)
+      expect(rail.speed).toBeLessThan(8)
+    }
+  })
+
+  it('rotor drones and mortar cannons on the hills, one Guardroid holding the yard, one hard hat in the last room', () => {
+    for (const seed of SEEDS) {
+      const m = generateMeltdown(seed)
+      const t = m.terrain!
+      expect((t.waves ?? []).map(w => [w.room, w.kind, w.trigger])).toEqual([[1, 'heli', 'rail'], [2, 'heli', 'rail']])
+      const mortars = t.foes.filter(f => f.role === 'turret' && f.room <= 2)
+      expect(mortars.length).toBeGreaterThanOrEqual(3)
+      for (const f of mortars) expect(Math.abs(groundAt(m, f.x, f.z) - f.y)).toBeLessThan(1e-6)
+      // The yard: exactly one machine, a plain Guardroid; the way on is shut until it is down.
+      const yard = t.foes.filter(f => f.room === 3)
+      expect(yard.map(f => f.kind)).toEqual(['brute'])
+      expect(yard[0]!.elite).toBeFalsy()
+      expect(t.guards).toContain(3)
+      const hat = t.foes.filter(f => f.room === 4)
+      expect(hat.map(f => f.kind)).toEqual(['hardhat'])
+    }
+  })
+
+  it('a simple wall puzzle in the yard hides an alcove; the lamps ask for a pattern the wall does not start on', () => {
+    for (const seed of SEEDS) {
+      const m = generateMeltdown(seed)
+      const s = m.terrain!.secrets!.find(x => x.room === 3)!
+      expect(s.kind).toBe('lights')
+      expect(s.buttons).toHaveLength(3)
+      expect(s.target.some(v => v === 1)).toBe(true)
+      expect(s.cells.length).toBeGreaterThan(0)
+    }
+  })
+
+  it('a fall on the lorry puts Flux back at the depot: the depot holds the ride checkpoint, the yard has its own', () => {
+    for (const seed of SEEDS.slice(0, 16)) {
+      const m = generateMeltdown(seed)
+      const t = m.terrain!
+      const rail = t.rails![0]!
+      const depot = t.checkpoints.find(c => c.room === 0 && c.cells.includes(rail.boardAt.j * m.w + rail.boardAt.i))
+      expect(depot, `seed ${seed}`).toBeTruthy()
+      const yard = t.checkpoints.find(c => c.room === 3)!
+      expect(yard.cells).toContain(rail.exitAt.j * m.w + rail.exitAt.i)
+    }
   })
 })
 

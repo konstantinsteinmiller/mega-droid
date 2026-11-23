@@ -1,4 +1,4 @@
-import { cellCenter, type MapData, type RoomStyle } from '../levelGen'
+import { cellCenter, Ramp, type MapData, type RoomStyle } from '../levelGen'
 import { Builder, finish, YAW_PX, YAW_NX, YAW_PZ } from './builder'
 
 /**
@@ -31,25 +31,36 @@ import { Builder, finish, YAW_PX, YAW_NX, YAW_PZ } from './builder'
  *      while the player is already at the shutter)
  *   9 Antechamber      a breather before the gate, and the first secret:
  *                      one button to shoot, an alcove with a blue buster
+ *  10 Cliff hall       (#215) a pit nine metres wide and two drawbridges, each
+ *                      folded into a tower a wall-kick high. A blue Rotor
+ *                      Drone hovers over the far lip: shoot it down and both
+ *                      decks slide out. The wall-kick's hologram stands at
+ *                      the foot of the first tower; a chest on the far
+ *                      ledge holds a blue (tuned) buster
  *   Arena              the Scrapper, 7 × 7
  *
  * Three rows: east along the top, back west through the middle, east again
- * along the bottom. Every floor at y = 0. The seed changes
- * nothing (a replay is the same lesson); it only names the map.
+ * along the bottom. Every floor at y = 0 (but the cliff hall's towers). The
+ * seed changes nothing (a replay is the same lesson); it only names the map.
  */
 
-const W = 38
+const W = 52
 const H = 27
+
+/** The cliff hall's towers and drawbridge decks: one wall-kick high (m). */
+const TOWER = 1.5
+/** The loot key of the cliff hall's chest (`lootTaken`): once per save. */
+export const TUTORIAL_CLIFF_CHEST = 'tutorial-cliff'
 
 /** The loot key the tutorial secret's prize is recorded under (`lootTaken`). */
 export const TUTORIAL_SECRET = 'tutorial-secret'
 
 export const TUTORIAL_STEPS: string[][] = [
-  ['charge'], ['crate'], ['block'], ['clear'], ['chest'], ['slide'], ['clear'], ['clear'], ['clear'], ['rest']
+  ['charge'], ['crate'], ['block'], ['clear'], ['chest'], ['slide'], ['clear'], ['clear'], ['clear'], ['rest'], ['rest']
 ]
 /** Who stands in each walkthrough room (by its place on the path), where the
  *  lesson's own teacher is not enough: the fighting rooms after the lessons. */
-export const TUTORIAL_CAST: string[][] = [[], [], [], ['turret', 'brute'], [], [], ['heli', 'heli'], ['roller', 'trooper'], ['golem'], []]
+export const TUTORIAL_CAST: string[][] = [[], [], [], ['turret', 'brute'], [], [], ['heli', 'heli'], ['roller', 'trooper'], ['golem'], [], []]
 
 /**
  * Every room its own look (#118): a wall colour, an accent and a wall prop it
@@ -71,7 +82,8 @@ export const TUTORIAL_ROOM_STYLE: RoomStyle[] = [
   // shoring: two posts and a beam on a bare wall read as a door frame with no
   // door (#175).
   { wall: '#7d7a4e', wallLow: '#56543a', accent: '#e8d48a', prop: 'horseshoe' },
-  { wall: '#4f566a', wallLow: '#363b4a', accent: '#ff6b6b', prop: 'skullEmblem' }   // 9 antechamber: Vex's slate
+  { wall: '#4f566a', wallLow: '#363b4a', accent: '#ff6b6b', prop: 'skullEmblem' },  // 9 antechamber: Vex's slate
+  { wall: '#5c8a9a', wallLow: '#3d5f6c', accent: '#ffd27a', prop: 'tideGauge' }     // 10 cliff hall: glacier teal
 ]
 
 export const generateWakeUpCall = (seed: number): MapData => {
@@ -128,14 +140,39 @@ export const generateWakeUpCall = (seed: number): MapData => {
   // ── 9 Antechamber ─────────────────────────────────────────────────────────
   b.addRoom(15, 19, 5, 5, 'combat', 'hall', y)
   b.checkpoint(15, 21, YAW_PX, [[15, 20], [15, 21], [15, 22], [16, 21]])
-  b.corridor(20, 21, 1, 0, 2, y, true)
+  b.corridor(20, 21, 1, 0, 2, y)
   // The first secret: one lamp button on the bare north wall, a false wall
   // in the south one (off the way from door to door). One shot opens it: a
   // Tuned buster and a Skill Chip, once per save.
   b.secret(9, 'lights', [17, 24, 17, 25], { i: 17, j: 24, axis: 'z' }, [[17, 19, 'n']], [1], 'gear').once = TUTORIAL_SECRET
 
+  // ── 10 Cliff hall (#215) ──────────────────────────────────────────────────
+  b.addRoom(22, 18, 12, 8, 'combat', 'hall', y)
+  b.checkpoint(23, 21, YAW_PX, [[22, 20], [22, 21], [22, 22], [23, 21]])
+  // The cliff: three cells of pit right across the hall. A tower against the
+  // north and the south wall, a wall-kick high (two cells each, the shaft
+  // up its front), and on each the end of a deck that slides out over the
+  // pit onto a ramp down to the far ledge.
+  b.pits(27, 18, 29, 25)
+  for (const [j, foot, dj] of [[18, 19, -1], [25, 24, 1]] as const) {
+    b.level(25, j, 26, j, TOWER)
+    b.stair(30, j, Ramp.NX, 0, TOWER)
+    b.drawbridge(27, j, 1, 0, 3, TOWER, { i: 31, j: 21 })
+    b.ladders.push({ i: 25, j: foot, di: 0, dj, y0: y, y1: TOWER, side: true, kick: true })
+    b.climbs.push({
+      room: 10, tier: 0, cells: [b.k(25, j), b.k(26, j)], ladders: [b.ladders.length - 1], reward: 'bolts',
+      top: { i: 26, j, y: TOWER }
+    })
+    b.rewards.push({ x: cellCenter(25), z: cellCenter(j), y: TOWER, room: 10, kind: 'bolts' })
+  }
+  // The trail follows the first tower, then hops the cliff.
+  b.link([25, 19], [31, 19], 'leap')
+  // The reward for the puzzle: a chest on the far ledge, against the east wall.
+  b.chest(33, 24, YAW_NX, { rarity: 'tuned', slot: 'buster', key: TUTORIAL_CLIFF_CHEST })
+  b.corridor(34, 21, 1, 0, 2, y, true)
+
   // ── Arena ─────────────────────────────────────────────────────────────────
-  b.addRoom(22, 18, 7, 7, 'boss', 'arena', y)
+  b.addRoom(36, 18, 7, 7, 'boss', 'arena', y)
 
   // Start: on the pad, facing the drones and the (hidden) way on.
   const start = { x: cellCenter(2), z: cellCenter(4), yaw: YAW_PX }

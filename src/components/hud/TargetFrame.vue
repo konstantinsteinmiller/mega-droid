@@ -78,6 +78,10 @@ const nearlyDown = computed(() => hp01.value > 0 && hp01.value <= NEARLY_DOWN)
   flex: 1
   border-radius: 1px
   background: linear-gradient(#3b2633 0%, #3b2633 28%, #221520 28%, #221520 100%)
+  &:first-child
+    +tech-well-cut(0.4em, 1px, 3px, 3px, 1.5px, true, false)
+  &:last-child
+    +tech-well-cut(0.4em, 1px, 3px, 3px, 1.5px, false, true)
   &.on
     background: linear-gradient(#ffe6b8 0%, #ffe6b8 28%, #ff8a3a 28%, #ff8a3a 70%, #dd5220 70%, #dd5220 100%)
   &.last

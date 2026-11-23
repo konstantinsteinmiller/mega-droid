@@ -7,7 +7,8 @@ import { describe, expect, it, vi } from 'vitest'
 import { Group } from 'three'
 import { BossCrane, CRANE_EVERY, CRANE_MAX, BOSS_COST, type CraneHost } from '@/game/sim/bossCrane'
 import { createNav } from '@/game/world/nav'
-import { generateMap } from '@/game/world/levelGen'
+import { generateMap, WALL_H } from '@/game/world/levelGen'
+import { RAIL_POST_H } from '@/game/models/gantryCrane'
 import { THEMES } from '@/game/world/themes'
 import { bossRoomOf } from '@/game/sim/bosses'
 import type { Enemy } from '@/game/sim/world'
@@ -44,6 +45,17 @@ const run = (r: ReturnType<typeof rig>, seconds: number, live = true) => {
 }
 
 describe('the magnet crane', () => {
+  it("runs on the walls' tops, not in the air over them (#216)", () => {
+    const r = rig()
+    const top = r.host.nav.map.terrain?.wallTop?.[r.room.id] ?? WALL_H
+    const rails = r.crane.root.children[0]!
+    // The rail girder's underside rests on its posts, which stand on the wall.
+    const under = rails.position.y - 0.35 / 2 - RAIL_POST_H
+    expect(under).toBeCloseTo(top, 2)
+    // The crate it carries still hangs over Flux's head.
+    expect(r.crane.crateY).toBeGreaterThan(2.2)
+  })
+
   it('sleeps while the Scrapper is above half health', () => {
     const r = rig()
     run(r, 30, false)

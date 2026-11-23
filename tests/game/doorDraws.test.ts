@@ -97,3 +97,18 @@ describe('portal culling takes the doors along', () => {
     expect(doors.map(d => d.mesh.root.visible)).toEqual([true, true])
   })
 })
+
+describe('the boss door\'s Vex screen', () => {
+  // It flickered between two looks at a distance: the plane stood 1 cm off
+  // its bezel's face, closer than the depth buffer can tell apart.
+  for (const approach of [1, -1] as const) {
+    it(`stands clear of its bezel's face by a hand's width, approached from ${approach > 0 ? '+' : '-'}z`, () => {
+      const d = buildDoor(THEMES.scrapyard, true, approach)
+      const screen = d.root.getObjectByName('vexScreen')!
+      expect(screen).toBeTruthy()
+      // The bezel: a box 0.16 deep centred at az = approach × 0.52.
+      const bezelFront = approach * (0.52 + 0.08)
+      expect((screen.position.z - bezelFront) * approach).toBeGreaterThanOrEqual(0.05)
+    })
+  }
+})

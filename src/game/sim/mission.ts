@@ -5872,7 +5872,10 @@ export class Mission implements GameMode, CombatHost, ObjectiveHost, ExitHost, T
     // once his Core Master has fallen.
     const glitch = Math.sin(t * 13.7) > 0.93 || Math.sin(t * 3.1 + 1.3) > 0.985
     fx.screenMat.opacity = (0.25 + 0.75 * a) * (glitch ? 0.35 : 1)
-    fx.screenMat.color.setScalar(glitch ? 1.6 : 1)
+    // Lit and breathing (the texture is a deep red: > 1 brightens it on the
+    // unlit material); the glitch washes it out.
+    fx.screenMat.color.setScalar(glitch ? 1.9 : 1.25 + 0.2 * Math.sin(t * 2.6))
+    fx.glowMat.opacity = (0.4 + 0.2 * Math.sin(t * 2.6 + 0.8)) * a * (glitch ? 1.4 : 1)
     for (let k = 0; k < fx.chevronMats.length; k++) {
       // The pulse runs from the far chevron to the gate: "in there".
       fx.chevronMats[k]!.opacity = (0.18 + 0.7 * Math.max(0, Math.sin(t * 4.2 + k * 1.1))) * a

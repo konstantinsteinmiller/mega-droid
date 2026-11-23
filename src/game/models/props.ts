@@ -59,6 +59,8 @@ export interface BossDoorFx {
   level: number
   /** Dr. Vex on the screen over the gate (the mission flickers it). */
   screenMat: MeshBasicMaterial
+  /** The red light he throws round the screen (the mission pulses it). */
+  glowMat: MeshBasicMaterial
 }
 
 /** Dr. Vex's face for the boss gates' screens, drawn once (the intro's own
@@ -70,10 +72,53 @@ const vexScreenTexture = (): CanvasTexture => {
   c.width = 256
   c.height = 160
   const g = c.getContext('2d')
-  if (g) drawVexFace(g, 256, 160)
+  if (g) {
+    drawVexFace(g, 256, 160)
+    // The gate's screen is a lit one (the intro's drawing is a dark-red glow:
+    // on a door in a dim corridor it read as a black hole): a hot light behind
+    // the face, a bright rim and fine scan lines.
+    g.save()
+    g.globalCompositeOperation = 'lighter'
+    const hot = g.createRadialGradient(128, 78, 8, 128, 80, 150)
+    hot.addColorStop(0, 'rgba(255, 70, 90, 0.62)')
+    hot.addColorStop(0.55, 'rgba(255, 40, 70, 0.28)')
+    hot.addColorStop(1, 'rgba(255, 30, 60, 0.12)')
+    g.fillStyle = hot
+    g.fillRect(0, 0, 256, 160)
+    g.restore()
+    g.fillStyle = 'rgba(30, 0, 8, 0.22)'
+    for (let y = 0; y < 160; y += 4) g.fillRect(0, y, 256, 1.5)
+    g.lineWidth = 5
+    g.strokeStyle = 'rgba(255, 110, 120, 0.9)'
+    g.strokeRect(2.5, 2.5, 251, 155)
+  }
   vexScreen = new CanvasTexture(c)
   vexScreen.colorSpace = SRGBColorSpace
   return vexScreen
+}
+
+/** A soft red radial light, drawn once (the Vex screen's halo). */
+let vexGlow: CanvasTexture | null = null
+const vexGlowTexture = (): CanvasTexture => {
+  if (vexGlow) return vexGlow
+  const c = document.createElement('canvas')
+  c.width = 128
+  c.height = 84
+  const g = c.getContext('2d')
+  if (g) {
+    // An ellipse that is clear at every border (none of the plane's edges shows).
+    g.translate(64, 42)
+    g.scale(64 / 42, 1)
+    const r = g.createRadialGradient(0, 0, 2, 0, 0, 41)
+    r.addColorStop(0, 'rgba(255, 255, 255, 1)')
+    r.addColorStop(0.45, 'rgba(255, 255, 255, 0.4)')
+    r.addColorStop(1, 'rgba(255, 255, 255, 0)')
+    g.fillStyle = r
+    g.fillRect(-64, -42, 128, 84)
+  }
+  vexGlow = new CanvasTexture(c)
+  vexGlow.colorSpace = SRGBColorSpace
+  return vexGlow
 }
 
 export interface DoorMesh {
@@ -328,6 +373,9 @@ const partMorph = (g: BufferGeometry): BufferGeometry => {
   return g
 }
 
+/** The Vex screen's plane stands this far off its bezel's face (m). */
+export const BOSS_SCREEN_GAP = 0.06
+
 const buildBossDoor = (root: Group, panels: Group[], w: number, h: number, approach: 1 | -1): DoorMesh => {
   // ── The shutter: dark steel slats, every other one hazard-striped, and the
   // red eye in the middle on both faces.
@@ -366,8 +414,20 @@ const buildBossDoor = (root: Group, panels: Group[], w: number, h: number, appro
   root.add(f.root)
   const screenMat = new MeshBasicMaterial({ map: vexScreenTexture(), toneMapped: false, transparent: true })
   const screen = new Mesh(new PlaneGeometry(1.56, 0.96), screenMat)
-  screen.position.set(0, h + 0.62, az + approach * 0.09)
+  // Well clear of the bezel's face (az ± 0.08) and of its outline hull (+0.028):
+  // 1 cm off a face flickered between the two at a distance (z-fighting).
+  screen.position.set(0, h + 0.62, az + approach * (0.08 + BOSS_SCREEN_GAP))
+  screen.name = 'vexScreen'
+  // A red halo round the screen, between the bezel and the screen's own plane:
+  // an additive glow behind the face, so it shines on the lintel and the wall.
+  const glowMat = additive('#ff2a44', 0.55)
+  glowMat.map = vexGlowTexture()
+  const glow = new Mesh(new PlaneGeometry(3.2, 2.1), glowMat)
+  glow.position.set(0, h + 0.62, az + approach * (0.08 + BOSS_SCREEN_GAP * 0.75))
+  if (approach < 0) glow.rotation.y = Math.PI
+  glow.renderOrder = 2
   if (approach < 0) screen.rotation.y = Math.PI
+  root.add(glow)
   root.add(screen)
 
   // Under the screen, a lamp bar is the door's state lamp (red locked,
@@ -409,7 +469,7 @@ const buildBossDoor = (root: Group, panels: Group[], w: number, h: number, appro
     chevronMats.push(m)
     root.add(c)
   }
-  return { root, panels, part: () => {}, boss: true, lamp, lampMat, warn: { beacons, domeMat, beamMat, floorMat, chevronMats, level: 1, screenMat } }
+  return { root, panels, part: () => {}, boss: true, lamp, lampMat, warn: { beacons, domeMat, beamMat, floorMat, chevronMats, level: 1, screenMat, glowMat } }
 }
 
 // ─── Teleporter pad ──────────────────────────────────────────────────────────

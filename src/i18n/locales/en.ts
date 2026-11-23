@@ -746,6 +746,10 @@ export default {
     'off': 'Off',
     'close': 'Close',
     'replayIntro': 'Replay intro',
+    'resetProgress': "Reset progress",
+    'resetAsk': "Reset all progress?",
+    'resetBody': "Flux starts over at level 1: his gear, bolts, skills, stats and unlocked sectors are erased and the story begins again. Your settings stay. This cannot be undone.",
+    'resetConfirm': "Reset everything",
     // Options → Controls (desktop): keyboard layout and key rebinding.
     'keyboard': {
       'auto': 'Detect keyboard layout',

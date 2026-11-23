@@ -42,14 +42,14 @@ onUnmounted(() => setSceneTextLookup(null))
 </script>
 
 <style scoped lang="sass">
+@use '@/assets/css/tech' as *
 .face
   float: left
   width: clamp(44px, 9vmin, 64px)
   height: auto
   margin: -4px 10px 0 -4px
-  border-radius: 10px
-  background: #1a0508
-  box-shadow: 0 0 10px rgba(255, 45, 63, 0.6)
+  object-fit: cover
+  +tech-hex-cut
 .scene-say
   position: absolute
   inset: 0
@@ -64,7 +64,7 @@ onUnmounted(() => setSceneTextLookup(null))
   align-items: center
   gap: 0.15em
   max-width: min(78vw, 440px)
-  padding: 0.55em 1.1em 0.65em
+  padding: 0.55em 1.5em 0.65em
   font-family: var(--font-ui)
   font-size: clamp(13px, 2.9vmin, 22px)
   line-height: 1.2
@@ -82,34 +82,27 @@ onUnmounted(() => setSceneTextLookup(null))
   &.low
     top: auto
     bottom: calc(env(safe-area-inset-bottom, 0px) + clamp(64px, 14vh, 120px))
-// Dr. Vex: ornate, gilded and red (the intro's bubble).
+// Every speaker is a tech plate in a tone of its own.
+.bubble
+  color: var(--ui-text)
+  font-weight: 700
+  text-shadow: var(--ui-text-outline)
+// Dr. Vex: the intro's villain, in red.
 .vex
-  background: radial-gradient(ellipse at 50% 30%, #c4162c, #6a0714 80%)
-  color: #fff4d6
-  border: 3px solid #ffd35a
-  outline: 3px solid #6a0714
-  box-shadow: 0 0 0 6px #ffd35a33, 0 6px 0 rgba(20, 0, 6, 0.55), 0 0 26px rgba(255, 45, 63, 0.55)
-  border-radius: 1.4em
   letter-spacing: 0.02em
-  text-shadow: 0 2px 0 #3a0008
-// Atlas: the mission bubble's white and cyan.
-.atlas
-  background: #ffffff
-  color: #141a33
-  border: 3px solid #141a33
-  border-radius: 1.1em
-  box-shadow: 0 0 0 2px #6ff2ff, 0 4px 0 rgba(20, 26, 51, 0.4)
+  +tech-plate(var(--ui-danger), tech-fill(var(--ui-danger), 28%), 0.7em, var(--ui-edge), false)
   .who
-    color: #20b8d0
+    color: var(--ui-gold-hi)
+// Atlas: the mission bubble's blue.
+.atlas
+  +tech-plate(var(--ui-blue), tech-fill(var(--ui-blue), 24%), 0.7em, var(--ui-edge), false)
+  .who
+    color: var(--ui-cyan-hi)
 // Pip: the lab's small helper, in its warm amber.
 .pip
-  background: #fffaf0
-  color: #141a33
-  border: 3px solid #141a33
-  border-radius: 1.1em
-  box-shadow: 0 0 0 2px #ffc21a, 0 4px 0 rgba(20, 26, 51, 0.4)
+  +tech-plate(var(--ui-gold), tech-fill(var(--ui-gold), 24%), 0.7em, var(--ui-edge), false)
   .who
-    color: #c98a00
+    color: var(--ui-gold-hi)
 .who
   font-size: 0.62em
   letter-spacing: 0.12em

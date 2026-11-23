@@ -2,22 +2,25 @@
   //- ── WASD cluster ──
   svg.glyph(v-if="kind === 'wasd'" viewBox="0 0 176 116" aria-hidden="true")
     g(v-for="k in WASD" :key="k.c" :transform="`translate(${k.x} ${k.y})`")
-      rect(x="2" y="8" width="54" height="50" rx="11" class="lip")
-      rect(x="2" y="2" width="54" height="50" rx="11" class="cap" :class="{ lit: k.c === litKey }")
+      path(:d="capD(2, 8, 54, 50)" class="lip")
+      path(:d="capD(2, 2, 54, 50)" class="cap" :class="{ lit: k.c === litKey }")
+      path(:d="tickD(2, 2, 54, 50)" class="tick" :class="{ lit: k.c === litKey }")
       text(x="29" y="36" class="label") {{ actionKeyLabel(k.c) }}
 
   //- ── A key and its taught alternate: 1 / Q (#174) ──
   svg.glyph(v-else-if="kind === 'key' && alt" viewBox="0 0 140 64" aria-hidden="true")
     g(v-for="(c, n) in [code, alt]" :key="c" :transform="`translate(${n * 80} 0)`")
-      rect(x="2" y="10" width="56" height="52" rx="11" class="lip")
-      rect(x="2" y="2" width="56" height="52" rx="11" class="cap")
+      path(:d="capD(2, 10, 56, 52)" class="lip")
+      path(:d="capD(2, 2, 56, 52)" class="cap")
+      path(:d="tickD(2, 2, 56, 52)" class="tick")
       text(x="30" y="37" class="label") {{ n ? keyLabel(c) : actionKeyLabel(c) }}
     path(d="M77 12 L63 50" class="or")
 
   //- ── One key ──
   svg.glyph(v-else-if="kind === 'key'" :viewBox="isWide ? '0 0 124 64' : '0 0 60 64'" aria-hidden="true")
-    rect(x="2" y="10" :width="isWide ? 120 : 56" height="52" rx="11" class="lip")
-    rect(x="2" y="2" :width="isWide ? 120 : 56" height="52" rx="11" class="cap")
+    path(:d="capD(2, 10, isWide ? 120 : 56, 52)" class="lip")
+    path(:d="capD(2, 2, isWide ? 120 : 56, 52)" class="cap")
+    path(:d="tickD(2, 2, isWide ? 120 : 56, 52)" class="tick")
     text(v-if="!isWide" x="30" y="37" class="label") {{ code ? actionKeyLabel(code) : label }}
     rect(v-else x="34" y="30" width="56" height="7" rx="3.5" class="spacebar")
 
@@ -163,6 +166,15 @@ const props = withDefaults(defineProps<{
   mode?: 'tap' | 'hold'
 }>(), { label: '', code: '', litKey: '', wide: false, button: 'left', drag: false, move: false, hold: false, click: false, mode: 'tap' })
 
+/** A machined keycap's outline: two corners cut (top left, bottom right), as
+ *  on every plate of the UI. A stroke follows the cuts, so the edge is
+ *  unbroken round them. */
+const CUT = 12
+const capD = (x: number, y: number, w: number, h: number): string =>
+  `M${x + CUT} ${y} H${x + w} V${y + h - CUT} L${x + w - CUT} ${y + h} H${x} V${y + CUT} Z`
+/** The two bracket ticks on the square corners (top right, bottom left). */
+const tickD = (x: number, y: number, w: number, h: number): string =>
+  `M${x + w - 14} ${y + 7} H${x + w - 7} V${y + 14} M${x + 7} ${y + h - 14} V${y + h - 7} H${x + 14}`
 /** Physical keys: an AZERTY keyboard prints Z Q S D on them. */
 const WASD = [
   { c: 'KeyW', x: 59, y: 0 },
@@ -193,21 +205,33 @@ const POSES = ['live', 'rest'] as const
   height: 100%
   overflow: visible
 .lip
-  fill: #141a33
+  fill: #070d1c
+// A machined keycap: dark plate, cyan edge, the letter lit (the tech-plate UI).
 .cap
-  fill: #f4f7ff
-  stroke: #141a33
+  fill: #1b2c52
+  stroke: #4de8ff
   stroke-width: 3.5
-  // The key to press: yellow, "press this", as on the mouse.
+  // The key to press: gold, "press this", as on the mouse.
   &.lit
-    fill: #ffd84a
+    fill: #ffcd00
+    stroke: #ffe98f
+  stroke-linejoin: miter
+  &.lit + .tick + .label
+    fill: #070d1c
+.tick
+  fill: none
+  stroke: #4de8ff
+  stroke-width: 3
+  &.lit
+    stroke: #070d1c
 .label
   font-family: var(--font-ui)
   font-size: 26px
-  fill: #141a33
+  font-weight: 700
+  fill: #a8f5ff
   text-anchor: middle
 .spacebar
-  fill: #9aa6c8
+  fill: #4de8ff
 .or
   stroke: #ffffff
   stroke-width: 5
@@ -216,25 +240,25 @@ const POSES = ['live', 'rest'] as const
 // Mouse. Only the button to press is coloured — solid yellow, never pulsing
 // toward the white of the other one — and the wheel is a small grey slot.
 .body
-  fill: #f4f7ff
-  stroke: #141a33
+  fill: #1b2c52
+  stroke: #4de8ff
   stroke-width: 4
 .btn
   fill: transparent
 .hot
   fill: #ffd84a
-  stroke: #141a33
+  stroke: #070d1c
   stroke-width: 3
   stroke-linejoin: round
 // Under the lit button: the dark hole a pressed button sinks into.
 .well
   fill: #141a33
 .seam
-  stroke: #141a33
+  stroke: #4de8ff
   stroke-width: 3
 .wheel
-  fill: #c3cbe2
-  stroke: #141a33
+  fill: #a8f5ff
+  stroke: #070d1c
   stroke-width: 2
 // The press: a navy ring out of the lit button's centre, inside its face.
 .m-ripple

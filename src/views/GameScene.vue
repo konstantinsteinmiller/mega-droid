@@ -131,7 +131,7 @@ const onKey = (e: KeyboardEvent) => {
     return
   }
   // The intro: Esc skips it at once (the skip button's key); Space held for
-  // 3 s skips it too, without reaching for the mouse (`story/holdSkip.ts`).
+  // 1.5 s skips it too, without reaching for the mouse (`story/holdSkip.ts`).
   // Space never scrolls or presses a focused button here: it is only the
   // hold. There is no pause menu over a cutscene, and no captured mouse.
   if (flow.screen === 'intro') {

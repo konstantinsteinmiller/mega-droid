@@ -33,20 +33,22 @@ const selectTab = (value: string | number): void => {
       :class="{ 'is-active': modelValue === tab.value }"
       @click="selectTab(tab.value)"
     )
-      span.f-tabs__shadow(aria-hidden="true")
       span.f-tabs__body
         img.f-tabs__icon(v-if="tab.icon" :src="tab.icon" :alt="tab.label" draggable="false")
         span.f-tabs__label(v-else) {{ tab.label }}
 </template>
 
 <style scoped lang="sass">
+@use '@/assets/css/tech' as *
 .f-tabs
   display: flex
   align-items: flex-end
   justify-content: center
-  gap: 0
+  gap: 0.25rem
   max-width: 100%
   padding-inline: clamp(0.25rem, 2vw, 1rem)
+  // Room above for the lifted active tab, below for its halo.
+  padding-top: 0.3rem
   overflow-x: auto
   overflow-y: hidden
   scrollbar-width: none
@@ -59,13 +61,13 @@ const selectTab = (value: string | number): void => {
   flex: 0 0 auto
   // Floor so a tab can never render as an invisible sliver.
   min-width: 3.25rem
-  min-height: 2.1rem
+  min-height: 2.5rem
   padding: 0
   border: 0
   background: none
   cursor: pointer
-  opacity: 0.8
-  transition: transform 140ms ease-out, opacity 140ms ease-out
+  opacity: 0.85
+  transition: transform 140ms ease-out, opacity 140ms ease-out, filter 140ms ease-out
   -webkit-tap-highlight-color: transparent
 
   &:hover
@@ -74,48 +76,44 @@ const selectTab = (value: string | number): void => {
   &:active
     transform: scale(0.94)
 
+  &:focus-visible .f-tabs__body
+    --plate-edge: var(--ui-text)
+
   &.is-active
     z-index: 10
     opacity: 1
-    translate: 0 -0.25rem
+    translate: 0 -0.2rem
+    filter: drop-shadow(0 0 0.45em color-mix(in srgb, var(--ui-gold) 45%, transparent))
 
-.f-tabs__shadow
-  position: absolute
-  inset: 0
-  transform: translateY(3px)
-  border-radius: clamp(0.5rem, 2.4vw, 1rem) clamp(0.5rem, 2.4vw, 1rem) 0 0
-  background-color: #0f1a30
-
+// A tab is a plate; the active one only swaps its tone variables.
 .f-tabs__body
   position: relative
   display: flex
   align-items: center
   justify-content: center
-  min-height: 2.1rem
-  padding: clamp(0.2rem, 1vw, 0.4rem) clamp(0.6rem, 3.2vw, 1.35rem)
-  border-inline: 4px solid #0f1a30
-  border-top: 4px solid #0f1a30
-  border-radius: clamp(0.5rem, 2.4vw, 1rem) clamp(0.5rem, 2.4vw, 1rem) 0 0
-  background-color: #2a4372
-  color: #8fa7d1
-  transition: background-color 140ms ease-out
+  box-sizing: border-box
+  min-height: 2.5rem
+  // The cut is 0.45rem: pad at least that on the sides or a letter is sliced.
+  padding: clamp(0.2rem, 1vw, 0.4rem) clamp(0.7rem, 3.2vw, 1.35rem)
+  color: var(--ui-slate-hi)
+  transition: color 140ms ease-out
+  +tech-plate(var(--ui-slate), tech-fill(var(--ui-slate), 14%), 0.45rem, var(--ui-edge), false)
 
   .f-tabs__tab:hover &
-    background-color: #34538d
+    --plate-edge: var(--ui-blue)
 
   .f-tabs__tab.is-active &
-    background-image: linear-gradient(to bottom, #ffcd00, #f7a000)
-    color: #fff
-    box-shadow: inset 0 4px 0 rgba(255, 255, 255, 0.4)
+    --plate-edge: var(--ui-gold)
+    --plate-fill: #{tech-fill(var(--ui-gold), 34%)}
+    color: var(--ui-gold-hi)
 
 .f-tabs__label
-  font-weight: 900
-  font-style: italic
+  font-weight: 700
   text-transform: uppercase
-  letter-spacing: 0.05em
+  letter-spacing: 0.06em
   white-space: nowrap
   font-size: clamp(0.65rem, 2.9vw, 1rem)
-  text-shadow: 2px 2px 0 #000
+  text-shadow: var(--ui-text-outline)
 
 .f-tabs__icon
   width: clamp(1.15rem, 5vw, 1.75rem)

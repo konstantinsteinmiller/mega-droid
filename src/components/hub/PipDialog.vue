@@ -80,6 +80,7 @@ const close = (): void => {
 </script>
 
 <style scoped lang="sass">
+@use '@/assets/css/tech' as *
 .pip
   display: flex
   flex-direction: column
@@ -88,58 +89,57 @@ const close = (): void => {
   color: #fff
   font-family: var(--font-ui)
 .say
-  padding: 0.55em 0.9em
-  border-radius: 1em
-  border: 3px solid #4a1f86
-  background: #ffffff
-  color: #141a33
+  padding: 0.65em 1.1em
+  color: var(--ui-text)
   font-size: clamp(13px, 2.8vmin, 16px)
-  box-shadow: 0 0 0 3px #b46cff
+  +tech-plate(#b46cff, tech-fill(#b46cff, 22%), 0.6rem, var(--ui-edge), false)
 .row
   display: flex
   align-items: center
   gap: 10px
-  padding: 10px
-  border-radius: 14px
-  background: rgba(0, 0, 0, 0.25)
+  padding: 12px
+  background: rgba(7, 13, 28, 0.55)
+  border-inline-start: var(--ui-rim-w) solid var(--ui-slate)
   &.ready
-    outline: 2px solid #8dff7a
+    border-inline-start-color: var(--ui-ok)
 .ico
   flex: none
-  width: 44px
-  height: 44px
-  padding: 8px
-  border-radius: 12px
-  border: 2px solid #141a33
+  box-sizing: border-box
+  width: 46px
+  aspect-ratio: 8 / 7
+  height: auto
+  padding: 9px 11px
   &.gel
-    background: radial-gradient(circle at 40% 30%, #d4ffc8, #5fe07a 45%, #1f9a4a)
+    color: var(--ui-ok-hi)
+    +tech-hex(var(--ui-ok), linear-gradient(180deg, #14553c, #0a2530), var(--ui-edge))
   &.drop
-    background: radial-gradient(circle at 40% 30%, #fff3c8, #ffb84a 45%, #d06a10)
+    color: var(--ui-gold-hi)
+    +tech-hex(var(--ui-gold), linear-gradient(180deg, #5a4308, #2a1d04), var(--ui-edge))
 .info
   flex: 1
   min-width: 0
 .n
   font-size: clamp(14px, 3vmin, 17px)
   &.ok
-    color: #8dff7a
+    color: var(--ui-ok)
 .d
   font-size: clamp(11px, 2.4vmin, 13px)
-  color: #cfe0ff
+  color: var(--ui-dim)
 .c
   font-size: clamp(11px, 2.4vmin, 13px)
-  color: #9fe6ff
+  color: var(--ui-cyan-hi)
 .claim
   display: flex
   align-items: center
   gap: 4px
-  padding: 8px 12px
-  border-radius: 12px
-  border: 3px solid #141a33
-  background: linear-gradient(#9fe6ff, #3c8cff)
-  color: #141a33
-  font-family: var(--font-pixel)
-  font-size: 11px
+  min-height: 2.5rem
+  padding: 8px 16px
+  color: var(--ui-cyan-hi)
+  font-family: var(--font-ui)
+  font-weight: 700
+  font-size: 12px
   cursor: pointer
+  +tech-plate(var(--ui-cyan), tech-fill(var(--ui-cyan), 26%), 0.5rem, var(--ui-edge), false)
   &:disabled
     filter: grayscale(0.8) brightness(0.7)
 .bi

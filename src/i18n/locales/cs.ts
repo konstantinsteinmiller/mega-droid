@@ -681,6 +681,10 @@ export default {
     'off': 'Vyp.',
     'close': 'Zavřít',
     'replayIntro': 'Přehrát úvod znovu',
+    'resetProgress': "Resetovat postup",
+    'resetAsk': "Resetovat veškerý postup?",
+    'resetBody': "Flux začíná znovu na úrovni 1: jeho vybavení, šrouby, schopnosti, statistiky i odemčené sektory se smažou a příběh začne od začátku. Tvé nastavení zůstane. Nelze to vrátit zpět.",
+    'resetConfirm': "Resetovat vše",
     'keyboard': {
       'auto': 'Rozpoznat rozložení klávesnice',
       'layout': 'Rozložení klávesnice',

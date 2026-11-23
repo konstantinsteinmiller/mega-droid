@@ -347,6 +347,7 @@ onUnmounted(() => {
 
 <style scoped lang="sass">
 @use "sass:list"
+@use '@/assets/css/tech' as *
 
 // Each stat's colours: card gradient top, bottom, and the glow / accent.
 // Set once on `.hp` / `.we` / `.power`, whatever wears the class — card,
@@ -385,28 +386,35 @@ $attrs: (hp: (#ff8a8a, #d0303f, #ff6b7a), we: (#8ad8ff, #1f7fd0, #5cc8ff), power
   flex: 0 0 auto
   width: clamp(56px, 13vmin, 88px)
   height: clamp(56px, 13vmin, 88px)
-  border-radius: 50%
-  background: radial-gradient(circle at 40% 30%, #fff3a0, #ffd23a 50%, #e08a00)
-  border: 4px solid #141a33
-  box-shadow: 0 0 24px rgba(255, 210, 58, 0.6)
+  isolation: isolate
+  filter: drop-shadow(0 0 0.5em rgba(255, 205, 0, 0.6))
   animation: lu-bob 2.4s ease-in-out infinite
+  // The hexagon is the ::before, so the count dot may hang off its edge.
+  &::before
+    content: ''
+    position: absolute
+    inset: 0
+    z-index: -1
+    +tech-hex(var(--ui-gold), linear-gradient(180deg, #5a4a10, #2a2208), var(--ui-rim-w))
   &.done
-    background: radial-gradient(circle at 40% 30%, #f0ffff, #7ff4ff 50%, #1f9fd0)
-    box-shadow: 0 0 30px rgba(127, 244, 255, 0.85)
+    filter: drop-shadow(0 0 0.7em rgba(77, 232, 255, 0.85))
     animation: lu-finish 0.55s cubic-bezier(0.2, 1.6, 0.4, 1) both
+    &::before
+      +tech-hex(var(--ui-cyan), linear-gradient(180deg, #145a66, #082a30), var(--ui-rim-w))
 // The rolling number is clipped to the disc; the count dot and the burst are not.
 .b-win
   position: absolute
   inset: 0
   display: grid
   place-items: center
-  border-radius: 50%
   overflow: hidden
+  +tech-hex-cut
 .n
   grid-area: 1 / 1
-  font-family: var(--font-pixel)
+  font-family: var(--font-ui)
+  font-weight: 700
   font-size: clamp(18px, 4.4vmin, 28px)
-  color: #141a33
+  color: var(--ui-gold-hi)
   &.ok
     width: 56%
     height: 56%
@@ -419,53 +427,50 @@ $attrs: (hp: (#ff8a8a, #d0303f, #ff6b7a), we: (#8ad8ff, #1f7fd0, #5cc8ff), power
   padding: 0 0.35em
   display: grid
   place-items: center
-  border-radius: 999px
-  border: 3px solid #141a33
-  background: #ff3e5e
-  color: #fff
-  font-family: var(--font-pixel)
+  color: var(--ui-text)
+  font-family: var(--font-ui)
+  font-weight: 700
   font-size: clamp(9px, 2vmin, 12px)
+  +tech-plate(var(--ui-danger), tech-fill(var(--ui-danger), 50%), 0.4em, var(--ui-edge), false)
   animation: lu-pop 0.4s cubic-bezier(0.2, 1.8, 0.4, 1) both
 .pips
   display: flex
   align-items: center
   gap: clamp(4px, 1.1vmin, 8px)
-  padding: 4px clamp(6px, 1.6vmin, 10px)
-  border-radius: 999px
-  background: rgba(0, 0, 0, 0.3)
+  padding: 4px clamp(8px, 1.8vmin, 12px)
+  +tech-plate(var(--ui-slate), var(--ui-glass-soft), 0.5em, var(--ui-edge), false)
 .pip, .more
   --s: clamp(22px, 5.4vmin, 32px)
   flex: 0 0 auto
   height: var(--s)
   display: grid
   place-items: center
-  border-radius: 8px
-  border: 2px solid #141a33
-  font-family: var(--font-pixel)
+  font-family: var(--font-ui)
+  font-weight: 700
   font-size: clamp(8px, 1.9vmin, 11px)
+  +tech-plate(var(--ui-slate), tech-fill(var(--ui-slate), 14%), 0.4em, var(--ui-edge), false)
 .pip
   width: var(--s)
-  background: #2a3a66
-  color: #9fb4e6
+  color: var(--ui-dim)
   transition: transform 0.2s
   svg
     width: 64%
     height: 64%
   &.active
-    background: radial-gradient(circle at 40% 30%, #fff3a0, #ffd23a 55%, #e08a00)
-    color: #141a33
+    --plate-edge: var(--ui-gold)
+    --plate-fill: #{tech-fill(var(--ui-gold), 55%)}
+    color: var(--ui-gold-hi)
     animation: lu-pulse 0.9s ease-in-out infinite
   &.spent
-    background: linear-gradient(var(--c1, #7ff4ff), var(--c2, #1f7fd0))
-    color: #fff
+    --plate-edge: var(--c1, var(--ui-cyan))
+    --plate-fill: #{tech-fill(var(--c2, var(--ui-blue)), 55%)}
+    color: var(--ui-text)
     animation: lu-tick 0.45s cubic-bezier(0.2, 1.8, 0.4, 1) both
 .more
-  padding: 0 0.35em
-  border-style: dashed
-  border-color: rgba(159, 180, 230, 0.5)
-  color: #9fb4e6
+  padding: 0 0.5em
+  color: var(--ui-dim)
   &.spent
-    color: #7ff4ff
+    color: var(--ui-cyan-hi)
 .sub
   margin: 0
   font-size: clamp(13px, 2.8vmin, 17px)
@@ -482,27 +487,25 @@ $attrs: (hp: (#ff8a8a, #d0303f, #ff6b7a), we: (#8ad8ff, #1f7fd0, #5cc8ff), power
   justify-content: center
   gap: 4px
   min-width: 0
-  padding: 4px 6px
-  border-radius: 999px
-  border: 2px solid rgba(255, 255, 255, 0.08)
-  background: rgba(0, 0, 0, 0.32)
-  font-family: var(--font-pixel)
-  font-size: clamp(9px, 2.1vmin, 13px)
+  padding: 4px 0.9em
+  font-family: var(--font-ui)
+  font-weight: 700
+  font-size: clamp(10px, 2.2vmin, 14px)
   white-space: nowrap
-  transition: border-color 0.2s, box-shadow 0.2s
+  +tech-plate(var(--glow), tech-fill(var(--glow), 12%), 0.55em, var(--ui-edge), false)
   &.bump
-    border-color: var(--glow)
-    box-shadow: 0 0 14px var(--glow)
+    --plate-edge: var(--ui-gold-hi)
+    filter: drop-shadow(0 0 0.6em var(--glow))
     animation: lu-bump 0.45s cubic-bezier(0.2, 1.6, 0.4, 1)
     .s-val
-      color: #fff9c8
+      color: var(--ui-gold-hi)
 .s-ico
   flex: 0 0 auto
   width: clamp(13px, 3vmin, 19px)
   height: clamp(13px, 3vmin, 19px)
   color: var(--glow)
 .s-next
-  color: #b8ff8a
+  color: var(--ui-ok)
 .card
   position: relative
   display: flex
@@ -517,8 +520,8 @@ $attrs: (hp: (#ff8a8a, #d0303f, #ff6b7a), we: (#8ad8ff, #1f7fd0, #5cc8ff), power
   &:focus-visible
     outline: none
     .face
-      outline: 3px solid #fff
-      outline-offset: 2px
+      --plate-edge: var(--ui-gold-hi)
+      filter: drop-shadow(0 0 0.5em var(--ui-gold))
   &[aria-disabled='true']
     cursor: default
 .face
@@ -529,10 +532,9 @@ $attrs: (hp: (#ff8a8a, #d0303f, #ff6b7a), we: (#8ad8ff, #1f7fd0, #5cc8ff), power
   align-items: center
   gap: 3px
   padding: clamp(8px, 1.8vmin, 12px) 6px
-  border-radius: 14px
-  border: 3px solid #141a33
-  background: linear-gradient(var(--c1), var(--c2))
-  box-shadow: 0 4px 0 rgba(0, 0, 0, 0.35), inset 0 3px 0 rgba(255, 255, 255, 0.25)
+  font-weight: 700
+  text-shadow: var(--ui-text-outline)
+  +tech-plate(var(--glow), tech-fill(var(--glow), 30%), 0.9em)
   transition: transform 0.12s, filter 0.2s, opacity 0.2s
   // Dealt in, staggered left to right — on open and after every pick.
   // `backwards`, not `both`: a held end frame would pin `transform: none`
@@ -561,14 +563,15 @@ $attrs: (hp: (#ff8a8a, #d0303f, #ff6b7a), we: (#8ad8ff, #1f7fd0, #5cc8ff), power
   position: absolute
   top: 4px
   left: 5px
-  min-width: 1.7em
-  height: 1.7em
+  min-width: 1.8em
+  height: 1.8em
   place-items: center
-  border-radius: 4px
-  border: 1px solid rgba(255, 255, 255, 0.45)
-  background: rgba(0, 0, 0, 0.3)
-  font-family: var(--font-pixel)
-  font-size: 8px
+  color: var(--ui-cyan-hi)
+  font-family: var(--font-ui)
+  font-weight: 700
+  font-size: 11px
+  text-shadow: none
+  +tech-plate(var(--ui-cyan), linear-gradient(180deg, var(--ui-deep-1), var(--ui-deep-2)), 0.4em, var(--ui-edge), false)
 // Keycaps only where a keyboard is the likely input.
 @media (hover: hover) and (pointer: fine)
   .key
@@ -580,10 +583,11 @@ $attrs: (hp: (#ff8a8a, #d0303f, #ff6b7a), we: (#8ad8ff, #1f7fd0, #5cc8ff), power
   font-size: clamp(12px, 2.6vmin, 15px)
   text-align: center
 .gain
-  font-family: var(--font-pixel)
-  font-size: clamp(12px, 2.8vmin, 16px)
-  color: #fff9c8
-  text-shadow: 2px 2px 0 rgba(0, 0, 0, 0.35)
+  font-family: var(--font-ui)
+  font-weight: 700
+  font-size: clamp(14px, 3.2vmin, 20px)
+  color: var(--ui-gold-hi)
+  text-shadow: var(--ui-text-outline)
 .desc
   font-size: clamp(9px, 2vmin, 12px)
   opacity: 0.9
@@ -594,7 +598,7 @@ $attrs: (hp: (#ff8a8a, #d0303f, #ff6b7a), we: (#8ad8ff, #1f7fd0, #5cc8ff), power
   align-items: center
   gap: 6px
   font-size: clamp(11px, 2.4vmin, 14px)
-  color: #7ff4ff
+  color: var(--ui-cyan-hi)
 .c-ico
   width: 1.3em
   height: 1.3em
@@ -635,13 +639,12 @@ $attrs: (hp: (#ff8a8a, #d0303f, #ff6b7a), we: (#8ad8ff, #1f7fd0, #5cc8ff), power
   display: flex
   align-items: center
   gap: 3px
-  padding: 3px 8px
-  border-radius: 999px
-  border: 2px solid #141a33
-  background: linear-gradient(var(--c1), var(--c2))
-  box-shadow: 0 0 16px var(--glow)
-  color: #fff
-  font-family: var(--font-pixel)
+  padding: 3px 0.9em
+  filter: drop-shadow(0 0 0.7em var(--glow))
+  +tech-plate(var(--glow), tech-fill(var(--glow), 45%), 0.5em, var(--ui-edge), false)
+  color: var(--ui-text)
+  font-weight: 700
+  font-family: var(--font-ui)
   font-size: clamp(10px, 2.4vmin, 14px)
   white-space: nowrap
   pointer-events: none
@@ -716,10 +719,10 @@ $attrs: (hp: (#ff8a8a, #d0303f, #ff6b7a), we: (#8ad8ff, #1f7fd0, #5cc8ff), power
 @keyframes lu-pulse
   0%, 100%
     transform: scale(1.08)
-    box-shadow: 0 0 0 0 rgba(255, 210, 58, 0.7)
+    filter: drop-shadow(0 0 0 rgba(255, 205, 0, 0.7))
   50%
     transform: scale(1.18)
-    box-shadow: 0 0 0 5px rgba(255, 210, 58, 0)
+    filter: drop-shadow(0 0 0.5em rgba(255, 205, 0, 0.9))
 @keyframes lu-tick
   0%
     transform: scale(1.6)

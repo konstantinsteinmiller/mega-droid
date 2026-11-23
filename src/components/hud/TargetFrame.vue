@@ -37,6 +37,7 @@ const nearlyDown = computed(() => hp01.value > 0 && hp01.value <= NEARLY_DOWN)
 </script>
 
 <style scoped lang="sass">
+@use '@/assets/css/tech' as *
 .target
   position: absolute
   left: 50%
@@ -60,16 +61,17 @@ const nearlyDown = computed(() => hp01.value > 0 && hp01.value <= NEARLY_DOWN)
   color: #9fe6ff
 .elite .name
   color: #ffd84a
-// The navy plate: its padding and the gaps between the cells are the outline.
+// The tech track: its edge and the gaps between the cells frame the stripes.
 .cells
+  --tf-edge: var(--ui-slate)
   display: flex
   gap: 2px
   margin-top: 4px
-  height: clamp(14px, 3.2vmin, 20px)
+  box-sizing: border-box
+  height: clamp(16px, 3.4vmin, 22px)
   padding: 2px
-  border-radius: 4px
-  background: #141a33
-  box-shadow: 0 3px 0 rgba(0, 0, 0, 0.35)
+  filter: drop-shadow(0 0.15em 0 rgba(0, 0, 0, 0.35))
+  +tech-track(var(--tf-edge), 0.4em, 1px)
 // Each cell carries the light stripe across its top. Empty cells stay dark
 // but keep the stripe faintly, so the drained length still reads as cells.
 .cell
@@ -80,10 +82,10 @@ const nearlyDown = computed(() => hp01.value > 0 && hp01.value <= NEARLY_DOWN)
     background: linear-gradient(#ffe6b8 0%, #ffe6b8 28%, #ff8a3a 28%, #ff8a3a 70%, #dd5220 70%, #dd5220 100%)
   &.last
     animation: blink 0.5s steps(1) infinite
-// Gold trim: a gold ring round the navy plate, a navy hairline outside it so
-// it holds against a bright sky, and a faint gold glow.
+// Gold trim: a gold edge and a faint gold glow.
 .elite .cells
-  box-shadow: 0 0 0 2px #ffd84a, 0 0 0 3px #141a33, 0 4px 0 2px rgba(0, 0, 0, 0.35), 0 0 12px 3px rgba(255, 216, 74, 0.35)
+  --tf-edge: var(--ui-gold)
+  filter: drop-shadow(0 0 0.5em rgba(255, 216, 74, 0.5)) drop-shadow(0 0.15em 0 rgba(0, 0, 0, 0.35))
 // Out of sight: faint, grey, the plate's rim broken into dashes, no blink —
 // a lock on nothing that can be hit. It fades out; seen again, it is back at
 // once (no transition on the way back). On the children, so the frame's own
@@ -94,8 +96,7 @@ const nearlyDown = computed(() => hp01.value > 0 && hp01.value <= NEARLY_DOWN)
     filter: grayscale(1)
     transition: opacity 0.15s, filter 0.15s
   .cells
-    outline: 2px dashed #ffffff
-    outline-offset: 2px
+    --tf-edge: #6b7a9e
   .cell.last
     animation: none
 .tf-enter-active, .tf-leave-active

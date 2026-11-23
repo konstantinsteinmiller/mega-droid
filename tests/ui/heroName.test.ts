@@ -151,9 +151,10 @@ describe('the Armory in the lab', () => {
     expect(plate.exists()).toBe(true)
     expect(plate.find('.p-name').text()).toBe('Flux')
     expect(plate.find('.p-role').text()).toBe('Your combat android')
-    // One drawing for one character: the plate's face is the label's glyph.
-    const glyph = w.get('[data-place="hero"]').findComponent(GameIcon).props('name')
-    expect(plate.findComponent(GameIcon).props('name')).toBe(glyph)
+    // His own head, the logo's render — not a drawn icon — in the plate and in
+    // the panel header.
+    expect(plate.get('img.fi').attributes('src')).toContain('mega-droid-emblem')
+    expect(w.get('.panel-head img.ph-face').attributes('src')).toContain('mega-droid-emblem')
   })
 
   it('says the same in Japanese, with the transliterated name', async () => {

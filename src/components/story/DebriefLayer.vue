@@ -42,6 +42,7 @@ import GameIcon from '@/components/icons/GameIcon.vue'
 import MasterPortrait from '@/components/atoms/MasterPortrait.vue'
 import HubHologram from './HubHologram.vue'
 import { debriefUi } from '@/game/story/debriefUi'
+import { HOLD_TO_SKIP_S } from '@/game/story/holdSkip'
 import { hubSceneUi } from '@/game/story/hubSceneUi'
 import { debriefLive } from '@/game/flow'
 import { SECTOR_BY_ID } from '@/game/data/regions'
@@ -59,20 +60,42 @@ const next = computed(() => {
 /** Vex's part, where it is a hologram scene (the blueprint, the reserve, the breach). */
 const holo = computed(() => (debriefUi.stage === 'vex' && hubSceneUi.id && hubSceneUi.id !== 'broadcast' ? hubSceneUi.id : null))
 
-// Esc skips (the button's key); Space or Enter is a tap. Space never scrolls here.
+// Esc skips (the button's key); Space or Enter is a tap, and Space HELD for
+// HOLD_TO_SKIP_S skips the whole debrief, as it skips the intro. Space never
+// scrolls here.
+let holdTimer: ReturnType<typeof setTimeout> | null = null
+const stopHold = (): void => {
+  if (holdTimer !== null) clearTimeout(holdTimer)
+  holdTimer = null
+}
 const onKey = (e: KeyboardEvent): void => {
   if (!debriefUi.on || e.repeat) return
   if (e.key === 'Escape') debriefLive?.skip()
   else if (e.code === 'Space' || e.key === 'Enter') {
     e.preventDefault()
     debriefLive?.advance()
+    if (e.code === 'Space') {
+      stopHold()
+      holdTimer = setTimeout(() => { holdTimer = null; if (debriefUi.on) debriefLive?.skip() }, HOLD_TO_SKIP_S * 1000)
+    }
   }
 }
-onMounted(() => window.addEventListener('keydown', onKey))
-onUnmounted(() => window.removeEventListener('keydown', onKey))
+const onKeyUp = (e: KeyboardEvent): void => { if (e.code === 'Space') stopHold() }
+onMounted(() => {
+  window.addEventListener('keydown', onKey)
+  window.addEventListener('keyup', onKeyUp)
+  window.addEventListener('blur', stopHold)
+})
+onUnmounted(() => {
+  window.removeEventListener('keydown', onKey)
+  window.removeEventListener('keyup', onKeyUp)
+  window.removeEventListener('blur', stopHold)
+  stopHold()
+})
 </script>
 
 <style scoped lang="sass">
+@use '@/assets/css/tech' as *
 .loader-veil
   position: absolute
   inset: 0
@@ -90,15 +113,14 @@ onUnmounted(() => window.removeEventListener('keydown', onKey))
     filter: drop-shadow(0 4px 0 rgba(0, 0, 0, 0.35))
   .say
     max-width: min(86vw, 520px)
-    padding: 10px 16px
-    border-radius: 16px
-    background: #fff8e6
-    border: 3px solid #141a33
-    color: #141a33
+    padding: 0.55em 1.4em
+    color: var(--ui-text)
+    text-shadow: var(--ui-text-outline)
     font-family: var(--font-ui)
+    font-weight: 700
     font-size: clamp(15px, 3.2vmin, 20px)
     text-align: center
-    box-shadow: 0 0 0 2px #7ff4ff
+    +tech-plate(var(--ui-blue), tech-fill(var(--ui-blue), 24%), 0.7em, var(--ui-edge), false)
 .debrief
   position: absolute
   inset: 0
@@ -113,13 +135,14 @@ onUnmounted(() => window.removeEventListener('keydown', onKey))
   display: flex
   align-items: center
   gap: 6px
-  padding: 8px 14px
-  border-radius: 999px
-  border: 2px solid rgba(255, 255, 255, 0.6)
-  background: rgba(20, 26, 51, 0.6)
-  color: #fff
+  padding: 0.5em 1.2em
+  color: var(--ui-text)
+  font-weight: 700
+  letter-spacing: 0.04em
+  text-transform: uppercase
   font-size: clamp(13px, 2.6vmin, 16px)
   cursor: pointer
+  +tech-plate(var(--ui-blue), tech-fill(var(--ui-blue), 24%), 0.6em, var(--ui-edge), false)
   .si
     width: 18px
     height: 18px
@@ -132,24 +155,27 @@ onUnmounted(() => window.removeEventListener('keydown', onKey))
   align-items: center
   gap: 0.7em
   max-width: min(86vw, 460px)
-  padding: 0.6em 1.1em
-  border-radius: 16px
-  border: 2px solid rgba(255, 255, 255, 0.55)
-  background: rgba(12, 18, 44, 0.82)
-  box-shadow: 0 4px 0 rgba(8, 10, 24, 0.5)
+  padding: 0.6em 1.4em 0.6em 1.1em
+  color: var(--ui-text)
+  text-shadow: var(--ui-text-outline)
   font-size: clamp(14px, 3vmin, 21px)
   line-height: 1.2
   pointer-events: none
+  +tech-plate(var(--ui-cyan), tech-fill(var(--ui-cyan), 20%), 0.8em)
   &.weapon
-    border-color: #ffd35a
+    --plate-edge: var(--ui-gold)
+    --plate-fill: #{tech-fill(var(--ui-gold), 24%)}
 .w-icon
+  display: grid
+  place-items: center
+  box-sizing: border-box
   flex: none
-  width: 2.2em
-  height: 2.2em
-  padding: 0.3em
-  border-radius: 50%
-  background: #ffd35a
-  color: #1a1430
+  width: 2.5em
+  aspect-ratio: 8 / 7
+  height: auto
+  padding: 0.4em 0.5em
+  color: var(--ui-ink)
+  +tech-hex(var(--ui-gold), linear-gradient(180deg, var(--ui-gold-hi), var(--ui-gold)), var(--ui-edge))
 .c-text
   display: flex
   flex-direction: column

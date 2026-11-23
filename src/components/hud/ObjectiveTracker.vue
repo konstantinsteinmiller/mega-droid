@@ -101,28 +101,38 @@ watch([bossId, () => hud.phase], ([id, phase]) => {
 </script>
 
 <style scoped lang="sass">
+@use '@/assets/css/tech' as *
 .obj
   position: absolute
   left: calc(env(safe-area-inset-left, 0px) + clamp(8px, 2.2vmin, 18px) + clamp(40px, 9vmin, 60px))
   top: calc(env(safe-area-inset-top, 0px) + clamp(8px, 2.2vmin, 18px))
   max-width: min(44vw, 280px)
-  padding: 6px 10px
-  border-radius: 10px
-  background: rgba(11, 20, 51, 0.62)
-  border: 2px solid rgba(127, 244, 255, 0.35)
-  color: #fff
+  padding: 8px 14px
+  color: var(--ui-text)
   font-family: var(--font-ui)
   pointer-events: none
+  // Atlas flies outside the card, which a clip-path on it would cut off: the
+  // plate is a pseudo-element behind the content instead.
+  isolation: isolate
+  --obj-tone: var(--ui-cyan)
+  &::before
+    content: ''
+    position: absolute
+    inset: 0
+    z-index: -1
+    pointer-events: none
+    +tech-plate(var(--obj-tone), linear-gradient(180deg, color-mix(in srgb, var(--ui-deep-2) 86%, transparent), color-mix(in srgb, var(--ui-deep-3) 82%, transparent)), 0.55rem, var(--ui-edge), false)
   &.done
-    border-color: rgba(141, 255, 122, 0.8)
-    box-shadow: 0 0 14px rgba(141, 255, 122, 0.35)
+    --obj-tone: var(--ui-ok)
+    filter: drop-shadow(0 0 0.6em rgba(141, 255, 122, 0.35))
 .obj-head
   display: flex
   align-items: center
   gap: 6px
   font-size: clamp(9px, 1.9vmin, 12px)
-  color: #9fe6ff
-  letter-spacing: 0.06em
+  color: var(--ui-cyan-hi)
+  font-weight: 700
+  letter-spacing: 0.1em
   text-transform: uppercase
 .done .obj-head
   color: #8dff7a
@@ -143,16 +153,15 @@ watch([bossId, () => hud.phase], ([id, phase]) => {
   flex: 0 0 auto
   width: clamp(34px, 7.5vmin, 46px)
   height: clamp(34px, 7.5vmin, 46px)
-  border-radius: 50%
-  border: 2px solid #ff6a78
+  clip-path: polygon(25% 0, 75% 0, 100% 50%, 75% 100%, 25% 100%, 0 50%)
   background: radial-gradient(circle at 50% 35%, #3a4a86, #141a33 72%)
-  box-shadow: 0 0 8px rgba(255, 74, 90, 0.45)
   object-fit: cover
   animation: portrait-in 0.35s ease-out
 .obj-text
   font-size: clamp(11px, 2.4vmin, 15px)
   line-height: 1.25
-  text-shadow: 0 2px 0 #141a33
+  font-weight: 500
+  text-shadow: var(--ui-text-outline)
 @keyframes portrait-in
   from
     opacity: 0

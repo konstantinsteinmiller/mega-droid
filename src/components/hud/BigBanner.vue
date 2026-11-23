@@ -178,7 +178,7 @@ $settle: cubic-bezier(0.16, 1, 0.3, 1)
 
 %bn-type
   font-family: var(--font-ui)
-  // Russo One ships one weight, and a faked bold smears it; the system faces
+  // The UI face has a real 700 cut; the system faces
   // behind it for other scripts have real bold cuts and take them.
   font-weight: 700
   font-synthesis: none

@@ -113,6 +113,15 @@ export const wallTopAt = (nav: Nav, i: number, j: number): number => {
   return top
 }
 
+/** Distance from (cx, cz) to the segment (ax, az)–(bx, bz). */
+const segDistTo = (ax: number, az: number, bx: number, bz: number, cx: number, cz: number): number => {
+  const dx = bx - ax
+  const dz = bz - az
+  const l2 = dx * dx + dz * dz
+  const t = l2 < 1e-9 ? 0 : Math.max(0, Math.min(1, ((cx - ax) * dx + (cz - az) * dz) / l2))
+  return Math.hypot(ax + dx * t - cx, az + dz * t - cz)
+}
+
 /** True if a player shot stepping from (px, pz) to (x, z) at height `y` is
  *  over every wall it crosses: a wall the cell test stops it at, but which
  *  stands lower than the shot, is no wall to it (the level's edge, a low
@@ -126,12 +135,33 @@ export const overWalls = (nav: Nav, px: number, pz: number, x: number, z: number
     const j = Math.floor((pz + (z - pz) * u) / CELL)
     const k = j * nav.map.w + i
     const inside = i >= 0 && j >= 0 && i < nav.map.w && j < nav.map.h
+    // A corner pilaster or a doorway's post on this cell's corners, as high as
+    // the walls it stands in (and its cap): below that it stops the shot, above
+    // it the shot flies over, like over the wall.
+    if (nav.posts) {
+      const W1 = nav.map.w + 1
+      for (let c = 0; c < 4; c++) {
+        const vi = i + (c & 1)
+        const vj = j + (c >> 1)
+        const r = vi >= 0 && vj >= 0 && vi <= nav.map.w && vj <= nav.map.h ? nav.posts[vj * W1 + vi]! : 0
+        if (!r || segDistTo(px, pz, x, z, vi * CELL, vj * CELL) >= r * 0.9) continue
+        let top = -Infinity
+        for (let d = 0; d < 4; d++) {
+          const ci = vi - 1 + (d & 1)
+          const cj = vj - 1 + (d >> 1)
+          const solid = ci < 0 || cj < 0 || ci >= nav.map.w || cj >= nav.map.h || nav.solid[cj * nav.map.w + ci] === 1
+          if (solid) top = Math.max(top, wallTopAt(nav, ci, cj))
+        }
+        if (y <= top + 0.3) return false
+        wall = true
+      }
+    }
     if (inside && nav.solid[k] !== 1) continue
     if (y <= wallTopAt(nav, i, j)) return false
     wall = true
   }
-  // `needWall`: only a wall (or the map's edge) may be what stopped it — a
-  // closed door's slab or a corner post is not passed over this way.
+  // `needWall`: only a wall, a corner post or the map's edge may be what
+  // stopped it — a closed door's slab is not passed over this way.
   return wall || !needWall
 }
 

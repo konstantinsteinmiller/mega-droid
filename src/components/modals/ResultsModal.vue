@@ -153,6 +153,7 @@ const done = () => {
 </script>
 
 <style scoped lang="sass">
+@use '@/assets/css/tech' as *
 .results
   color: #fff
   font-family: var(--font-ui)
@@ -190,8 +191,8 @@ const done = () => {
   flex-direction: column
   gap: 4px
   padding: 8px 12px
-  border-radius: 10px
-  background: rgba(0, 0, 0, 0.25)
+  background: rgba(7, 13, 28, 0.55)
+  border-inline-start: var(--ui-rim-w) solid var(--ui-slate)
 .row
   display: flex
   justify-content: space-between
@@ -232,17 +233,16 @@ const done = () => {
   flex: none
   display: grid
   place-items: center
-  width: clamp(34px, 7vmin, 46px)
-  height: clamp(34px, 7vmin, 46px)
-  border-radius: 50%
-  border: 3px solid #141a33
-  background: radial-gradient(circle at 35% 30%, #ffffff 0%, var(--wc) 45%, color-mix(in srgb, var(--wc) 55%, #141a33) 100%)
-  box-shadow: 0 0 14px color-mix(in srgb, var(--wc) 70%, transparent), inset 0 -3px 0 rgba(0, 0, 0, 0.25)
+  width: clamp(40px, 8vmin, 54px)
+  box-sizing: border-box
+  aspect-ratio: 8 / 7
+  height: auto
+  +tech-hex(var(--wc), tech-fill(var(--wc), 34%), var(--ui-edge))
   animation: w-pop 0.55s cubic-bezier(0.3, 1.6, 0.5, 1) 0.2s both, w-glow 1.6s ease-in-out 0.8s infinite
 .w-badge .w-icon
   width: 62%
   height: 62%
-  color: #141a33
+  color: #fff
 @keyframes w-pop
   0%
     transform: scale(0) rotate(-40deg)
@@ -250,9 +250,9 @@ const done = () => {
     transform: scale(1) rotate(0)
 @keyframes w-glow
   0%, 100%
-    box-shadow: 0 0 10px color-mix(in srgb, var(--wc) 60%, transparent), inset 0 -3px 0 rgba(0, 0, 0, 0.25)
+    filter: drop-shadow(0 0 0.5em color-mix(in srgb, var(--wc) 60%, transparent))
   50%
-    box-shadow: 0 0 22px var(--wc), inset 0 -3px 0 rgba(0, 0, 0, 0.25)
+    filter: drop-shadow(0 0 1.1em var(--wc))
 @media (prefers-reduced-motion: reduce)
   .w-badge
     animation: none

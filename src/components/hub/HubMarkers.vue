@@ -227,6 +227,7 @@ onUnmounted(() => off?.())
 </script>
 
 <style scoped lang="sass">
+@use '@/assets/css/tech' as *
 .marks
   position: absolute
   inset: 0
@@ -254,22 +255,28 @@ onUnmounted(() => off?.())
   display: flex
   align-items: center
   gap: 6px
-  padding: 4px 10px 4px 4px
-  border-radius: 999px
-  border: 2px solid #141a33
-  background: rgba(11, 20, 51, 0.82)
-  box-shadow: 0 3px 0 rgba(0, 0, 0, 0.35), inset 0 0 0 1px rgba(127, 244, 255, 0.18)
+  padding: 5px 14px 5px 6px
   white-space: nowrap
+  // The badge hangs off the corner, which a clip-path here would cut: the
+  // plate is a pseudo-element behind the content.
+  isolation: isolate
+  &::before
+    content: ''
+    position: absolute
+    inset: 0
+    z-index: -1
+    pointer-events: none
+    +tech-plate(var(--ui-cyan), tech-fill(var(--ui-cyan), 16%), 0.6rem, var(--ui-edge), false)
 .m-ico
   display: grid
   place-items: center
-  width: 30px
-  height: 30px
-  padding: 5px
-  border-radius: 50%
-  border: 2px solid #141a33
-  background: radial-gradient(circle at 40% 30%, #fff, #7ff4ff 45%, #1f7fd0)
-  color: #141a33
+  box-sizing: border-box
+  width: 34px
+  aspect-ratio: 8 / 7
+  height: auto
+  padding: 6px 8px
+  color: var(--ui-cyan-hi)
+  +tech-hex(var(--ui-cyan), linear-gradient(180deg, var(--ui-deep-1), var(--ui-deep-3)), var(--ui-edge))
 .m-text
   display: flex
   flex-direction: column
@@ -277,24 +284,22 @@ onUnmounted(() => off?.())
   line-height: 1.1
 .m-name
   font-size: clamp(12px, 2.4vmin, 15px)
-  text-shadow: 0 2px 0 #141a33
+  font-weight: 700
+  letter-spacing: 0.04em
+  text-shadow: var(--ui-text-outline)
 .m-sub
   font-size: clamp(9px, 1.9vmin, 11px)
-  color: #9fb8e6
+  color: var(--ui-dim)
 .m-chip
   margin-left: 2px
   padding: 1px 6px
-  border-radius: 6px
-  border: 2px solid #141a33
-  font-family: var(--font-pixel)
-  font-size: 8px
+  font-family: var(--font-ui)
+  font-weight: 700
+  font-size: 9px
   line-height: 12px
-  &.next
-    background: linear-gradient(#fff3a0, #ffd23a)
-    color: #141a33
-  &.new
-    background: linear-gradient(#fff3a0, #ffd23a)
-    color: #141a33
+  color: var(--ui-ink)
+  text-transform: uppercase
+  +tech-plate(var(--ui-gold), linear-gradient(180deg, var(--ui-gold-hi), var(--ui-gold)), 0.25rem, 1px, false)
 .m-badge
   position: absolute
   right: -6px
@@ -302,20 +307,22 @@ onUnmounted(() => off?.())
   min-width: 18px
   height: 18px
   padding: 0 4px
-  border-radius: 9px
-  background: #ff4a5a
-  border: 2px solid #141a33
+  color: #fff
   font-family: var(--font-pixel)
   font-size: 8px
-  line-height: 14px
+  line-height: 18px
   text-align: center
+  +tech-plate(var(--ui-danger), tech-fill(var(--ui-danger), 40%), 0.3rem, 1px, false)
 .m-lock
-  width: 18px
-  height: 18px
-  padding: 2px
-  border-radius: 50%
-  background: #141a33
-  color: #dfe7ff
+  display: grid
+  place-items: center
+  box-sizing: border-box
+  width: 22px
+  aspect-ratio: 8 / 7
+  height: auto
+  padding: 4px
+  color: var(--ui-dim)
+  +tech-hex(var(--ui-dim), linear-gradient(180deg, var(--ui-deep-2), var(--ui-deep-3)), 1px)
 .m-stem
   width: 2px
   height: 14px
@@ -323,23 +330,31 @@ onUnmounted(() => off?.())
 .m-arrow
   display: none
 // States: the next mission burns gold; a secured one is calm blue; a locked one dim.
+// The plate is cut, so a state recolours it through its variables (never a
+// square background or border, whose corners would show) and glows with a
+// drop-shadow, which follows the cut.
+.next .m-body::before
+  --plate-edge: var(--ui-gold)
+  --plate-fill: #{tech-fill(var(--ui-gold), 26%)}
 .next .m-body
-  border-color: #ffd23a
-  box-shadow: 0 3px 0 rgba(0, 0, 0, 0.35), 0 0 14px rgba(255, 210, 58, 0.55)
   animation: next-glow 1.4s ease-in-out infinite
-.cleared .m-body
-  border-color: #3aa8ff
-.locked .m-body
-  background: rgba(20, 24, 44, 0.8)
+.cleared .m-body::before
+  --plate-edge: var(--ui-blue)
+  --plate-fill: #{tech-fill(var(--ui-blue), 20%)}
+.locked .m-body::before
+  --plate-edge: #4a5a82
+  --plate-fill: #{tech-fill(#4a5a82, 14%)}
+.locked
   .m-name, .m-ico
     opacity: 0.6
 .empty .m-body
   opacity: 0.65
 .fresh .m-body
   animation: fresh-glow 1.3s ease-in-out infinite
+.near .m-body::before
+  --plate-edge: #ffffff
 .near .m-body
-  outline: 3px solid #7ff4ff
-  outline-offset: 1px
+  filter: drop-shadow(0 0 0.5rem rgba(127, 244, 255, 0.9))
 // Pinned to the screen's edge: the label, and an arrow toward its place.
 .mark.edge
   .m-stem
@@ -373,26 +388,32 @@ onUnmounted(() => off?.())
   position: absolute
   left: 0
   top: 0
-  width: 34px
-  height: 34px
-  border-radius: 50%
-  border: 3px solid #4a1f86
-  background: #ffffff
-  color: #4a1f86
+  display: grid
+  place-items: center
+  box-sizing: border-box
+  width: 40px
+  aspect-ratio: 8 / 7
+  height: auto
+  padding: 0
+  color: #fff
   font-family: var(--font-pixel)
-  font-size: 16px
-  line-height: 26px
-  text-align: center
+  font-size: 15px
+  line-height: 1
   pointer-events: auto
   cursor: pointer
-  box-shadow: 0 0 0 3px #b46cff, 0 4px 0 rgba(0, 0, 0, 0.35)
+  filter: drop-shadow(0 0 0.45rem rgba(180, 108, 255, 0.8))
+  +tech-hex(#b46cff, linear-gradient(180deg, #5a2aa0, #2a1058), var(--ui-edge))
   animation: pip-bob 1s ease-in-out infinite
 @keyframes next-glow
+  0%, 100%
+    filter: drop-shadow(0 0 0.35rem rgba(255, 210, 58, 0.55))
   50%
-    box-shadow: 0 3px 0 rgba(0, 0, 0, 0.35), 0 0 22px rgba(255, 210, 58, 0.9)
+    filter: drop-shadow(0 0 0.75rem rgba(255, 210, 58, 0.95))
 @keyframes fresh-glow
+  0%, 100%
+    filter: drop-shadow(0 0 0.3rem rgba(255, 216, 74, 0.5))
   50%
-    box-shadow: 0 3px 0 rgba(0, 0, 0, 0.35), 0 0 0 3px #ffd84a, 0 0 18px 6px rgba(255, 216, 74, 0.6)
+    filter: drop-shadow(0 0 0.8rem rgba(255, 216, 74, 0.95))
 @keyframes arrow-nudge
   50%
     transform: translateX(5px)

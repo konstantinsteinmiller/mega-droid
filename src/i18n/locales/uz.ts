@@ -656,6 +656,10 @@ export default {
     'off': 'Oʻchirilgan',
     'close': 'Yopish',
     'replayIntro': 'Introni qayta koʻrish',
+    'resetProgress': "Taraqqiyotni tiklash",
+    'resetAsk': "Barcha taraqqiyot o‘chirilsinmi?",
+    'resetBody': "Flux 1-darajadan qaytadan boshlaydi: uning jihozlari, boltlari, mahoratlari, statistikasi va ochilgan sektorlar o‘chiriladi, hikoya boshidan boshlanadi. Sozlamalaring saqlanadi. Buni qaytarib bo‘lmaydi.",
+    'resetConfirm': "Hammasini o‘chirish",
     'keyboard': {
       'auto': 'Klaviatura tartibini aniqlash',
       'layout': 'Klaviatura tartibi',

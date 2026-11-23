@@ -681,6 +681,10 @@ export default {
     'off': 'Izsl.',
     'close': 'Aizvērt',
     'replayIntro': 'Atkārtot ievadu',
+    'resetProgress': "Atiestatīt progresu",
+    'resetAsk': "Atiestatīt visu progresu?",
+    'resetBody': "Flux sāk no jauna no 1. līmeņa: viņa ekipējums, skrūves, prasmes, statistika un atslēgtie sektori tiek izdzēsti, un stāsts sākas no sākuma. Tavi iestatījumi paliek. To nevar atsaukt.",
+    'resetConfirm': "Atiestatīt visu",
     'keyboard': {
       'auto': 'Noteikt tastatūras izkārtojumu',
       'layout': 'Tastatūras izkārtojums',

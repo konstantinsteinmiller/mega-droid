@@ -161,6 +161,7 @@ onUnmounted(stopTimer)
 </script>
 
 <style scoped lang="sass">
+@use '@/assets/css/tech' as *
 .respawn
   margin-top: 12px
   display: flex
@@ -172,8 +173,7 @@ onUnmounted(stopTimer)
 .bar
   width: min(70%, 260px)
   height: 6px
-  border-radius: 3px
-  background: rgba(159, 214, 255, 0.2)
+  background: rgba(77, 232, 255, 0.2)
   overflow: hidden
 .fill
   display: block
@@ -209,8 +209,8 @@ onUnmounted(stopTimer)
   align-items: center
   gap: 3px
   padding: 2px 9px
-  border-radius: 999px
-  background: rgba(0, 0, 0, 0.3)
+  background: rgba(7, 13, 28, 0.6)
+  border-inline-start: var(--ui-edge) solid currentColor
   &.xp
     color: #9dff5a
   &.bolt

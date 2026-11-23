@@ -50,14 +50,13 @@ const affixText = (a: Affix) => formatAffix(t, a, locale.value)
 </script>
 
 <style scoped lang="sass">
+@use '@/assets/css/tech' as *
 .detail
   display: flex
   flex-direction: column
   gap: 8px
-  padding: 10px
-  border-radius: 14px
-  border: 2px solid var(--rc)
-  background: rgba(0, 0, 0, 0.28)
+  padding: 14px
+  +tech-plate(var(--rc), linear-gradient(180deg, color-mix(in srgb, var(--rc) 14%, var(--ui-deep-2)), var(--ui-deep-3)), 0.7rem, var(--ui-edge))
 .d-head
   display: flex
   gap: 10px
@@ -66,26 +65,27 @@ const affixText = (a: Affix) => formatAffix(t, a, locale.value)
 // never squeezes the icon.
 .d-ico
   flex: none
-  width: 44px
-  height: 44px
-  padding: 8px
-  border-radius: 12px
-  border: 2px solid #141a33
-  background: radial-gradient(circle at 40% 30%, #fff, var(--rc) 70%)
-  color: #141a33
+  box-sizing: border-box
+  width: 48px
+  aspect-ratio: 8 / 7
+  height: auto
+  padding: 9px 11px
+  color: var(--ui-ink)
+  +tech-hex(var(--rc), radial-gradient(circle at 40% 30%, #fff, var(--rc) 70%), var(--ui-edge))
 .d-title
   min-width: 0
 .d-name
   hyphens: auto
   overflow-wrap: anywhere
   font-size: clamp(15px, 3.2vmin, 19px)
+  font-weight: 700
   color: var(--rc)
-  text-shadow: 0 2px 0 #141a33
+  text-shadow: var(--ui-text-outline)
 .upg
-  color: #ffd84a
+  color: var(--ui-gold)
 .d-sub
   font-size: clamp(11px, 2.4vmin, 13px)
-  color: #cfe0ff
+  color: var(--ui-dim)
 .rar
   color: var(--rc)
 .d-main
@@ -94,18 +94,18 @@ const affixText = (a: Affix) => formatAffix(t, a, locale.value)
   gap: 8px
   font-size: clamp(13px, 2.8vmin, 16px)
   .v
-    font-family: var(--font-pixel)
-    font-size: 0.85em
+    font-weight: 700
+    color: var(--ui-cyan-hi)
   .delta
-    font-family: var(--font-pixel)
-    font-size: 0.7em
+    font-weight: 700
+    font-size: 0.8em
     &.up
-      color: #8dff7a
+      color: var(--ui-ok)
     &.down
-      color: #ff7a7a
+      color: var(--ui-danger)
 .vs
   font-size: clamp(10px, 2.1vmin, 12px)
-  color: #9fb3d8
+  color: var(--ui-dim)
   text-transform: uppercase
   letter-spacing: 0.04em
 .deltas
@@ -118,23 +118,23 @@ const affixText = (a: Affix) => formatAffix(t, a, locale.value)
   .chip
     display: inline-block
     padding: 1px 7px
-    border-radius: 8px
     font-size: clamp(11px, 2.3vmin, 13px)
     line-height: 1.5
-    background: rgba(0, 0, 0, 0.35)
+    background: rgba(7, 13, 28, 0.6)
+    border-inline-start: var(--ui-edge) solid var(--ui-slate)
     white-space: nowrap
   .plus
-    color: #8dff7a
+    color: var(--ui-ok)
   .minus
-    color: #ff8a8a
+    color: var(--ui-danger-hi)
 .affixes
   margin: 0
   padding-left: 16px
   font-size: clamp(12px, 2.6vmin, 14px)
-  color: #9fe6ff
+  color: var(--ui-cyan-hi)
   line-height: 1.4
   .implicit
-    color: #ffd84a
+    color: var(--ui-gold)
   .none
     color: #7f8ba3
     list-style: none

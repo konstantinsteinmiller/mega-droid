@@ -48,6 +48,8 @@ const KEYS_MANIFEST = '__save_internal__crazy_keys'
 const FLUSH_DELAY_MS = 250
 const HYDRATE_RETRY_DELAYS_MS = [5_000, 15_000, 45_000, 120_000, 300_000]
 const HYDRATE_RETRY_LOOP_MS = 900_000
+const RESET_FLUSH_ATTEMPTS = 3
+const RESET_FLUSH_RETRY_MS = 400
 
 // Inline retry inside a single hydrate attempt. The CG SDK occasionally
 // returns null for the manifest right after `SDK.init()` resolves — the
@@ -80,6 +82,8 @@ export class CrazyGamesStrategy implements SaveStrategy {
   private retryAttempt = 0
   private retryTimer: ReturnType<typeof setTimeout> | null = null
   private noticeListeners = new Set<HydrateNoticeListener>()
+  /** True only while `flushReset` runs — lets the reset past `canFlush`. */
+  private forceFlush = false
 
   // Last value successfully sent to `sdk.data.*` per key. Used by
   // `doFlush` to skip a setItem/removeItem when the value is unchanged
@@ -137,6 +141,29 @@ export class CrazyGamesStrategy implements SaveStrategy {
       this.flushTimer = null
     }
     await this.doFlush()
+  }
+
+  /** See `SaveStrategy.flushReset`. CrazyGames is cloud-only: the reset must be
+   *  on `sdk.data` before the reload, or the old run is all that comes back. */
+  async flushReset(): Promise<boolean> {
+    this.forceFlush = true
+    try {
+      for (let i = 0; i < RESET_FLUSH_ATTEMPTS; i++) {
+        await this.flush()
+        if (!this.hasUnsent()) return true
+        await sleepMs(RESET_FLUSH_RETRY_MS)
+      }
+      return !this.hasUnsent()
+    } finally {
+      this.forceFlush = false
+    }
+  }
+
+  /** Anything the SDK has not confirmed: queued keys, or a manifest that differs
+   *  from the one last written. */
+  private hasUnsent(): boolean {
+    if (this.dirty.size > 0) return true
+    return this.lastSentByKey.get(KEYS_MANIFEST) !== JSON.stringify(this.readManifest())
   }
 
   dispose(): void {
@@ -385,7 +412,10 @@ export class CrazyGamesStrategy implements SaveStrategy {
    *  what the remote contained. Otherwise we risk overwriting cloud data
    *  with fresh-defaults. */
   private canFlush(): boolean {
-    return this._hydrateState === 'success-with-data'
+    // A reset is the one write allowed before a hydrate succeeded: the player
+    // asked for the wipe, and the cloud copy it replaces is what they discarded.
+    return this.forceFlush
+      || this._hydrateState === 'success-with-data'
       || this._hydrateState === 'success-empty'
   }
 

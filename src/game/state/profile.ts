@@ -3,7 +3,7 @@ import { getState, setStates } from '@/use/useGameState'
 import { saveDataVersion } from '@/use/useSaveStatus'
 import {
   LEVEL_KEY, BOLTS_KEY, STORY_KEY, QUESTS_DONE_KEY, HERO_KEY, INVENTORY_KEY, QUESTS_KEY, WORLD_KEY,
-  STATS_KEY, TUTORIAL_KEY, MISSION_KEY
+  STATS_KEY, TUTORIAL_KEY, MISSION_KEY, RESET_AT_KEY
 } from '@/keys'
 import type { Attr } from '../data/progression'
 import { addXp, ATTR_GAIN, xpToNext, xpToReach } from '../data/progression'
@@ -274,6 +274,8 @@ export const markStorySeen = (beat: string): void => {
  * ride out with an unrelated write (a volume change, a leaderboard mark).
  */
 let saveSandbox = false
+/** Set by `resetProgress`: the profile and the mission snapshot stop saving until the reload it precedes. */
+let resetLocked = false
 export const setSaveSandbox = (on: boolean): void => {
   saveSandbox = on
 }
@@ -282,6 +284,7 @@ export const setSaveSandbox = (on: boolean): void => {
  *  The blob gets copies, so play after a checkpoint waits for the next one. */
 export const saveProfile = (): void => {
   if (import.meta.env.DEV && saveSandbox) return
+  if (resetLocked) return
   setStates({
     [LEVEL_KEY]: profile.level,
     [BOLTS_KEY]: profile.bolts,
@@ -321,6 +324,26 @@ export const startNewGamePlus = (): void => {
   profile.quests.storyAttempts = {}
   profile.quests.jobs = []
   saveProfile()
+}
+
+/**
+ * Start over from the very beginning (Options → Reset progress): Flux is level
+ * 1 with the starter kit again, the tutorial and the story are unplayed, the
+ * sectors are locked, and a mission left half-way is gone. Only the PROGRESS
+ * goes: settings, key bindings and the leaderboard identity are other fields
+ * of the blob and stay (the player did not ask to lose those). Saved at once;
+ * the caller flushes it to the cloud and reloads, so no module-level copy of
+ * the old run survives.
+ */
+export const resetProgress = (): void => {
+  Object.assign(profile, defaults())
+  // The stamp is what makes the wipe win the next merge against the cloud's old
+  // run (`SaveMergePolicy.decideMerge`): a score of 0 would lose every one.
+  if (!(import.meta.env.DEV && saveSandbox)) setStates({ [MISSION_KEY]: null, [RESET_AT_KEY]: Date.now() })
+  saveProfile()
+  // The page reloads next. Until it does, a mission still alive behind the
+  // Options modal (a checkpoint, a snapshot) must not write its old run back.
+  resetLocked = true
 }
 
 export const claimGiftTank = (): boolean => {
@@ -445,17 +468,24 @@ export const heroColors = (): HeroColors => {
 
 // ─── Derived combat stats ────────────────────────────────────────────────────
 
+/** A piece of gear worn in place of what is worn now — the Armory's "what if":
+ *  the stats a piece would give, shown beside the ones the hero has. */
+export interface EquipSwap { slot: EquipSlot; id: string | null }
+const wornIn = (slot: EquipSlot, swap?: EquipSwap): Item | null =>
+  swap && swap.slot === slot ? itemById(swap.id) : equipped(slot)
+
 /** `attrs` is the profile's own unless given: the level-up pick passes a copy
  *  with one more point to show what a card would give BEFORE it is chosen
- *  (the Frame's percentage node makes "+10" not always +10 max HP). */
-export const computeStats = (attrs: Record<Attr, number> = profile.hero.attrs): PlayerStats => {
+ *  (the Frame's percentage node makes "+10" not always +10 max HP). `swap`
+ *  computes them with one gear slot filled by another piece. */
+export const computeStats = (attrs: Record<Attr, number> = profile.hero.attrs, swap?: EquipSwap): PlayerStats => {
   const s = baseStats()
   const sk = (id: string) => profile.hero.skills[id] ?? 0
   const aff: Record<string, number> = {}
   let armor = 0
   let busterMain = 10
   for (const slot of EQUIP_SLOTS) {
-    const it = equipped(slot)
+    const it = wornIn(slot, swap)
     if (!it) continue
     const base = BASE_BY_ID[it.base]
     if (!base) continue
@@ -554,10 +584,10 @@ export const upgradeItem = (id: string, cost: number, max: number): boolean => {
 }
 
 /** The equipped armor total (for the Hero screen). */
-export const armorTotal = (): number => {
+export const armorTotal = (swap?: EquipSwap): number => {
   let armor = 0
   for (const slot of EQUIP_SLOTS) {
-    const it = equipped(slot)
+    const it = wornIn(slot, swap)
     if (!it || it.slot === 'buster' || it.slot === 'chip') continue
     armor += mainStat(it)
     for (const a of it.affixes) if (a.id === 'armor') armor += a.v
@@ -641,6 +671,7 @@ export const readSnapshot = (): MissionSnapshot | null => {
 
 export const writeSnapshot = (s: MissionSnapshot | null): void => {
   if (import.meta.env.DEV && saveSandbox) return
+  if (resetLocked) return
   setStates({ [MISSION_KEY]: s ? plain(s) : null })
 }
 

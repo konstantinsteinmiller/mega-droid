@@ -76,6 +76,7 @@ onUnmounted(() => {
 </script>
 
 <style scoped lang="sass">
+@use '@/assets/css/tech' as *
 .atlas-say
   position: absolute
   inset: 0
@@ -89,37 +90,21 @@ onUnmounted(() => {
   align-items: center
   gap: 0.45em
   max-width: min(58vw, 300px)
-  padding: 0.38em 0.8em 0.42em 0.55em
-  background: #ffffff
-  color: #141a33
-  border: 3px solid #141a33
-  border-radius: 1.1em
-  box-shadow: 0 0 0 2px #6ff2ff, 0 4px 0 rgba(20, 26, 51, 0.4)
+  padding: 0.38em 1.2em 0.42em 0.9em
+  color: var(--ui-text)
+  text-shadow: var(--ui-text-outline)
   font-family: var(--font-ui)
+  font-weight: 700
   font-size: clamp(12px, 2.6vmin, 18px)
   line-height: 1.15
+  +tech-plate(var(--ui-blue), tech-fill(var(--ui-blue), 24%), 0.6em, var(--ui-edge), false)
   // A lesson room's intro ("Let's train the Charge Shot"): gold-edged and
   // glowing, unlike every other line, so it reads as "training starts here".
   &.gold
-    background: linear-gradient(#fffaf0, #fff0c8)
-    box-shadow: 0 0 0 3px #ffd84a, 0 0 18px rgba(255, 196, 40, 0.8), 0 4px 0 rgba(20, 26, 51, 0.4)
+    --plate-edge: var(--ui-gold)
+    --plate-fill: #{tech-fill(var(--ui-gold), 26%)}
     animation: gold-glow 1.3s ease-in-out infinite
   will-change: transform
-  // The tail, toward Atlas on the left.
-  &::before
-    content: ''
-    position: absolute
-    left: -10px
-    top: 50%
-    width: 12px
-    height: 12px
-    margin-top: -6px
-    background: #ffffff
-    border-left: 3px solid #141a33
-    border-bottom: 3px solid #141a33
-    transform: rotate(45deg)
-  &.docked::before
-    display: none
 .text
   display: inline-block
   animation: atlas-pop 0.3s cubic-bezier(0.2, 1.5, 0.45, 1) both
@@ -131,7 +116,7 @@ onUnmounted(() => {
   width: 1.1em
   height: 1.1em
   border-radius: 50%
-  border: 2px solid #20b8d0
+  border: 2px solid var(--ui-cyan)
   border-top-color: transparent
   .docked &
     display: block
@@ -146,7 +131,7 @@ onUnmounted(() => {
     transform: scale(1)
 @keyframes gold-glow
   50%
-    box-shadow: 0 0 0 3px #ffd84a, 0 0 28px rgba(255, 196, 40, 1), 0 4px 0 rgba(20, 26, 51, 0.4)
+    filter: drop-shadow(0 0 0.7em rgba(255, 205, 0, 0.9))
 @media (prefers-reduced-motion: reduce)
   .bubble.gold
     animation: none

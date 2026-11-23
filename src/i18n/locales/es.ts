@@ -656,6 +656,10 @@ export default {
     'off': 'Desactivado',
     'close': 'Cerrar',
     'replayIntro': 'Repetir intro',
+    'resetProgress': "Reiniciar progreso",
+    'resetAsk': "¿Reiniciar todo el progreso?",
+    'resetBody': "Flux empieza de nuevo en el nivel 1: se borran su equipo, tornillos, habilidades, estadísticas y sectores desbloqueados, y la historia vuelve a empezar. Tus ajustes se mantienen. No se puede deshacer.",
+    'resetConfirm': "Reiniciar todo",
     'keyboard': {
       'auto': 'Detectar distribución del teclado',
       'layout': 'Distribución del teclado',

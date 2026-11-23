@@ -22,6 +22,7 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { dismissAdsBlockedModal, isAdsBlockedModalShown } from '@/use/useAds'
+import FButton from './FButton.vue'
 
 const { t } = useI18n()
 
@@ -60,22 +61,55 @@ const host = computed(() => {
         div.absolute.inset-0(class="bg-black/70 backdrop-blur-sm")
 
         //- Card
-        div.relative.w-full.max-w-md.rounded-2xl.text-white.shadow-2xl.text-center(
-          class="bg-gradient-to-b from-slate-700 to-slate-900 border-2 border-slate-500 p-6"
-          @click.stop
-        )
-          div.mb-2.text-5xl 🛡️
-          h2.text-2xl.font-bold.mb-2 {{ t('adsBlocked.title') }}
-          p.text-base.mb-4(class="text-slate-200") {{ t('adsBlocked.body') }}
-          p.text-sm.mb-5(class="text-slate-300")
+        div.ab-card(@click.stop)
+          div.ab-icon 🛡️
+          h2.ab-title {{ t('adsBlocked.title') }}
+          p.ab-body {{ t('adsBlocked.body') }}
+          p.ab-allow
             | {{ t('adsBlocked.allowPrefix') }}
             |
-            span.font-bold(class="text-amber-300") {{ host }}
+            span.ab-host {{ host }}
             |
             | {{ t('adsBlocked.allowSuffix') }}
-
-          button.w-full.rounded-lg.font-bold.text-lg.text-white.shadow-lg(
-            class="bg-amber-500 hover:bg-amber-400 active:translate-y-px py-3"
-            @click="dismissAdsBlockedModal"
-          ) {{ t('adsBlocked.gotIt') }}
+          div.ab-actions
+            FButton(:label="t('adsBlocked.gotIt')" @click="dismissAdsBlockedModal")
 </template>
+
+<style scoped lang="sass">
+@use '@/assets/css/tech' as *
+.ab-card
+  position: relative
+  box-sizing: border-box
+  width: 100%
+  max-width: 28rem
+  padding: 1.5rem 1.6rem
+  text-align: center
+  color: var(--ui-text)
+  font-family: var(--font-ui)
+  filter: drop-shadow(0 0.5em 1em rgba(0, 0, 0, 0.5))
+  +tech-plate(var(--ui-cyan), linear-gradient(180deg, var(--ui-deep-2), var(--ui-deep-3)), 1rem)
+.ab-icon
+  margin-bottom: 0.4rem
+  font-size: 3rem
+  line-height: 1
+.ab-title
+  margin: 0 0 0.5rem
+  font-size: 1.5rem
+  font-weight: 700
+  text-transform: uppercase
+  letter-spacing: 0.06em
+  color: var(--ui-cyan-hi)
+.ab-body
+  margin: 0 0 1rem
+  color: var(--ui-text)
+.ab-allow
+  margin: 0 0 1.25rem
+  font-size: 0.9rem
+  color: var(--ui-dim)
+.ab-host
+  font-weight: 700
+  color: var(--ui-gold-hi)
+.ab-actions
+  display: flex
+  justify-content: center
+</style>

@@ -681,6 +681,10 @@ export default {
     'off': 'Av',
     'close': 'Stäng',
     'replayIntro': 'Spela intro igen',
+    'resetProgress': "Återställ framsteg",
+    'resetAsk': "Återställa alla framsteg?",
+    'resetBody': "Flux börjar om på nivå 1: hans utrustning, bultar, färdigheter, statistik och upplåsta sektorer raderas och berättelsen börjar om. Dina inställningar behålls. Det går inte att ångra.",
+    'resetConfirm': "Återställ allt",
     'keyboard': {
       'auto': 'Känn av tangentbordslayout',
       'layout': 'Tangentbordslayout',

@@ -35,23 +35,26 @@ const alt = computed(() => shownAltCode(props.code))
 </script>
 
 <style scoped lang="sass">
+@use '@/assets/css/tech' as *
+// A machined keycap: dark plate, cyan edge, the letter lit. Too small for
+// brackets; the cut is a fraction of the cap so it scales with the text (`em`).
 .keycap
   display: inline-grid
   place-items: center
+  box-sizing: border-box
   min-width: 1.55em
   height: 1.55em
   padding: 0 0.3em
-  border-radius: 0.34em
-  background: #f4f7ff
-  border: 2px solid #141a33
-  box-shadow: 0 0.16em 0 #141a33
-  color: #141a33
-  font-family: var(--font-pixel)
-  font-size: 0.72em
+  color: var(--ui-cyan-hi)
+  font-family: var(--font-ui)
+  font-weight: 700
+  font-size: 0.8em
   line-height: 1
   text-shadow: none
   vertical-align: 0.12em
   flex: 0 0 auto
+  border-bottom-width: calc(var(--ui-edge) * 2)
+  +tech-plate(var(--ui-cyan), linear-gradient(180deg, var(--ui-deep-1), var(--ui-deep-2)), 0.3em, var(--ui-edge), false)
   &.wide
     min-width: 3.4em
   &.mouse
@@ -63,18 +66,17 @@ const alt = computed(() => shownAltCode(props.code))
 .bar
   width: 1.9em
   height: 0.28em
-  border-radius: 0.14em
-  background: #9aa6c8
+  background: var(--ui-cyan-hi)
 .mouse-ico
   width: 0.9em
   height: 1.2em
 .m-body
-  fill: #f4f7ff
-  stroke: #141a33
+  fill: none
+  stroke: var(--ui-cyan-hi)
   stroke-width: 2.5
 .m-hot
-  fill: #ffd84a
+  fill: var(--ui-gold)
 .m-seam
-  stroke: #141a33
+  stroke: var(--ui-cyan-hi)
   stroke-width: 2
 </style>

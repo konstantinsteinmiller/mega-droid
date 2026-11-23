@@ -69,7 +69,19 @@ export const flushSaveNow = async (): Promise<void> => {
   }
 }
 
-export const installSaveStatus = (m: SaveManager): void => {
+/**
+ * Deliver a "Reset progress" (`profile.resetProgress`) to the backend and say
+ * whether it landed: persist the blob now, then let the manager push it with
+ * retries (`SaveManager.flushReset`). Awaited by the caller BEFORE the reload —
+ * on the cloud-only builds (CrazyGames) the reload drops the in-memory copy, so
+ * a reset the cloud never received comes back as the old run.
+ */
+export const flushSaveForReset = async (): Promise<boolean> => {
+  flushPersist()
+  return (await manager?.flushReset()) ?? true
+}
+
+export const installSaveStatus =(m: SaveManager): void => {
   manager = m
   hydrateState.value = m.hydrateState
   m.onHydrateNotice((notice) => {

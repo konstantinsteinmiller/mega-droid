@@ -484,6 +484,7 @@ watch(() => hud.borrowed.teach, (on, was) => {
 </script>
 
 <style scoped lang="sass">
+@use '@/assets/css/tech' as *
 .actions
   position: absolute
   right: calc(env(safe-area-inset-right, 0px) + clamp(12px, 3.5vmin, 28px))
@@ -494,46 +495,58 @@ watch(() => hud.borrowed.teach, (on, was) => {
 .act
   position: absolute
   pointer-events: auto
+  // The round tech plate: a ring in the button's tone over a deep fill lit
+  // from above. No clip-path (the low-power bolt and the pulse rings hang
+  // outside the disc), so the halo is a plain outer glow.
+  --act-tone: var(--ui-cyan)
+  --act-hi: var(--ui-cyan-hi)
+  box-sizing: border-box
   border-radius: 50%
-  border: 3px solid #141a33
-  color: #fff
+  border: var(--ui-rim-w) solid var(--act-tone)
+  background: tech-fill(var(--act-tone), 24%)
+  color: var(--act-hi)
   display: grid
   place-items: center
-  box-shadow: 0 4px 0 rgba(0, 0, 0, 0.35), inset 0 -5px 0 rgba(0, 0, 0, 0.18), inset 0 4px 0 rgba(255, 255, 255, 0.35)
+  box-shadow: inset 0 0 0.9em color-mix(in srgb, var(--act-tone) 30%, transparent), inset 0 0.12em 0 rgba(255, 255, 255, 0.14), 0 0 0.7em color-mix(in srgb, var(--act-tone) 30%, transparent)
   touch-action: none
   -webkit-tap-highlight-color: transparent
   transition: transform 0.06s
   :deep(.game-icon)
     width: 52%
     height: 52%
-    filter: drop-shadow(0 2px 0 rgba(20, 26, 51, 0.6))
+    filter: drop-shadow(0.05em 0.07em 0 var(--ui-ink))
 .fire
   right: 0
   // Above the block button, on the edge the right thumb rests on.
   bottom: calc(clamp(76px, 17.5vmin, 110px) + clamp(44px, 10vmin, 60px) + 26px)
   width: clamp(64px, 14vmin, 88px)
   height: clamp(64px, 14vmin, 88px)
-  background: radial-gradient(circle at 40% 30%, #ffe7a8, #ffb13c 45%, #e0621f)
+  --act-tone: var(--ui-gold)
+  --act-hi: var(--ui-gold-hi)
   &.held
     transform: scale(0.92)
-    background: radial-gradient(circle at 40% 30%, #ffffff, #ffe07a 50%, #ffb13c)
+    background: linear-gradient(180deg, var(--ui-gold-hi), var(--ui-gold) 70%, color-mix(in srgb, var(--ui-gold) 60%, var(--ui-ink)))
+    color: var(--ui-ink)
     box-shadow: 0 0 18px rgba(255, 216, 74, 0.85), inset 0 -3px 0 rgba(0, 0, 0, 0.15)
 .block
   right: 0
   bottom: 0
   width: clamp(66px, 15vmin, 96px)
   height: clamp(66px, 15vmin, 96px)
-  background: radial-gradient(circle at 40% 30%, #9fe6ff, #3cc8ff 45%, #1f7fd0)
+  --act-tone: var(--ui-cyan)
+  --act-hi: var(--ui-cyan-hi)
   &.held
     transform: scale(0.92)
-    background: radial-gradient(circle at 40% 30%, #ffffff, #7ff4ff 50%, #3cc8ff)
+    background: linear-gradient(180deg, var(--ui-cyan-hi), var(--ui-cyan) 70%, color-mix(in srgb, var(--ui-cyan) 60%, var(--ui-ink)))
+    color: var(--ui-ink)
     box-shadow: 0 0 18px rgba(127, 244, 255, 0.8), inset 0 -3px 0 rgba(0, 0, 0, 0.15)
 .slide
   right: clamp(72px, 17vmin, 108px)
   bottom: clamp(8px, 2vmin, 14px)
   width: clamp(48px, 11vmin, 68px)
   height: clamp(48px, 11vmin, 68px)
-  background: radial-gradient(circle at 40% 30%, #c0d4ff, #6f8cff 45%, #3a4fc0)
+  --act-tone: var(--ui-blue)
+  --act-hi: var(--ui-blue-hi)
   &:active
     transform: scale(0.9)
   // The clock wipe: the dark sector is the cooldown still to run, from 12
@@ -551,9 +564,10 @@ watch(() => hud.borrowed.teach, (on, was) => {
     display: none
     place-items: center
     color: #ffffff
-    font-family: var(--font-pixel)
-    font-size: clamp(12px, 2.8vmin, 16px)
-    text-shadow: 0 2px 0 #141a33, 0 0 6px #141a33
+    font-family: var(--font-ui)
+    font-weight: 700
+    font-size: clamp(13px, 3vmin, 17px)
+    text-shadow: var(--ui-text-outline)
     pointer-events: none
   &.cooling
     .cd
@@ -601,7 +615,8 @@ watch(() => hud.borrowed.teach, (on, was) => {
   bottom: clamp(76px, 17.5vmin, 110px)
   width: clamp(44px, 10vmin, 60px)
   height: clamp(44px, 10vmin, 60px)
-  background: radial-gradient(circle at 40% 30%, #4a6663, #22333d 60%, #141c26)
+  --act-tone: var(--ui-ok)
+  --act-hi: var(--ui-ok-hi)
   transition: transform 0.06s, box-shadow 0.3s, filter 0.3s
   &:active
     transform: scale(0.9)
@@ -610,6 +625,7 @@ watch(() => hud.borrowed.teach, (on, was) => {
     inset: 0
     border-radius: 50%
     background: radial-gradient(circle at 40% 30%, #d4ffc8, #5fe07a 45%, #1f9a4a)
+    opacity: 0.85
     clip-path: inset(0 0 0 0)
     transition: clip-path 0.35s ease-out
   :deep(.game-icon)
@@ -626,7 +642,7 @@ watch(() => hud.borrowed.teach, (on, was) => {
     filter: saturate(0.6) brightness(0.9)
   // Hurt with a gel carried: it glows; under half it breathes.
   &:not(.empty):not(.stocked)
-    box-shadow: 0 4px 0 rgba(0, 0, 0, 0.35), 0 0 14px rgba(141, 255, 122, 0.6), inset 0 -5px 0 rgba(0, 0, 0, 0.18), inset 0 4px 0 rgba(255, 255, 255, 0.35)
+    box-shadow: 0 0 14px rgba(141, 255, 122, 0.6), inset 0 0 0.9em rgba(77, 255, 176, 0.35), inset 0 0.12em 0 rgba(255, 255, 255, 0.14)
   &.want:not(.lesson)
     animation: gel-want 1.1s ease-in-out infinite
   &.drain .gel-fill
@@ -972,15 +988,17 @@ watch(() => hud.borrowed.teach, (on, was) => {
   height: 66%
   margin: -33% 0 0 -33%
   border-radius: 50%
-  border: 3px solid #141a33
-  background: radial-gradient(circle at 40% 30%, #ffe7a8, #ffb13c 45%, #e0621f)
-  box-shadow: 0 4px 0 rgba(0, 0, 0, 0.35), inset 0 -4px 0 rgba(0, 0, 0, 0.18), inset 0 3px 0 rgba(255, 255, 255, 0.4)
+  box-sizing: border-box
+  border: var(--ui-rim-w) solid var(--ui-gold)
+  background: tech-fill(var(--ui-gold), 30%)
+  color: var(--ui-gold-hi)
+  box-shadow: inset 0 0 0.9em rgba(255, 205, 0, 0.3), inset 0 0.12em 0 rgba(255, 255, 255, 0.14), 0 0 0.7em rgba(255, 205, 0, 0.3)
   display: grid
   place-items: center
   pointer-events: none
   will-change: transform
   .held &
-    background: radial-gradient(circle at 40% 30%, #ffffff, #ffe07a 50%, #ffb13c)
+    background: linear-gradient(180deg, var(--ui-gold-hi), var(--ui-gold) 70%, color-mix(in srgb, var(--ui-gold) 60%, var(--ui-ink)))
 .fire-glyph
   width: 86%
   height: 86%

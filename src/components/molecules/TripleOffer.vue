@@ -28,6 +28,7 @@ const { t } = useI18n()
 </script>
 
 <style scoped lang="sass">
+@use '@/assets/css/tech' as *
 .triple-offer
   position: relative
   display: inline-flex
@@ -43,10 +44,10 @@ const { t } = useI18n()
   flex: none
   display: grid
   place-items: center
-  border-radius: 0.5em
-  border: 0.12em solid #fff3c2
-  box-shadow: 0 0 0.6em rgba(255, 220, 120, 0.75)
+  padding: 0.12em 0.2em
+  filter: drop-shadow(0 0 0.5em rgba(255, 220, 120, 0.75))
   animation: film-pulse 1.4s ease-in-out infinite
+  +tech-plate(var(--ui-gold-hi), tech-fill(var(--ui-gold), 40%), 0.4em, 0.1em, false)
 .cam
   font-size: 1.3em
 .words
@@ -74,21 +75,18 @@ const { t } = useI18n()
 // it), set in the UI face — the pixel face has no clean ×.
 .x3
   flex: none
-  padding: 0.1em 0.38em
-  border-radius: 0.55em
+  padding: 0.12em 0.42em
   font-family: var(--font-ui)
   font-size: 1.25em
   line-height: 1
   color: #3a0c24
   text-shadow: none
-  background: linear-gradient(180deg, #fff3a0, #ffc21a)
-  border: 0.1em solid #3a0c24
-  box-shadow: 0 0.12em 0 #3a0c24
+  +tech-plate(#3a0c24, linear-gradient(180deg, #fff3a0, #ffc21a), 0.4em, 0.1em, false)
   transform: rotate(-6deg)
   animation: x3-bob 1.1s ease-in-out infinite
 @keyframes film-pulse
   50%
-    box-shadow: 0 0 1em rgba(255, 220, 120, 1)
+    filter: drop-shadow(0 0 1em rgba(255, 220, 120, 1))
 @keyframes x3-bob
   50%
     transform: rotate(-6deg) scale(1.12)

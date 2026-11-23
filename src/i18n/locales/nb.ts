@@ -681,6 +681,10 @@ export default {
     'off': 'Av',
     'close': 'Lukk',
     'replayIntro': 'Spill intro igjen',
+    'resetProgress': "Tilbakestill fremgang",
+    'resetAsk': "Tilbakestille all fremgang?",
+    'resetBody': "Flux starter på nytt på nivå 1: utstyr, bolter, ferdigheter, statistikk og opplåste sektorer slettes, og historien begynner på nytt. Innstillingene dine beholdes. Dette kan ikke angres.",
+    'resetConfirm': "Tilbakestill alt",
     'keyboard': {
       'auto': 'Finn tastaturoppsett',
       'layout': 'Tastaturoppsett',

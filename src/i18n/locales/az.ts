@@ -681,6 +681,10 @@ export default {
     'off': 'Bağlı',
     'close': 'Bağla',
     'replayIntro': 'Girişi təkrar izlə',
+    'resetProgress': "Gedişatı sıfırla",
+    'resetAsk': "Bütün gedişat sıfırlansın?",
+    'resetBody': "Flux 1-ci səviyyədən yenidən başlayır: avadanlığı, boltları, bacarıqları, statistikası və açılmış sektorlar silinir, hekayə baştan başlayır. Ayarların qalır. Bunu geri qaytarmaq olmaz.",
+    'resetConfirm': "Hamısını sıfırla",
     'keyboard': {
       'auto': 'Klaviatura düzümünü təyin et',
       'layout': 'Klaviatura düzümü',

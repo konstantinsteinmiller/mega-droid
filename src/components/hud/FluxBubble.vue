@@ -47,6 +47,7 @@ onUnmounted(() => off?.())
 </script>
 
 <style scoped lang="sass">
+@use '@/assets/css/tech' as *
 .flux-say
   position: absolute
   right: calc(env(safe-area-inset-right, 0px) + clamp(64px, 16vmin, 180px))
@@ -59,31 +60,18 @@ onUnmounted(() => off?.())
   z-index: 2
 .bubble
   position: relative
-  padding: 0.42em 0.8em 0.46em
-  background: #ffffff
-  color: #141a33
-  border: 3px solid #141a33
-  border-radius: 1.1em
-  box-shadow: 0 4px 0 rgba(20, 26, 51, 0.45)
+  padding: 0.42em 1.2em 0.46em
+  color: var(--ui-text)
+  text-shadow: var(--ui-text-outline)
   font-family: var(--font-ui)
+  font-weight: 700
   font-size: clamp(13px, 2.8vmin, 20px)
   line-height: 1.15
   text-align: center
   transform-origin: 80% 120%
   animation: say-pop 0.34s cubic-bezier(0.2, 1.5, 0.45, 1) both
   transition: opacity 0.18s
-  // The tail, down toward the buster.
-  &::after
-    content: ''
-    position: absolute
-    right: 20%
-    bottom: -10px
-    width: 14px
-    height: 14px
-    background: #ffffff
-    border-right: 3px solid #141a33
-    border-bottom: 3px solid #141a33
-    transform: rotate(30deg) skewX(12deg)
+  +tech-plate(var(--ui-cyan), tech-fill(var(--ui-cyan), 24%), 0.6em, var(--ui-edge), false)
   &.leaving
     opacity: 0
 // Two lines at most, whatever the language.

@@ -16,22 +16,25 @@ withDefaults(defineProps<Props>(), { tone: 'red' })
 </template>
 
 <style scoped lang="sass">
+@use '@/assets/css/tech' as *
 .f-hud-badge
+  --badge-tone: var(--ui-danger)
   display: inline-flex
   align-items: center
   justify-content: center
   gap: 0.15em
+  box-sizing: border-box
   min-width: clamp(0.95rem, 4vw, 1.2rem)
   min-height: clamp(0.95rem, 4vw, 1.2rem)
-  padding-inline: 0.3em
-  border: 2px solid #fff
-  border-radius: 999px
-  color: #fff
-  font-weight: 900
+  padding-inline: 0.4em
+  color: var(--ui-text)
+  font-weight: 700
   line-height: 1
   font-size: clamp(0.55rem, 2.4vw, 0.72rem)
   white-space: nowrap
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.45)
+  text-shadow: var(--ui-text-outline)
+  // Too small for brackets: a cut, an edge and a fill.
+  +tech-plate(var(--badge-tone), tech-fill(var(--badge-tone), 55%), 0.3rem, var(--ui-edge), false)
 
   // Both element types, deliberately. `IconCoin` is an `<img>` while every
   // other icon in the set is an inline `<svg>`, and an `svg`-only rule let the
@@ -45,11 +48,11 @@ withDefaults(defineProps<Props>(), { tone: 'red' })
     object-fit: contain
 
 .tone-red
-  background-color: #ef4444
+  --badge-tone: var(--ui-danger)
 .tone-blue
-  background-color: #102e7a
+  --badge-tone: var(--ui-blue)
 .tone-gold
-  background-color: #f7a000
+  --badge-tone: var(--ui-gold)
 .tone-green
-  background-color: #1f9d4d
+  --badge-tone: var(--ui-ok)
 </style>

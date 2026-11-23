@@ -115,6 +115,7 @@ const respec = () => {
 
 <style scoped lang="sass">
 @use './sheet'
+@use '@/assets/css/tech' as *
 .head
   display: flex
   align-items: center
@@ -125,39 +126,44 @@ const respec = () => {
   display: flex
   gap: 6px
 .board-btn
-  padding: 6px 12px
-  border-radius: 12px
-  border: 2px solid #141a33
-  color: #fff
+  min-height: 2.5rem
+  padding: 6px 14px
+  color: var(--ui-text)
   font-family: var(--font-ui)
+  font-weight: 700
+  text-transform: uppercase
+  letter-spacing: 0.05em
   font-size: clamp(12px, 2.6vmin, 15px)
-  opacity: 0.7
+  opacity: 0.75
+  +tech-plate(var(--ui-slate), tech-fill(var(--ui-slate), 20%), 0.5rem, var(--ui-edge), false)
   &.buster
-    background: linear-gradient(#ffb04a, #c25a00)
+    --plate-edge: #ff9a3c
+    --plate-fill: #{tech-fill(#ff9a3c, 30%)}
   &.armor
-    background: linear-gradient(#7fe0a8, #1f7a5a)
+    --plate-edge: #4fe0a0
+    --plate-fill: #{tech-fill(#4fe0a0, 30%)}
   &.core
-    background: linear-gradient(#b98cff, #5c2ca0)
+    --plate-edge: #b98cff
+    --plate-fill: #{tech-fill(#b98cff, 30%)}
   &.on
     opacity: 1
-    outline: 3px solid #fff
+    filter: drop-shadow(0 0 0.5em color-mix(in srgb, var(--plate-edge) 60%, transparent))
 .chips
   display: flex
   align-items: center
   gap: 6px
-  padding: 4px 10px
-  border-radius: 999px
-  background: rgba(0, 0, 0, 0.3)
+  padding: 4px 12px
+  font-weight: 700
+  +tech-plate(var(--ui-cyan), tech-fill(var(--ui-cyan), 12%), 0.4rem, var(--ui-edge), false)
   font-size: clamp(12px, 2.6vmin, 15px)
   &.has
-    color: #7ff4ff
+    color: var(--ui-cyan-hi)
     animation: chip-glow 1.2s ease-in-out infinite
 .chip-ico
   width: 14px
   height: 14px
-  border-radius: 3px
-  background: linear-gradient(135deg, #7ff4ff, #1f7fd0)
-  border: 2px solid #141a33
+  background: var(--ui-cyan)
+  clip-path: polygon(25% 0, 75% 0, 100% 50%, 75% 100%, 25% 100%, 0 50%)
 .body
   flex: 1
   min-height: 0
@@ -170,8 +176,8 @@ const respec = () => {
   flex: 0 0 auto
   width: min(46vmin, 300px)
   aspect-ratio: 1
-  border-radius: 14px
-  background: radial-gradient(circle, rgba(47, 69, 128, 0.5), rgba(11, 20, 51, 0.6)), repeating-linear-gradient(0deg, rgba(127, 244, 255, 0.05) 0 2px, transparent 2px 20px)
+  background: radial-gradient(circle, rgba(36, 58, 99, 0.5), rgba(7, 13, 28, 0.7)), repeating-linear-gradient(0deg, rgba(77, 232, 255, 0.06) 0 1px, transparent 1px 20px), repeating-linear-gradient(90deg, rgba(77, 232, 255, 0.06) 0 1px, transparent 1px 20px)
+  border: var(--ui-edge) solid color-mix(in srgb, var(--ui-cyan) 45%, transparent)
 .traces
   position: absolute
   inset: 0
@@ -189,41 +195,46 @@ const respec = () => {
   transform: translate(-50%, -50%)
   width: 26%
   aspect-ratio: 1
+  // A node is a round tech plate: a ring in its tone over a deep fill. No
+  // clip-path (the selection outline and the pulse ring sit outside it).
+  --n-tone: var(--ui-slate)
+  box-sizing: border-box
   border-radius: 50%
-  border: 3px solid #141a33
-  background: radial-gradient(circle at 40% 30%, #6f8cc0, #2f4580)
-  color: #cfe0ff
+  border: var(--ui-rim-w) solid var(--n-tone)
+  background: tech-fill(var(--n-tone), 18%)
+  color: var(--ui-slate-hi)
   display: flex
   flex-direction: column
   align-items: center
   justify-content: center
-  box-shadow: 0 3px 0 rgba(0, 0, 0, 0.35)
+  box-shadow: inset 0 0 0.9em color-mix(in srgb, var(--n-tone) 30%, transparent), inset 0 0.12em 0 rgba(255, 255, 255, 0.12)
   &.owned
-    background: radial-gradient(circle at 40% 30%, #e6fbff, #3cc8ff 55%, #1f7fd0)
-    color: #fff
+    --n-tone: var(--ui-cyan)
+    color: var(--ui-cyan-hi)
+    box-shadow: inset 0 0 0.9em color-mix(in srgb, var(--n-tone) 40%, transparent), 0 0 0.7em color-mix(in srgb, var(--n-tone) 35%, transparent)
   &.maxed
-    background: radial-gradient(circle at 40% 30%, #fff8c0, #ffd23a 55%, #e08a00)
-    color: #141a33
+    --n-tone: var(--ui-gold)
+    color: var(--ui-gold-hi)
+    box-shadow: inset 0 0 0.9em color-mix(in srgb, var(--n-tone) 40%, transparent), 0 0 0.7em color-mix(in srgb, var(--n-tone) 35%, transparent)
   // A mod wears the epic violet (the prototype tier's), and pulses while it
   // can be bought.
   &.mod
-    border-color: #b46cff
-    background: radial-gradient(circle at 40% 30%, #e7d2ff, #8a4ad8 60%, #4a1f86)
-    color: #fff
+    --n-tone: #b46cff
+    color: #e7d2ff
   &.mod.ready
     animation: mod-pulse 1.4s ease-in-out infinite
   &.mod.owned
-    background: radial-gradient(circle at 40% 30%, #fff6d6, #b46cff 55%, #6a2fbf)
+    background: tech-fill(#b46cff, 42%)
   &.locked
     filter: grayscale(0.9) brightness(0.55)
   &.sel
-    outline: 3px solid #ffd84a
+    outline: var(--ui-rim-w) solid var(--ui-gold)
     outline-offset: 2px
 @keyframes mod-pulse
   0%, 100%
-    box-shadow: 0 3px 0 rgba(0, 0, 0, 0.35), 0 0 0 0 rgba(180, 108, 255, 0.7)
+    box-shadow: 0 0 0 0 rgba(180, 108, 255, 0.7)
   50%
-    box-shadow: 0 3px 0 rgba(0, 0, 0, 0.35), 0 0 0 9px rgba(180, 108, 255, 0)
+    box-shadow: 0 0 0 9px rgba(180, 108, 255, 0)
 @media (prefers-reduced-motion: reduce)
   .node.mod.ready
     animation: none
@@ -234,9 +245,9 @@ const respec = () => {
   display: inline-flex
   align-items: center
   gap: 8px
-  border-color: #4a1f86
-  background: linear-gradient(#c79bff, #8a4ad8)
-  color: #fff
+  --plate-edge: #b46cff
+  --plate-fill: #{tech-fill(#b46cff, 34%)}
+  color: #e7d2ff
 .n-ico
   width: 46%
   height: 46%
@@ -261,42 +272,44 @@ const respec = () => {
 .d-name
   font-size: clamp(15px, 3.2vmin, 19px)
 .d-rank
-  font-family: var(--font-pixel)
-  font-size: clamp(8px, 1.8vmin, 10px)
-  color: #9fe6ff
+  font-weight: 700
+  font-size: clamp(10px, 2.2vmin, 12px)
+  color: var(--ui-cyan-hi)
 .d-desc
   font-size: clamp(12px, 2.6vmin, 15px)
-  color: #dfe7ff
+  color: var(--ui-text)
   line-height: 1.3
 .d-req
   font-size: clamp(11px, 2.4vmin, 13px)
   color: #ff9a8a
 .install, .respec
-  padding: 8px 12px
-  border-radius: 12px
-  border: 3px solid #141a33
+  min-height: 2.5rem
+  padding: 8px 14px
   font-family: var(--font-ui)
+  font-weight: 700
+  text-transform: uppercase
+  letter-spacing: 0.05em
   font-size: clamp(13px, 2.8vmin, 16px)
-  box-shadow: 0 3px 0 rgba(0, 0, 0, 0.35)
+  +tech-plate(var(--ui-cyan), tech-fill(var(--ui-cyan), 26%), 0.55rem)
   &:disabled
     filter: grayscale(0.8) brightness(0.7)
 .install
-  background: linear-gradient(#7ff4ff, #1f7fd0)
-  color: #fff
+  color: var(--ui-cyan-hi)
 .respec
   margin-top: auto
   display: flex
   align-items: center
   justify-content: center
   gap: 8px
-  background: linear-gradient(#5d6a82, #3b4458)
-  color: #fff
+  --plate-edge: var(--ui-slate)
+  --plate-fill: #{tech-fill(var(--ui-slate), 24%)}
+  color: var(--ui-slate-hi)
   font-size: clamp(11px, 2.4vmin, 13px)
 .cost
   display: inline-flex
   align-items: center
   gap: 3px
-  color: #ffd84a
+  color: var(--ui-gold)
   // Nested, so it outranks GameIcon's own 100% sizing on specificity.
   .ci
     width: 1.15em

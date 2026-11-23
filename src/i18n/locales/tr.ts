@@ -658,6 +658,10 @@ export default {
     'off': 'Kapalı',
     'close': 'Kapat',
     'replayIntro': 'İntroyu tekrar izle',
+    'resetProgress': "İlerlemeyi sıfırla",
+    'resetAsk': "Tüm ilerleme sıfırlansın mı?",
+    'resetBody': "Flux 1. seviyeden yeniden başlar: ekipmanı, cıvataları, yetenekleri, istatistikleri ve açılmış sektörler silinir, hikâye baştan başlar. Ayarların korunur. Bu geri alınamaz.",
+    'resetConfirm': "Her şeyi sıfırla",
     'keyboard': {
       'auto': 'Klavye düzenini algıla',
       'layout': 'Klavye düzeni',

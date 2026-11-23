@@ -64,7 +64,6 @@ const resolvedAriaLabel = computed<string | undefined>(
     :disabled="isDisabled"
     @click="!isDisabled && $emit('click')"
   )
-    span.f-hud-button__shadow(aria-hidden="true")
     span.f-hud-button__body
       GameIcon.f-hud-button__glyph(v-if="icon && !slots.default" :name="icon")
       slot
@@ -73,7 +72,10 @@ const resolvedAriaLabel = computed<string | undefined>(
 </template>
 
 <style scoped lang="sass">
+@use '@/assets/css/tech' as *
 .f-hud-button
+  --fhb-tone: var(--ui-gold)
+  --fhb-tone-hi: var(--ui-gold-hi)
   position: relative
   display: inline-flex
   align-items: center
@@ -92,23 +94,22 @@ const resolvedAriaLabel = computed<string | undefined>(
   touch-action: manipulation
   -webkit-tap-highlight-color: transparent
   transition: transform 90ms ease-out, filter 90ms ease-out
+  // A clip-path eats a box-shadow; a filter on the button runs after it.
+  filter: drop-shadow(0 0 0.4em color-mix(in srgb, var(--fhb-tone) 35%, transparent))
 
   &:hover:not(.is-disabled)
-    filter: brightness(1.08)
+    filter: brightness(1.15) drop-shadow(0 0 0.5em color-mix(in srgb, var(--fhb-tone) 55%, transparent))
 
   &:active:not(.is-disabled)
     transform: translateY(2px) scale(0.94)
+
+  &:focus-visible .f-hud-button__body
+    --plate-edge: var(--ui-text)
 
   &.is-disabled
     opacity: 0.45
     filter: grayscale(1)
     cursor: not-allowed
-
-.f-hud-button__shadow
-  position: absolute
-  inset: 0
-  transform: translateY(3px)
-  border-radius: clamp(0.45rem, 2vw, 0.7rem)
 
 .f-hud-button__body
   position: relative
@@ -117,9 +118,9 @@ const resolvedAriaLabel = computed<string | undefined>(
   justify-content: center
   width: 100%
   height: 100%
-  border: 2px solid #0f1a30
-  border-radius: clamp(0.45rem, 2vw, 0.7rem)
-  color: #fff
+  box-sizing: border-box
+  color: var(--fhb-tone-hi)
+  +tech-plate(var(--fhb-tone), tech-fill(var(--fhb-tone), 24%), 0.55rem)
 
   // The glyph fills a consistent fraction of the chip regardless of chip size,
   // so a row of mixed icons reads as one set. A bitmap needs the larger box to
@@ -128,6 +129,7 @@ const resolvedAriaLabel = computed<string | undefined>(
   .f-hud-button__glyph
     width: 54%
     height: 54%
+    filter: drop-shadow(0.05em 0.07em 0 var(--ui-ink))
 
   // A painted glyph carries its own outline and sits larger than a flat one.
   img.f-hud-button__glyph
@@ -152,35 +154,36 @@ const resolvedAriaLabel = computed<string | undefined>(
 // ─── Tones ──────────────────────────────────────────────────────────────────
 
 .tone-gold
-  .f-hud-button__shadow
-    background-color: #7a5a12
-  .f-hud-button__body
-    background-image: linear-gradient(to bottom, #ffcd00, #f7a000)
-
+  --fhb-tone: var(--ui-gold)
+  --fhb-tone-hi: var(--ui-gold-hi)
 .tone-blue
-  .f-hud-button__shadow
-    background-color: #102e7a
-  .f-hud-button__body
-    background-image: linear-gradient(to bottom, #50aaff, #2266ff)
-
+  --fhb-tone: var(--ui-blue)
+  --fhb-tone-hi: var(--ui-blue-hi)
 .tone-green
-  .f-hud-button__shadow
-    background-color: #0e5c2c
-  .f-hud-button__body
-    background-image: linear-gradient(to bottom, #67e08a, #1f9d4d)
-
+  --fhb-tone: var(--ui-ok)
+  --fhb-tone-hi: var(--ui-ok-hi)
 .tone-slate
-  .f-hud-button__shadow
-    background-color: #151d31
-  .f-hud-button__body
-    background-image: linear-gradient(to bottom, #4a5878, #2d3855)
+  --fhb-tone: var(--ui-slate)
+  --fhb-tone-hi: var(--ui-slate-hi)
 
-.is-attention
+// The pulse animates a child's opacity, never the button itself, and follows
+// the plate round its cuts (a plain border ring would be clipped square).
+.is-attention .f-hud-button__body::after
+  content: ''
+  position: absolute
+  inset: 0
+  border: calc(var(--ui-edge) * 1.5) solid var(--fhb-tone-hi)
+  background: tech-cut-strokes(var(--fhb-tone-hi), 0.55rem, calc(var(--ui-edge) * 1.5))
+  opacity: 0
+  pointer-events: none
   animation: hud-pulse 1.6s ease-in-out infinite
 
 @keyframes hud-pulse
-  0%, 100%
-    filter: drop-shadow(0 0 0 rgba(255, 200, 0, 0))
   50%
-    filter: drop-shadow(0 0 8px rgba(255, 200, 0, 0.75))
+    opacity: 0.9
+
+@media (prefers-reduced-motion: reduce)
+  .is-attention .f-hud-button__body::after
+    animation: none
+    opacity: 0.6
 </style>

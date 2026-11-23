@@ -52,20 +52,27 @@ const color = computed(() => (props.state === 'locked' ? '#5b6380' : MASTER_COLO
 </script>
 
 <style scoped lang="sass">
+@use '@/assets/css/tech' as *
 .portrait
   position: relative
   display: inline-grid
   place-items: center
   flex: none
-  border-radius: 50%
-  border: 3px solid var(--ring)
-  background: radial-gradient(circle at 50% 35%, var(--ring-soft), #0d1124 75%)
-  overflow: hidden
+  isolation: isolate
+  // The hexagon socket is the ::before (the glow of a pulse is a filter on
+  // this element, which a clip-path of its own would cut off).
+  &::before
+    content: ''
+    position: absolute
+    inset: 0
+    z-index: -1
+    +tech-hex(var(--ring), radial-gradient(circle at 50% 35%, var(--ring-soft), #0d1124 75%), var(--ui-edge))
   img
-    width: 100%
-    height: 100%
+    width: 84%
+    height: 84%
     object-fit: cover
     pointer-events: none
+    +tech-hex-cut
   &.beaten img
     filter: grayscale(0.85) brightness(0.8)
   &.locked img
@@ -88,17 +95,15 @@ const color = computed(() => (props.state === 'locked' ? '#5b6380' : MASTER_COLO
   height: 34%
   display: grid
   place-items: center
-  border-radius: 50%
-  background: #4fd19a
   color: #0d1124
-  border: 2px solid #0d1124
+  +tech-hex(#0d1124, #4fd19a, 2px)
 @keyframes ring-pulse
   0%, 100%
-    box-shadow: 0 0 0 0 var(--ring-glow)
+    filter: drop-shadow(0 0 0 var(--ring-off))
   50%
-    box-shadow: 0 0 0 6px var(--ring-off)
+    filter: drop-shadow(0 0 0.5em var(--ring))
 @media (prefers-reduced-motion: reduce)
   .portrait.next
     animation: none
-    box-shadow: 0 0 0 3px var(--ring)
+    filter: drop-shadow(0 0 0.35em var(--ring))
 </style>

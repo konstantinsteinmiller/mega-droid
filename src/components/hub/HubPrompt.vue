@@ -127,6 +127,7 @@ const act = (): void => currentHub()?.interact()
 </script>
 
 <style scoped lang="sass">
+@use '@/assets/css/tech' as *
 .prompt
   position: absolute
   left: 50%
@@ -147,31 +148,28 @@ const act = (): void => currentHub()?.interact()
 .note
   align-self: center
   max-width: 100%
-  padding: 6px 12px
-  border-radius: 12px
-  background: rgba(11, 20, 51, 0.82)
-  border: 2px solid #141a33
-  color: #8dff7a
+  padding: 8px 16px
+  color: var(--ui-ok)
   font-size: clamp(12px, 2.4vmin, 14px)
   text-align: center
+  +tech-plate(var(--ui-ok), tech-fill(var(--ui-ok), 14%), 0.5rem, var(--ui-edge), false)
 .card
-  box-shadow: 0 6px 0 rgba(0, 0, 0, 0.35), 0 0 24px rgba(0, 0, 0, 0.35)
+  filter: drop-shadow(0 0.4em 0.8em rgba(0, 0, 0, 0.5))
 .gift
   align-self: center
   display: flex
   align-items: center
   gap: 6px
-  padding: 5px 12px
-  border-radius: 999px
-  border: 2px solid #141a33
-  background: rgba(11, 20, 51, 0.85)
-  color: #8dff7a
+  padding: 6px 16px
+  color: var(--ui-ok)
   font-size: clamp(12px, 2.4vmin, 14px)
+  +tech-plate(var(--ui-ok), tech-fill(var(--ui-ok), 14%), 0.5rem, var(--ui-edge), false)
   &.offer
-    color: #141a33
-    background: linear-gradient(#9fe6ff, #3c8cff)
-    font-family: var(--font-pixel)
-    font-size: 11px
+    --plate-edge: var(--ui-cyan)
+    --plate-fill: #{tech-fill(var(--ui-cyan), 26%)}
+    color: var(--ui-cyan-hi)
+    font-weight: 700
+    font-size: 12px
     cursor: pointer
     &:disabled
       filter: grayscale(0.8) brightness(0.7)
@@ -185,12 +183,9 @@ const act = (): void => currentHub()?.interact()
   display: flex
   align-items: center
   gap: 8px
-  padding: 8px 14px
-  border-radius: 999px
-  border: 2px solid #ff4a5a
-  background: rgba(30, 10, 20, 0.86)
+  padding: 8px 18px
   font-size: clamp(13px, 2.6vmin, 16px)
-  box-shadow: 0 4px 0 rgba(0, 0, 0, 0.35)
+  +tech-plate(var(--ui-danger), tech-fill(var(--ui-danger), 24%), 0.55rem, var(--ui-edge), false)
 .l-ico
   width: 18px
   height: 18px
@@ -198,14 +193,16 @@ const act = (): void => currentHub()?.interact()
   display: flex
   align-items: center
   gap: 8px
-  padding: 9px 18px
-  border-radius: 999px
-  border: 3px solid #141a33
-  background: linear-gradient(#ffd23a, #e08a00)
-  color: #141a33
+  min-height: 2.75rem
+  padding: 9px 22px
+  color: var(--ui-gold-hi)
   font-family: var(--font-ui)
+  font-weight: 700
+  text-transform: uppercase
+  letter-spacing: 0.05em
   font-size: clamp(14px, 2.8vmin, 18px)
-  box-shadow: 0 4px 0 rgba(0, 0, 0, 0.35)
+  +tech-plate(var(--ui-gold), tech-fill(var(--ui-gold), 28%), 0.6rem)
+  filter: drop-shadow(0 0 0.5em rgba(255, 205, 0, 0.35))
   cursor: pointer
   &:active
     transform: translateY(2px)

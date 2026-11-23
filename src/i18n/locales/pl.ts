@@ -656,6 +656,10 @@ export default {
     'off': 'Wył.',
     'close': 'Zamknij',
     'replayIntro': 'Odtwórz intro ponownie',
+    'resetProgress': "Zresetuj postępy",
+    'resetAsk': "Zresetować wszystkie postępy?",
+    'resetBody': "Flux zaczyna od nowa na poziomie 1: jego sprzęt, śruby, umiejętności, statystyki i odblokowane sektory zostają usunięte, a fabuła zaczyna się od początku. Twoje ustawienia zostają. Tego nie można cofnąć.",
+    'resetConfirm': "Zresetuj wszystko",
     'keyboard': {
       'auto': 'Wykrywaj układ klawiatury',
       'layout': 'Układ klawiatury',

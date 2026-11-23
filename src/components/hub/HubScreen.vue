@@ -58,8 +58,10 @@
     Transition(name="panel")
       div.panel(v-if="tab !== 'missions'" :class="`tab-${tab}`")
         div.panel-head
-          span.ph-ico
-            GameIcon(:name="STATION_ICON[tab]")
+          span.ph-ico(:class="{ face: tab === 'hero' }")
+            //- The Armory is Flux's: his own head, the logo's render, not a drawn icon.
+            img.ph-face(v-if="tab === 'hero'" :src="FLUX_HEAD" alt="" draggable="false")
+            GameIcon(v-else :name="STATION_ICON[tab]")
           span.ph-text
             span.ph-title {{ t(`hub.place.${tab}`) }}
             span.ph-sub {{ t(`hub.tab.${tab}`) }}
@@ -137,6 +139,8 @@ import { registerQaAdTap } from '@/use/useQaAdTrigger'
  */
 defineEmits<{ options: [] }>()
 const { t, locale } = useI18n()
+/** Flux's head, rendered (the logo's emblem). */
+const FLUX_HEAD = `${import.meta.env.BASE_URL}images/logo/mega-droid-emblem-256.webp`
 const STATION_ICON: Record<string, GameIconName> = { hero: 'android', circuits: 'chart', workshop: 'anvil' }
 // Shared with the upgrade tour (it watches which station is open): 'missions'
 // is the walk, no panel. Every visit opens on the walk.
@@ -342,6 +346,18 @@ onUnmounted(() => {
 </script>
 
 <style scoped lang="sass">
+@use '@/assets/css/tech' as *
+// A plate on a pseudo-element: the chips carry locks, "new" chips and glows
+// that hang outside them, which a clip-path on the chip itself would cut off.
+=plate-behind($tone, $c: 0.55rem, $amount: 18%)
+  isolation: isolate
+  &::before
+    content: ''
+    position: absolute
+    inset: 0
+    z-index: -1
+    pointer-events: none
+    +tech-plate($tone, tech-fill($tone, $amount), $c, var(--ui-edge), false)
 .hub
   position: absolute
   inset: 0
@@ -375,87 +391,88 @@ onUnmounted(() => {
 .who
   display: contents
 .lvl
+  position: relative
   display: flex
   align-items: center
   gap: 8px
-  padding: 4px 12px 4px 4px
-  border-radius: 999px
-  background: rgba(11, 20, 51, 0.78)
-  border: 2px solid #141a33
-// The level wears the mission HUD's rank badge (`TopStatus`): a teal shield
-// with a pointed foot, never the gold disc that read as a coin beside the
-// Bolts. Its rim is the badge's own background, its face an inset copy of the
-// same shape, since a CSS border would be cut off by the clip-path.
+  padding: 4px 14px 4px 6px
+  +plate-behind(var(--ui-cyan), 0.6rem, 14%)
+// The level wears the mission HUD's rank badge (`TopStatus`): a teal hexagon
+// socket, never the gold disc that read as a coin beside the Bolts.
 .lv-num
   position: relative
   z-index: 1
   flex: 0 0 auto
   display: grid
   place-items: center
-  width: clamp(27px, 6.1vmin, 35px)
-  aspect-ratio: 7 / 8
-  padding-bottom: 0.35em
-  background: #141a33
-  clip-path: polygon(0 0, 100% 0, 100% 64%, 50% 100%, 0 64%)
-  color: #0b2a33
-  font-family: var(--font-pixel)
-  font-size: clamp(10px, 2.4vmin, 14px)
-  &::before
-    content: ''
-    position: absolute
-    inset: 3px
-    z-index: -1
-    clip-path: polygon(0 0, 100% 0, 100% 64%, 50% 100%, 0 64%)
-    background: linear-gradient(#c8fff4, #3fe6c6 55%, #129c8a)
+  width: clamp(30px, 6.6vmin, 38px)
+  aspect-ratio: 8 / 7
+  color: #c8fff4
+  font-family: var(--font-ui)
+  font-weight: 700
+  font-size: clamp(11px, 2.4vmin, 14px)
+  +tech-hex(#3fe6c6, linear-gradient(180deg, #14554f, #0a2530), var(--ui-edge))
 .lv-col
   display: flex
   flex-direction: column
   gap: 3px
 .lv-label
   font-size: clamp(11px, 2.4vmin, 14px)
+  font-weight: 700
+  letter-spacing: 0.06em
+  text-transform: uppercase
 .xp
+  box-sizing: border-box
   width: clamp(70px, 18vmin, 130px)
-  height: 7px
-  border-radius: 4px
-  background: #0b1433
-  overflow: hidden
+  height: 10px
+  +tech-track(#3fe6c6, 0.25rem, var(--ui-edge))
 // Starts in the badge's teal, as on the mission HUD.
 .xp-fill
   height: 100%
   background: linear-gradient(90deg, #3fe6c6, #9dff5a)
+  +tech-track-fill(0.25rem, var(--ui-edge))
 .pill
+  position: relative
   display: flex
   align-items: center
   gap: 6px
-  padding: 5px 12px
-  border-radius: 999px
-  background: rgba(11, 20, 51, 0.78)
-  border: 2px solid #141a33
-  color: #fff
+  padding: 6px 14px
+  --pill-tone: var(--ui-cyan)
+  color: var(--ui-text)
+  font-weight: 700
   font-size: clamp(12px, 2.6vmin, 15px)
+  isolation: isolate
+  &::before
+    content: ''
+    position: absolute
+    inset: 0
+    z-index: -1
+    pointer-events: none
+    +tech-plate(var(--pill-tone), tech-fill(var(--pill-tone), 18%), 0.55rem, var(--ui-edge), false)
   .pi
     width: clamp(16px, 3.6vmin, 22px)
     height: clamp(16px, 3.6vmin, 22px)
+.bolts
+  --pill-tone: var(--ui-gold)
 .bolts .pi
-  color: #ffd84a
+  color: var(--ui-gold)
 .attr
-  background: linear-gradient(#ffd23a, #e08a00)
-  color: #141a33
+  --pill-tone: var(--ui-gold)
+  color: var(--ui-gold-hi)
   animation: pill-pulse 1.2s ease-in-out infinite
 .cog, .ranks
   padding: 6px
 .ranks
   position: relative
+  --pill-tone: var(--ui-gold)
   .pi
-    color: #ffd84a
+    color: var(--ui-gold)
 // Pip's supplies: his purple, a "!" that pulses.
 .pip
   position: relative
-  padding: 6px 10px
-  border-color: #4a1f86
-  background: linear-gradient(#ffffff, #e6d6ff)
-  color: #4a1f86
-  box-shadow: 0 0 0 2px #b46cff
+  padding: 6px 12px
+  --pill-tone: #b46cff
+  color: #e6d6ff
   animation: pill-pulse 1.2s ease-in-out infinite
 .pip-bang
   font-family: var(--font-pixel)
@@ -484,23 +501,31 @@ onUnmounted(() => {
   flex-direction: column
   min-height: 0
 .panel-head
+  position: relative
   display: flex
   align-items: center
   gap: 8px
-  padding: 6px 8px 6px 6px
+  padding: 8px 10px 8px 8px
   margin-bottom: 6px
-  border-radius: 14px
-  border: 3px solid #141a33
-  background: linear-gradient(#2f4580, #1c2a50)
-  box-shadow: 0 4px 0 rgba(0, 0, 0, 0.35)
+  +plate-behind(var(--ui-cyan), 0.7rem, 20%)
 .ph-ico
-  width: clamp(28px, 6vmin, 36px)
-  height: clamp(28px, 6vmin, 36px)
-  padding: 5px
-  border-radius: 50%
-  border: 2px solid #141a33
-  background: radial-gradient(circle at 40% 30%, #fff, #7ff4ff 45%, #1f7fd0)
-  color: #141a33
+  box-sizing: border-box
+  width: clamp(30px, 6.4vmin, 38px)
+  aspect-ratio: 8 / 7
+  height: auto
+  padding: 7px 9px
+  color: var(--ui-cyan-hi)
+  +tech-hex(var(--ui-cyan), linear-gradient(180deg, var(--ui-deep-1), var(--ui-deep-3)), var(--ui-edge))
+  // Flux's head fills the socket (absolute, so the picture's own size never
+  // sets the socket's).
+  &.face
+    position: relative
+  .ph-face
+    position: absolute
+    inset: 12% 12% 8%
+    width: 76%
+    height: 80%
+    object-fit: contain
 .ph-text
   flex: 1
   display: flex
@@ -508,21 +533,40 @@ onUnmounted(() => {
   line-height: 1.1
 .ph-title
   font-size: clamp(14px, 3vmin, 18px)
-  text-shadow: 0 2px 0 #141a33
+  font-weight: 700
+  text-transform: uppercase
+  letter-spacing: 0.08em
+  text-shadow: var(--ui-text-outline)
 .ph-sub
   font-size: clamp(10px, 2.2vmin, 12px)
-  color: #9fb8e6
+  color: var(--ui-dim)
+// The plate is the ::before: a clip-path on the button itself also clips the
+// area that takes the click, and a press on a cut corner or the very edge of
+// the box it shows fell through. The button keeps its whole square, plus a
+// few px round it, and the press moves the plate, not the button.
 .ph-close
-  width: clamp(32px, 7vmin, 40px)
-  height: clamp(32px, 7vmin, 40px)
-  padding: 7px
-  border-radius: 50%
-  border: 3px solid #141a33
-  background: linear-gradient(#ffd23a, #e08a00)
-  color: #141a33
-  box-shadow: 0 3px 0 rgba(0, 0, 0, 0.35)
+  position: relative
+  isolation: isolate
+  box-sizing: border-box
+  width: clamp(34px, 7.4vmin, 42px)
+  height: clamp(34px, 7.4vmin, 42px)
+  padding: 8px
+  border: 0
+  background: none
+  color: var(--ui-danger-hi)
   cursor: pointer
-  &:active
+  &::before
+    content: ''
+    position: absolute
+    inset: 0
+    z-index: -1
+    pointer-events: none
+    +tech-plate(var(--ui-danger), tech-fill(var(--ui-danger), 40%), 0.5rem, var(--ui-edge), false)
+  &::after
+    content: ''
+    position: absolute
+    inset: -6px
+  &:active::before
     transform: translateY(2px)
 .panel-enter-active, .panel-leave-active
   transition: opacity 0.2s, transform 0.2s
@@ -568,8 +612,8 @@ onUnmounted(() => {
   height: 17px
   padding: 2px
   border-radius: 50%
-  background: #141a33
-  color: #dfe7ff
+  background: var(--ui-ink)
+  color: var(--ui-slate-hi)
 .ranks .lock
   right: -6px
   bottom: -7px
@@ -582,23 +626,22 @@ onUnmounted(() => {
   left: 50%
   bottom: -12px
   transform: translateX(-50%)
-  padding: 1px 5px
-  border-radius: 6px
-  border: 2px solid #141a33
-  background: linear-gradient(#fff3a0, #ffd23a)
-  color: #141a33
-  font-family: var(--font-pixel)
-  font-size: 8px
+  padding: 1px 6px
+  color: var(--ui-ink)
+  font-family: var(--font-ui)
+  font-weight: 700
+  font-size: 9px
   line-height: 12px
+  +tech-plate(var(--ui-gold), linear-gradient(180deg, var(--ui-gold-hi), var(--ui-gold)), 0.25rem, 1px, false)
   white-space: nowrap
   pointer-events: none
 .pill.fresh
   animation: fresh-glow 1.3s ease-in-out infinite
 @keyframes fresh-glow
   0%, 100%
-    box-shadow: 0 4px 0 rgba(0, 0, 0, 0.35), 0 0 0 0 rgba(255, 216, 74, 0)
+    filter: drop-shadow(0 0 0 rgba(255, 216, 74, 0))
   50%
-    box-shadow: 0 4px 0 rgba(0, 0, 0, 0.35), 0 0 0 3px #ffd84a, 0 0 18px 6px rgba(255, 216, 74, 0.6)
+    filter: drop-shadow(0 0 0.7em rgba(255, 216, 74, 0.85))
 
 // ── The lock hint ──
 .lock-tip
@@ -608,15 +651,22 @@ onUnmounted(() => {
   align-items: center
   gap: 6px
   max-width: min(280px, calc(100vw - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px) - 16px))
-  padding: 7px 11px
-  border-radius: 12px
-  border: 2px solid #141a33
-  background: #f4f7ff
-  color: #141a33
+  padding: 7px 14px
+  color: var(--ui-text)
   font-size: clamp(12px, 2.6vmin, 14px)
   line-height: 1.25
-  box-shadow: 0 4px 0 rgba(0, 0, 0, 0.35)
+  filter: drop-shadow(0 0 0.6em rgba(77, 232, 255, 0.3))
   pointer-events: none
+  // The plate is the ::before: the pointer below hangs outside it, which the
+  // plate's clip-path would cut off.
+  isolation: isolate
+  &::before
+    content: ''
+    position: absolute
+    inset: 0
+    z-index: -1
+    pointer-events: none
+    +tech-plate(var(--ui-cyan), linear-gradient(180deg, var(--ui-deep-2), var(--ui-deep-3)), 0.6rem, var(--ui-edge), false)
   // Measured before it is shown, so it never flashes in the wrong spot.
   visibility: hidden
   &.placed
@@ -630,9 +680,9 @@ onUnmounted(() => {
     top: 100%
     width: 9px
     height: 9px
-    background: inherit
-    border: solid #141a33
-    border-width: 0 2px 2px 0
+    background: var(--ui-deep-3)
+    border: solid var(--ui-cyan)
+    border-width: 0 var(--ui-edge) var(--ui-edge) 0
     transform: translate(-50%, -50%) rotate(45deg)
   &.below::after
     top: 0
@@ -650,7 +700,7 @@ onUnmounted(() => {
   .pill.fresh, .pip, .attr
     animation: none
   .pill.fresh
-    box-shadow: 0 4px 0 rgba(0, 0, 0, 0.35), 0 0 0 3px #ffd84a
+    filter: drop-shadow(0 0 0.5em rgba(255, 216, 74, 0.85))
   .lock-tip.placed
     animation: none
 

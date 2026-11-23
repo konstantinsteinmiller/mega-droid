@@ -54,6 +54,7 @@ const onMute = (): void => {
 </script>
 
 <style scoped lang="sass">
+@use '@/assets/css/tech' as *
 .top-status
   position: absolute
   right: calc(env(safe-area-inset-right, 0px) + clamp(8px, 2.2vmin, 18px))
@@ -62,56 +63,41 @@ const onMute = (): void => {
   align-items: center
   gap: clamp(6px, 1.4vmin, 10px)
   pointer-events: none
-// The level: a rank badge with the XP bar coming out of it. It was a gold disc
-// in a dark pill, the same build as the Bolts pill beside it, and testers
-// read the "1" as a coin count. So nothing of it is round or gold now: a
-// teal shield with a pointed foot (rank, not money; and not the nut's
-// hexagon), and no pill of its own. The XP bar is tucked under the badge's
-// right edge and starts in the badge's teal, so the two read as one piece.
+// The level: a rank badge with the XP bar coming out of it. Nothing of it is
+// round or gold (testers read the "1" as a coin count): a teal hexagon socket
+// (rank, not money) and a cut track tucked under its right edge.
 .lvl
   position: relative
   display: flex
   align-items: center
-  filter: drop-shadow(0 2px 0 rgba(0, 0, 0, 0.35))
-// The rim is the badge's own background and the face an inset copy of the
-// same shape (a CSS border would be cut off by the clip-path).
+  filter: drop-shadow(0 0 0.35em rgba(63, 230, 198, 0.4))
 .lv-num
   position: relative
   z-index: 1
   flex: 0 0 auto
   display: grid
   place-items: center
-  width: clamp(22px, 5vmin, 30px)
-  aspect-ratio: 7 / 8
-  // The number sits in the shield's square body, above the point.
-  padding-bottom: 0.35em
-  background: #141a33
-  clip-path: polygon(0 0, 100% 0, 100% 64%, 50% 100%, 0 64%)
-  color: #0b2a33
-  font-family: var(--font-pixel)
-  font-size: clamp(9px, 2vmin, 12px)
-  &::before
-    content: ''
-    position: absolute
-    inset: 2px
-    z-index: -1
-    clip-path: polygon(0 0, 100% 0, 100% 64%, 50% 100%, 0 64%)
-    background: linear-gradient(#c8fff4, #3fe6c6 55%, #129c8a)
+  width: clamp(26px, 5.6vmin, 34px)
+  aspect-ratio: 8 / 7
+  color: #c8fff4
+  font-family: var(--font-ui)
+  font-weight: 700
+  font-size: clamp(10px, 2.2vmin, 13px)
+  +tech-hex(#3fe6c6, linear-gradient(180deg, #14554f, #0a2530), var(--ui-edge))
 .xp
-  margin-left: -6px
+  margin-left: -8px
   // The tucked-under end stays out of the fill's width.
-  padding-left: 6px
-  width: clamp(40px, 10vmin, 70px)
-  height: 10px
-  border: 2px solid #141a33
+  padding-left: 8px
+  box-sizing: border-box
+  width: clamp(44px, 10.5vmin, 74px)
+  height: clamp(10px, 2.2vmin, 13px)
+  +tech-track(#3fe6c6, 0.3rem, var(--ui-edge))
   border-left: 0
-  border-radius: 0 5px 5px 0
-  background: #0b1433
-  overflow: hidden
 .xp-fill
   height: 100%
   background: linear-gradient(90deg, #3fe6c6, #9dff5a)
   transition: width 0.3s ease-out
+  +tech-track-fill(0.3rem, var(--ui-edge))
 .bolts
   // Takes taps for the hidden QA ad trigger (useQaAdTrigger), so a tap here
   // never turns the view either.
@@ -119,66 +105,68 @@ const onMute = (): void => {
   display: flex
   align-items: center
   gap: 4px
-  padding: 3px 10px 3px 4px
-  border-radius: 999px
-  background: rgba(11, 20, 51, 0.72)
-  border: 2px solid #141a33
-  color: #fff
-  font-family: var(--font-pixel)
-  font-size: clamp(9px, 2vmin, 12px)
+  box-sizing: border-box
+  padding: 3px 12px 3px 8px
+  color: var(--ui-text)
+  font-family: var(--font-ui)
+  font-weight: 700
+  font-size: clamp(11px, 2.3vmin, 14px)
+  +tech-plate(var(--ui-gold), tech-fill(var(--ui-gold), 16%), 0.5rem, var(--ui-edge), false)
 .bolt-icon
   width: clamp(18px, 4vmin, 24px)
   height: clamp(18px, 4vmin, 24px)
-  color: #ffd84a
-// The help button's twin (same size, same rim keycap), in slate so the one
-// that teaches and the one that silences are never read as a pair of the same
-// thing. Muted, it dims and the glyph crosses out — the state is on the
-// button, not in a toast.
-.mute
+  color: var(--ui-gold)
+// The three chips are one plate each, in a tone of their own so the one that
+// teaches (cyan), the one that silences (slate) and the one that pauses
+// (blue) are never read as a set of the same thing. Muted, the plate dims and
+// the glyph crosses out — the state is on the button, not in a toast. A
+// clip-path eats a box-shadow, so the halo is a filter.
+.mute, .help, .pause
   position: relative
+  // The plate is the ::before, so the key tucked under the button is not cut
+  // off by the plate's clip-path.
+  isolation: isolate
   pointer-events: auto
-  width: clamp(32px, 7vmin, 42px)
-  height: clamp(32px, 7vmin, 42px)
-  border-radius: 50%
-  border: 3px solid #141a33
-  background: linear-gradient(#5a6c94, #34436a)
-  color: #fff
-  padding: clamp(5px, 1.4vmin, 8px)
+  box-sizing: border-box
   flex: 0 0 auto
-  box-shadow: 0 3px 0 rgba(0, 0, 0, 0.35)
+  border: 0
+  background: none
+  color: var(--chip-hi)
+  filter: drop-shadow(0 0 0.4em color-mix(in srgb, var(--chip-tone) 35%, transparent))
+  &::before
+    content: ''
+    position: absolute
+    inset: 0
+    z-index: -1
+    pointer-events: none
   &:active
     transform: translateY(2px)
-  &.muted
-    background: linear-gradient(#3a4258, #242a3c)
-    color: #ff9a8a
-.help
-  position: relative
-  pointer-events: auto
-  width: clamp(32px, 7vmin, 42px)
-  height: clamp(32px, 7vmin, 42px)
-  border-radius: 50%
-  border: 3px solid #141a33
-  background: linear-gradient(#8fe0ff, #3c8cff)
-  color: #fff
-  padding: clamp(5px, 1.4vmin, 8px)
-  flex: 0 0 auto
-  box-shadow: 0 3px 0 rgba(0, 0, 0, 0.35)
-  &:active
-    transform: translateY(2px)
+.mute, .help
+  width: clamp(34px, 7.4vmin, 44px)
+  height: clamp(34px, 7.4vmin, 44px)
+  padding: clamp(6px, 1.5vmin, 9px)
+  &::before
+    +tech-plate(var(--chip-tone), tech-fill(var(--chip-tone), 24%), 0.5rem, var(--ui-edge), false)
 .pause
-  position: relative
-  pointer-events: auto
-  width: clamp(36px, 8vmin, 48px)
-  height: clamp(36px, 8vmin, 48px)
-  border-radius: 12px
-  border: 3px solid #141a33
-  background: linear-gradient(#3a5a9a, #22386a)
-  color: #fff
-  padding: clamp(6px, 1.6vmin, 10px)
-  flex: 0 0 auto
-  box-shadow: 0 3px 0 rgba(0, 0, 0, 0.35)
-  &:active
-    transform: translateY(2px)
+  width: clamp(38px, 8.4vmin, 50px)
+  height: clamp(38px, 8.4vmin, 50px)
+  padding: clamp(7px, 1.7vmin, 11px)
+  &::before
+    +tech-plate(var(--chip-tone), tech-fill(var(--chip-tone), 24%), 0.55rem, var(--ui-edge), false)
+.mute
+  --chip-tone: var(--ui-slate)
+  --chip-hi: var(--ui-slate-hi)
+  &.muted
+    color: #ff9a8a
+    &::before
+      --plate-edge: #6b4a52
+      --plate-fill: #{tech-fill(#6b4a52, 22%)}
+.help
+  --chip-tone: var(--ui-cyan)
+  --chip-hi: var(--ui-cyan-hi)
+.pause
+  --chip-tone: var(--ui-blue)
+  --chip-hi: var(--ui-blue-hi)
 // The key that works the button, tucked on its bottom rim (as on the action
 // buttons): Esc pauses, F1 brings the control glyphs back, F2 mutes. A size
 // smaller than theirs, so "Esc" stays inside the pause button's width. Nested,

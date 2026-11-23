@@ -1,0 +1,118 @@
+// ─── The tech plate: one UI material for a futuristic game UI ───────────────
+//
+// A machined plate: two corners cut (top left, bottom right), a neon edge that
+// runs round the cuts too, corner brackets on the two square corners, faint
+// machining lines, the fill. Pure backgrounds and a clip-path: no
+// pseudo-elements, so a component keeps its own ::before / ::after.
+//
+// States recolour a plate by setting --plate-edge / --plate-fill, NEVER
+// `border-color` or `background`: the edge along the cuts is a background
+// layer drawn in --plate-edge, so a state that sets the border alone leaves
+// the cuts in the old colour, and one that sets the background wipes them off.
+//
+// A clip-path clips box-shadows: a plate glows from the inside (inset
+// shadows) and carries no outer drop shadow. (`filter: drop-shadow()` on a
+// PARENT survives, it is applied after the child's clip.)
+//
+// Tokens this file reads (define them on :root):
+//   --ui-edge    the thin edge (bars, keycaps, badges)  e.g. clamp(1.5px, 0.35vmin, 3px)
+//   --ui-rim-w   the plate edge                          e.g. clamp(2px, 0.55vmin, 4px)
+//   --ui-deep-1/2/3  the dark panel the tones are mixed into, top to bottom
+//
+//   @use '@/assets/css/tech' as *
+//   .thing
+//     +tech-plate(var(--ui-cyan))
+//     &.danger
+//       --plate-edge: var(--ui-danger)
+
+/** Two corners cut. */
+=tech-cut($c: 0.5rem)
+  clip-path: polygon(#{$c} 0, 100% 0, 100% calc(100% - #{$c}), calc(100% - #{$c}) 100%, 0 100%, 0 #{$c})
+
+/**
+ * The edge along the two cuts, as two background layers (border-box). A
+ * clip-path cuts a border off square at a cut corner and leaves a gap, so
+ * anything cut that has an edge draws it down each diagonal too: `$bw` wide
+ * inside the cut line (it meets the borders on both sides), a pixel outside it
+ * (eaten by the clip, it keeps the line crisp). `$edge-br` gives the
+ * bottom-right cut its own colour, for an edge that runs through a gradient.
+ * Lay them FIRST in the background list, above any fill.
+ */
+@function tech-cut-strokes($edge, $c: 0.5rem, $bw: var(--ui-edge), $edge-br: $edge)
+  @return linear-gradient(135deg, transparent calc(50% - 1px), #{$edge} calc(50% - 1px), #{$edge} calc(50% + #{$bw}), transparent calc(50% + #{$bw})) left top / #{$c} #{$c} no-repeat border-box, linear-gradient(135deg, transparent calc(50% - #{$bw}), #{$edge-br} calc(50% - #{$bw}), #{$edge-br} calc(50% + 1px), transparent calc(50% + 1px)) right bottom / #{$c} #{$c} no-repeat border-box
+
+/**
+ * The cut for something laid inside a cut frame (a bar's fill in its track, a
+ * strip across a plate). The frame is `$c` cut with a `$bw` edge; this cut
+ * meets the inner line of the frame's diagonal stroke (c + bw*sqrt2 in the
+ * frame's coordinates = c - 0.58*bw in the child's), so the child never paints
+ * over the stroke.
+ */
+=tech-inner-cut($c, $bw: var(--ui-edge))
+  +tech-cut(calc(#{$c} - 0.58 * #{$bw}))
+
+/** The fill under a plate: the tone mixed into the deep panel, lit from above. */
+@function tech-fill($tone, $amount: 18%)
+  @return linear-gradient(180deg, color-mix(in srgb, #{$tone} #{$amount}, var(--ui-deep-1, #3a2775)) 0%, color-mix(in srgb, #{$tone} calc(#{$amount} * 0.6), var(--ui-deep-2, #1f1246)) 62%, color-mix(in srgb, #{$tone} calc(#{$amount} * 0.4), var(--ui-deep-3, #150c2b)) 100%)
+
+/**
+ * A plated surface. `$edge` the neon edge, `$fill` the body (a gradient),
+ * `$c` the cut, `$bw` the edge's width, `$deco` false for a plate too small
+ * for brackets and machining lines (a badge, a keycap).
+ */
+=tech-plate($edge, $fill: tech-fill($edge), $c: 0.5rem, $bw: var(--ui-rim-w), $deco: true)
+  --plate-edge: #{$edge}
+  --plate-fill: #{$fill}
+  +tech-cut($c)
+  border: $bw solid var(--plate-edge)
+  border-radius: 0
+  @if $deco
+    background: tech-cut-strokes(var(--plate-edge), $c, $bw), linear-gradient(var(--plate-edge), var(--plate-edge)) right 0.22em top 0.22em / 0.55em 2px no-repeat padding-box, linear-gradient(var(--plate-edge), var(--plate-edge)) right 0.22em top 0.22em / 2px 0.55em no-repeat padding-box, linear-gradient(var(--plate-edge), var(--plate-edge)) left 0.22em bottom 0.22em / 0.55em 2px no-repeat padding-box, linear-gradient(var(--plate-edge), var(--plate-edge)) left 0.22em bottom 0.22em / 2px 0.55em no-repeat padding-box, repeating-linear-gradient(115deg, rgba(255, 255, 255, 0.035) 0 0.08em, rgba(255, 255, 255, 0) 0.08em 0.3em) padding-box, var(--plate-fill) padding-box
+  @else
+    background: tech-cut-strokes(var(--plate-edge), $c, $bw), var(--plate-fill) padding-box
+  box-shadow: inset 0 0 0.9em color-mix(in srgb, var(--plate-edge) 22%, transparent), inset 0 0.12em 0 rgba(255, 255, 255, 0.12)
+
+/**
+ * A bar's track (health, ammo, alert, loading): cut corners with the edge
+ * drawn along the cuts, ruler ticks along it. Its fill takes
+ * `tech-track-fill` with the same `$c` and `$bw`.
+ */
+=tech-track($edge, $c: 0.35rem, $bw: var(--ui-edge))
+  +tech-cut($c)
+  border: $bw solid $edge
+  border-radius: 0
+  background: tech-cut-strokes($edge, $c, $bw), repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.06) 0 1px, transparent 1px 0.6rem) padding-box, linear-gradient(180deg, var(--ui-deep-3, #150c2b), var(--ui-deep-2, #241552)) padding-box
+
+/** A bar's fill with no frame of its own: the same cut. */
+=tech-fillbar($c: 0.25rem)
+  +tech-cut($c)
+  border-radius: 0
+
+/**
+ * The fill inside a `tech-track($edge, $c, $bw)`. A fill animated by
+ * `transform: scaleX()` must NOT carry this itself (the cut would squash):
+ * put it on a still wrapper and scale a child inside.
+ */
+=tech-track-fill($c: 0.35rem, $bw: var(--ui-edge))
+  +tech-inner-cut($c, $bw)
+  border-radius: 0
+
+/** The hexagon (flat top and bottom), for sockets, pins and handles. */
+=tech-hex-cut
+  clip-path: polygon(25% 0, 75% 0, 100% 50%, 75% 100%, 25% 100%, 0 50%)
+
+/**
+ * A hexagon with its edge drawn along all six sides. A border on a square box
+ * cut to a hexagon shows only on the flat top and bottom (and leaves slivers
+ * at the side points), so the edge is painted: the four slanted sides as a
+ * stroke down the diagonal of each quarter box (a `to bottom right` gradient's
+ * 50% line runs corner to corner of ANY box, square or not), the flat two as
+ * bars. `$edge` the stroke, `$fill` the body under it, `$bw` the width.
+ */
+=tech-hex($edge, $fill, $bw: var(--ui-edge))
+  --hex-edge: #{$edge}
+  --hex-bw: #{$bw}
+  +tech-hex-cut
+  border: 0
+  border-radius: 0
+  background: linear-gradient(to bottom right, transparent calc(50% - 1px), var(--hex-edge) calc(50% - 1px), var(--hex-edge) calc(50% + var(--hex-bw)), transparent calc(50% + var(--hex-bw))) left top / 25.5% 50.5% no-repeat, linear-gradient(to bottom left, transparent calc(50% - 1px), var(--hex-edge) calc(50% - 1px), var(--hex-edge) calc(50% + var(--hex-bw)), transparent calc(50% + var(--hex-bw))) right top / 25.5% 50.5% no-repeat, linear-gradient(to top right, transparent calc(50% - 1px), var(--hex-edge) calc(50% - 1px), var(--hex-edge) calc(50% + var(--hex-bw)), transparent calc(50% + var(--hex-bw))) left bottom / 25.5% 50.5% no-repeat, linear-gradient(to top left, transparent calc(50% - 1px), var(--hex-edge) calc(50% - 1px), var(--hex-edge) calc(50% + var(--hex-bw)), transparent calc(50% + var(--hex-bw))) right bottom / 25.5% 50.5% no-repeat, linear-gradient(var(--hex-edge), var(--hex-edge)) center top / calc(50% + 2px) var(--hex-bw) no-repeat, linear-gradient(var(--hex-edge), var(--hex-edge)) center bottom / calc(50% + 2px) var(--hex-bw) no-repeat, #{$fill}

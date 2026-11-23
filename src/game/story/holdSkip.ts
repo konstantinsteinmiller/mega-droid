@@ -12,7 +12,7 @@
  */
 
 /** How long Space must be held to skip (s). */
-export const HOLD_TO_SKIP_S = 3
+export const HOLD_TO_SKIP_S = 1.5
 
 export interface Hold {
   /** The key is down. */
@@ -42,7 +42,7 @@ export const releaseHold = (h: Hold): void => {
 
 /**
  * One step of `dt` seconds. True exactly once per hold: on the step it
- * reaches `need`. (A tiny slack, so 180 steps of 1/60 s make 3 s.)
+ * reaches `need`. (A tiny slack, so 90 steps of 1/60 s make 1.5 s.)
  */
 export const stepHold = (h: Hold, dt: number, need = HOLD_TO_SKIP_S): boolean => {
   if (!h.down || h.fired) return false

@@ -2,8 +2,8 @@
 //
 // From a playtest. The level number sat in a gold radial-gradient disc, in a
 // dark pill, right beside the Bolts pill with its gold nut, and testers read
-// the "1" as a second currency. The badge is now a teal shield with a pointed
-// foot (rank insignia, neither the coin's circle nor the nut's hexagon), with
+// the "1" as a second currency. The badge is a teal hexagon socket of the
+// tech-plate UI (#205: rank insignia in teal, never the coin's gold disc), with
 // the XP bar starting in the same teal so the two read as one piece. The hub's
 // top bar wears the same badge.
 //
@@ -47,9 +47,9 @@ describe.each([
     expect(badge).not.toMatch(/border-radius:\s*50%/)
   })
 
-  it('is a teal shield with a pointed foot', () => {
+  it('is a teal hexagon socket (the painted tech-hex, never a bordered square)', () => {
     const badge = rule(src, '.lv-num')
-    expect(badge).toContain('clip-path: polygon(0 0, 100% 0, 100% 64%, 50% 100%, 0 64%)')
+    expect(badge).toContain('+tech-hex(')
     expect(badge).toContain(TEAL)
   })
 
@@ -66,9 +66,9 @@ describe('the mission HUD keeps the two apart', () => {
     const lvl = rule(src, '.lvl')
     expect(lvl).not.toContain('border-radius: 999px')
     expect(lvl).not.toContain('background')
-    // the Bolts pill is unchanged: the gold nut in a dark pill
-    expect(rule(src, '.bolts')).toContain('border-radius: 999px')
-    expect(rule(src, '.bolt-icon')).toContain('#ffd84a')
+    // the Bolts pill stays the gold plate with the gold nut
+    expect(rule(src, '.bolts')).toContain('+tech-plate(var(--ui-gold)')
+    expect(rule(src, '.bolt-icon')).toContain('var(--ui-gold)')
   })
 
   it('tucks the XP bar under the badge', () => {

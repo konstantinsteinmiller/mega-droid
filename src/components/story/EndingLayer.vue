@@ -82,6 +82,7 @@ onUnmounted(() => window.removeEventListener('keydown', onKey))
 </script>
 
 <style scoped lang="sass">
+@use '@/assets/css/tech' as *
 .ending
   position: absolute
   inset: 0
@@ -96,13 +97,14 @@ onUnmounted(() => window.removeEventListener('keydown', onKey))
   display: flex
   align-items: center
   gap: 6px
-  padding: 8px 14px
-  border-radius: 999px
-  border: 2px solid rgba(255, 255, 255, 0.6)
-  background: rgba(20, 26, 51, 0.6)
-  color: #fff
+  padding: 0.5em 1.2em
+  color: var(--ui-text)
+  font-weight: 700
+  letter-spacing: 0.04em
+  text-transform: uppercase
   font-size: clamp(13px, 2.6vmin, 16px)
   cursor: pointer
+  +tech-plate(var(--ui-blue), tech-fill(var(--ui-blue), 24%), 0.6em, var(--ui-edge), false)
   .si
     width: 18px
     height: 18px
@@ -112,9 +114,10 @@ onUnmounted(() => window.removeEventListener('keydown', onKey))
   bottom: calc(env(safe-area-inset-bottom, 0px) + clamp(24px, 9vh, 70px))
   transform: translateX(-50%)
   max-width: min(88vw, 640px)
-  padding: 0.6em 1em
-  border-radius: 14px
-  background: rgba(10, 14, 30, 0.72)
+  padding: 0.6em 1.4em
+  color: var(--ui-text)
+  text-shadow: var(--ui-text-outline)
+  +tech-plate(var(--ui-cyan), tech-fill(var(--ui-cyan), 16%), 0.8em, var(--ui-edge), false)
   text-align: center
   font-size: clamp(15px, 3.4vmin, 22px)
   line-height: 1.35
@@ -183,10 +186,8 @@ onUnmounted(() => window.removeEventListener('keydown', onKey))
   top: 50%
   transform: translate(-50%, -50%)
   width: min(90vw, 520px)
-  padding: 22px 18px
-  border-radius: 18px
-  background: rgba(12, 16, 36, 0.82)
-  border: 3px solid #ffd84a
+  padding: 22px 22px
+  +tech-plate(var(--ui-gold), tech-fill(var(--ui-gold), 18%), 1rem)
   text-align: center
   display: flex
   flex-direction: column
@@ -254,10 +255,8 @@ onUnmounted(() => window.removeEventListener('keydown', onKey))
   background: rgba(4, 6, 14, 0.7)
   .box
     width: min(88vw, 460px)
-    padding: 20px
-    border-radius: 16px
-    background: #141a33
-    border: 2px solid #9fd6ff
+    padding: 20px 24px
+    +tech-plate(var(--ui-cyan), linear-gradient(180deg, var(--ui-deep-2), var(--ui-deep-3)), 0.9rem)
     display: flex
     flex-direction: column
     gap: 12px

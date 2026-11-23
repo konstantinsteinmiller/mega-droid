@@ -656,6 +656,10 @@ export default {
     'off': 'Uit',
     'close': 'Sluiten',
     'replayIntro': 'Intro opnieuw bekijken',
+    'resetProgress': "Voortgang resetten",
+    'resetAsk': "Alle voortgang resetten?",
+    'resetBody': "Flux begint opnieuw op level 1: zijn uitrusting, bouten, vaardigheden, statistieken en ontgrendelde sectoren worden gewist en het verhaal begint opnieuw. Je instellingen blijven. Dit kan niet ongedaan worden gemaakt.",
+    'resetConfirm': "Alles resetten",
     'keyboard': {
       'auto': 'Toetsenbordindeling detecteren',
       'layout': 'Toetsenbordindeling',

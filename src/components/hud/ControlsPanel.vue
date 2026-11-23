@@ -135,6 +135,7 @@ const ariaOf = (r: Row): string => r.aria
 </script>
 
 <style scoped lang="sass">
+@use '@/assets/css/tech' as *
 // One box for every input glyph (∞, finger, mouse, keys): the arrows and the
 // actions line up down each column. Sized by the short side; see the short-
 // viewport rules at the end.
@@ -165,8 +166,7 @@ const ariaOf = (r: Row): string => r.aria
   gap: 8px
   min-width: 0
   padding: 8px 10px
-  border-radius: 12px
-  background: rgba(0, 0, 0, 0.25)
+  background: rgba(7, 13, 28, 0.55)
 .input
   position: relative
   flex: 0 0 auto
@@ -196,11 +196,10 @@ const ariaOf = (r: Row): string => r.aria
   flex: 0 0 auto
   width: var(--icon)
   height: var(--icon)
-  padding: calc(var(--icon) * 0.16)
-  border-radius: 50%
-  border: 3px solid #141a33
-  background: radial-gradient(circle at 40% 30%, #9fe6ff, #3cc8ff 45%, #1f7fd0)
-  color: #fff
+  box-sizing: border-box
+  padding: calc(var(--icon) * 0.2) calc(var(--icon) * 0.22)
+  color: var(--ui-cyan-hi)
+  +tech-hex(var(--ui-cyan), linear-gradient(180deg, var(--ui-deep-1), var(--ui-deep-3)), var(--ui-edge))
 // The verb: wraps (to two lines at most in every shipped language), never
 // ellipsised.
 .label

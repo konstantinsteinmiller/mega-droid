@@ -231,20 +231,20 @@ onUnmounted(() => {
 </script>
 
 <style scoped lang="sass">
+@use '@/assets/css/tech' as *
 .pip-say
   position: absolute
   left: 50%
   top: calc(env(safe-area-inset-top, 0px) + clamp(60px, 14vh, 110px))
   transform: translateX(-50%)
   max-width: min(84vw, 420px)
-  padding: 0.5em 0.9em
-  border-radius: 1em
-  border: 3px solid #141a33
-  background: #ffffff
-  color: #141a33
+  padding: 0.5em 1.3em
+  color: var(--ui-text)
+  text-shadow: var(--ui-text-outline)
   font-family: var(--font-ui)
+  font-weight: 700
   font-size: clamp(13px, 2.8vmin, 17px)
-  box-shadow: 0 0 0 2px #ffd84a, 0 4px 0 rgba(20, 26, 51, 0.4)
+  +tech-plate(var(--ui-gold), tech-fill(var(--ui-gold), 24%), 0.6em, var(--ui-edge), false)
   pointer-events: none
   z-index: 3
 .tour
@@ -343,11 +343,9 @@ onUnmounted(() => {
   align-items: center
   gap: 4px
   transform: translateX(-50%)
-  padding: 4px 10px
-  border-radius: 999px
-  border: 3px solid #141a33
-  background: linear-gradient(#fff3a0, #ffd23a)
+  padding: 4px 12px
   color: #141a33
+  +tech-plate(#7a4a00, linear-gradient(180deg, #fff3a0, #ffd23a), 0.5em, 2px, false)
   font-family: var(--font-pixel)
   font-size: clamp(11px, 2.4vmin, 14px)
   animation: grant-rise 1.8s ease-out forwards
@@ -364,12 +362,24 @@ onUnmounted(() => {
   width: 40px
   height: 40px
   padding: 9px
-  border-radius: 50%
-  border: 3px solid #141a33
-  background: rgba(244, 247, 255, 0.85)
-  color: #141a33
+  border: 0
+  background: none
+  color: var(--ui-danger-hi)
   pointer-events: auto
-  opacity: 0.8
+  opacity: 0.9
+  isolation: isolate
+  // Plate on the ::before so the whole square (and a margin) takes the click.
+  &::before
+    content: ''
+    position: absolute
+    inset: 0
+    z-index: -1
+    pointer-events: none
+    +tech-plate(var(--ui-danger), tech-fill(var(--ui-danger), 40%), 0.5rem, var(--ui-edge), false)
+  &::after
+    content: ''
+    position: absolute
+    inset: -6px
 .sr
   position: absolute
   width: 1px

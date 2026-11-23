@@ -5,7 +5,7 @@ import type {
   SaveStrategy
 } from './types'
 import { isInternalKey } from './types'
-import { SAVE_KEYS } from './SaveMergePolicy'
+import { SAVE_KEYS, META_KEY, computeMeta, serializeMeta } from './SaveMergePolicy'
 import { STATE_KEY } from '@/use/useGameState'
 import { LEGACY_KEYS, migrateLegacyKey } from '@/legacyKeys'
 import { BlobStorage, type BlobStorageOptions } from './BlobStorage'
@@ -222,6 +222,29 @@ export class SaveManager {
   /** Flush any pending writes. Best-effort — safe to await on unload. */
   async flush(): Promise<void> {
     await this.strategy.flush?.()
+  }
+
+  /**
+   * Push a "Reset progress" to the backend and report whether it landed. The
+   * caller has already written the reset blob through `localStorage`. This
+   * re-stamps the meta from it (a stale local meta would otherwise out-score the
+   * reset on the next merge), then asks the strategy to deliver it — retrying,
+   * and past the "hydrate must have succeeded" guard on the cloud-only builds.
+   * Backends without `flushReset` get a plain flush: their raw localStorage keeps
+   * the reset across the reload and its `resetAt` wins the next merge.
+   */
+  async flushReset(): Promise<boolean> {
+    try {
+      const local = this.localAccessor()
+      const meta = computeMeta({ get: (k) => local.get(k) })
+      local.set(META_KEY, serializeMeta(meta))
+      if (this.strategy.flushReset) return await this.strategy.flushReset()
+      await this.strategy.flush?.()
+      return true
+    } catch (e) {
+      console.warn('[save] flushReset failed', e)
+      return false
+    }
   }
 
   /** Release timers / listeners held by the strategy. */

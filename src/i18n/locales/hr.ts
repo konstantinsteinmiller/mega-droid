@@ -681,6 +681,10 @@ export default {
     'off': 'Isklj.',
     'close': 'Zatvori',
     'replayIntro': 'Ponovi uvod',
+    'resetProgress': "Poništi napredak",
+    'resetAsk': "Poništiti sav napredak?",
+    'resetBody': "Flux počinje ispočetka na razini 1: njegova oprema, vijci, vještine, statistika i otključani sektori brišu se, a priča počinje ispočetka. Tvoje postavke ostaju. Ovo se ne može poništiti.",
+    'resetConfirm': "Poništi sve",
     'keyboard': {
       'auto': 'Prepoznaj raspored tipkovnice',
       'layout': 'Raspored tipkovnice',

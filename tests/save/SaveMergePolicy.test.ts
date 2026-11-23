@@ -179,3 +179,25 @@ describe('SaveMergePolicy.applyBonusCoins', () => {
     expect(applyBonusCoins(reader({ [SAVE_KEYS.COINS]: '500' }), -100)).toBe('500')
   })
 })
+
+describe('SaveMergePolicy reset marker (resetAt)', () => {
+  const base = { schemaVersion: 1, savedAt: '2026-09-20T00:00:00.000Z' }
+  it('a later reset beats a higher score of the earlier life, in both directions', () => {
+    const reset = { ...base, progressScore: 0, maxStage: 0, resetAt: 2000 }
+    const old = { ...base, progressScore: 12000, maxStage: 7 }
+    expect(decideMerge(reset, old).kind).toBe('local-wins')
+    expect(decideMerge(old, reset)).toEqual({ kind: 'remote-wins', bonusCoins: 0 })
+  })
+  it('equal resets fall back to the score rule', () => {
+    const a = { ...base, progressScore: 100, maxStage: 2, resetAt: 2000 }
+    const b = { ...base, progressScore: 900, maxStage: 3, resetAt: 2000 }
+    expect(decideMerge(a, b).kind).toBe('remote-wins')
+  })
+  it('computeMeta reads the stamp from the blob and parseMeta keeps it', () => {
+    const blob = JSON.stringify({ ma_level: 1, ma_reset_at: 1234 })
+    const m = computeMeta({ get: (k) => (k === 'mega_droid_state' ? blob : null) })
+    expect(m.resetAt).toBe(1234)
+    expect(parseMeta(serializeMeta(m))?.resetAt).toBe(1234)
+    expect(computeMeta({ get: () => null }).resetAt).toBeUndefined()
+  })
+})

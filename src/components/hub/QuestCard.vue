@@ -61,47 +61,46 @@ const params = computed(() => ({
 </script>
 
 <style scoped lang="sass">
+@use '@/assets/css/tech' as *
 .qcard
   container-type: inline-size
   display: grid
   grid-template-columns: auto 1fr auto
   align-items: center
   gap: 10px
-  padding: 10px
-  border-radius: 14px
-  border: 2px solid #141a33
-  background: linear-gradient(90deg, color-mix(in srgb, var(--c1) 40%, #16244e), rgba(22, 36, 78, 0.9) 60%)
-  // A story mission: framed in its Master's signature colour (was gold).
+  padding: 14px
+  +tech-plate(var(--ui-cyan), linear-gradient(90deg, color-mix(in srgb, var(--c1) 34%, var(--ui-deep-2)), var(--ui-deep-3) 70%), 0.7rem, var(--ui-edge))
+  // A story mission: framed in its Master's signature colour.
   &.story
-    border: 3px solid var(--c1)
-    box-shadow: 0 0 14px color-mix(in srgb, var(--c1) 35%, transparent)
+    --plate-edge: var(--c1)
 .q-icon
-  width: clamp(36px, 8vmin, 48px)
-  height: clamp(36px, 8vmin, 48px)
-  padding: 8px
-  border-radius: 12px
-  border: 2px solid #141a33
-  background: radial-gradient(circle at 40% 30%, #fff, #7ff4ff 45%, #1f7fd0)
-  color: #141a33
+  box-sizing: border-box
+  width: clamp(40px, 9vmin, 54px)
+  aspect-ratio: 8 / 7
+  height: auto
+  padding: 9px 12px
+  color: var(--ui-cyan-hi)
+  +tech-hex(var(--ui-cyan), linear-gradient(180deg, var(--ui-deep-1), var(--ui-deep-3)), var(--ui-edge))
 .story .q-icon
-  background: radial-gradient(circle at 40% 30%, #fff, #ff8a8a 45%, #c0101f)
+  color: #ffb4b4
+  --hex-edge: var(--ui-danger)
 // The climb: a hazard-striped rim (the tower's ledges) and an amber arrow up.
 .qcard.climb
-  border-color: #ffc21a
-  background: linear-gradient(90deg, color-mix(in srgb, var(--c1) 40%, #16244e), rgba(22, 36, 78, 0.9) 60%) padding-box, repeating-linear-gradient(-45deg, #ffc21a 0 8px, #1b1d24 8px 16px) border-box
-  border: 3px solid transparent
-  box-shadow: 0 0 12px rgba(255, 194, 26, 0.22)
+  --plate-edge: #ffc21a
 .climb .q-icon
-  background: radial-gradient(circle at 40% 30%, #fff, #ffd23a 45%, #e07a00)
+  color: #ffe08a
+  --hex-edge: #ffc21a
 .chip.rematch
   background: rgba(192, 16, 31, 0.55)
   color: #ffe0e0
 .q-title
   font-size: clamp(14px, 3vmin, 18px)
-  text-shadow: 0 2px 0 #141a33
+  font-weight: 700
+  letter-spacing: 0.04em
+  text-shadow: var(--ui-text-outline)
 .q-desc
   font-size: clamp(11px, 2.4vmin, 14px)
-  color: #cfe0ff
+  color: var(--ui-dim)
   line-height: 1.25
 .q-meta
   display: flex
@@ -112,16 +111,17 @@ const params = computed(() => ({
   display: inline-flex
   align-items: center
   gap: 3px
-  padding: 1px 7px
-  border-radius: 999px
-  background: rgba(0, 0, 0, 0.3)
+  padding: 1px 8px
+  background: rgba(7, 13, 28, 0.6)
+  border-inline-start: var(--ui-edge) solid currentColor
+  font-weight: 700
   font-size: clamp(9px, 2vmin, 12px)
   &.xp
     color: #9dff5a
   &.bolt
-    color: #ffd84a
+    color: var(--ui-gold)
   &.lvl
-    color: #9fe6ff
+    color: var(--ui-cyan-hi)
 .mini
   width: 1.1em
   height: 1.1em
@@ -134,14 +134,15 @@ const params = computed(() => ({
   display: flex
   align-items: center
   gap: 5px
-  padding: clamp(7px, 1.6vmin, 10px) clamp(10px, 2.4vmin, 16px)
-  border-radius: 12px
-  border: 3px solid #141a33
-  background: linear-gradient(#ffd23a, #e08a00)
-  color: #141a33
+  min-height: 2.5rem
+  padding: clamp(7px, 1.6vmin, 10px) clamp(12px, 2.6vmin, 18px)
+  color: var(--ui-gold-hi)
   font-family: var(--font-ui)
+  font-weight: 700
+  text-transform: uppercase
+  letter-spacing: 0.05em
   font-size: clamp(12px, 2.6vmin, 15px)
-  box-shadow: 0 3px 0 rgba(0, 0, 0, 0.35)
+  +tech-plate(var(--ui-gold), tech-fill(var(--ui-gold), 28%), 0.55rem)
   &:active
     transform: translateY(2px)
 .k
@@ -150,11 +151,10 @@ const params = computed(() => ({
   align-self: center
   width: 30px
   height: 30px
+  box-sizing: border-box
   padding: 5px
-  border-radius: 50%
-  border: 2px solid #141a33
-  background: #2f4580
-  color: #fff
+  color: var(--ui-slate-hi)
+  +tech-plate(var(--ui-slate), tech-fill(var(--ui-slate), 22%), 0.4rem, var(--ui-edge), false)
 // Narrow card (a phone held upright): the actions drop under the text as a
 // full-width row, so the description is not squeezed into a sliver.
 @container (max-width: 340px)

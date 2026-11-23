@@ -23,6 +23,7 @@ const show = computed(() => hud.phase === 'play' && !!hud.trainId && hud.trainPh
 </script>
 
 <style scoped lang="sass">
+@use '@/assets/css/tech' as *
 .training-frame
   position: absolute
   inset: 0
@@ -42,12 +43,13 @@ const show = computed(() => hud.phase === 'play' && !!hud.trainId && hud.trainPh
   bottom: calc(env(safe-area-inset-bottom, 0px) + clamp(10px, 2.2vh, 20px))
   transform: translateX(-50%)
   max-width: 44vw
-  padding: 5px 14px
-  border-radius: 8px
-  background: #05070f
-  border: 2px solid rgba(255, 216, 74, 0.8)
-  color: #ffd84a
+  padding: 0.35em 1.3em
+  color: var(--ui-gold-hi)
   font-family: var(--font-ui)
+  font-weight: 700
+  letter-spacing: 0.04em
+  text-transform: uppercase
+  +tech-plate(var(--ui-gold), tech-fill(var(--ui-gold), 20%), 0.6em, var(--ui-edge), false)
   font-size: clamp(12px, 2.6vmin, 16px)
   text-align: center
   white-space: nowrap

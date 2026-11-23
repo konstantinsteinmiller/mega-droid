@@ -656,6 +656,10 @@ export default {
     'off': 'Désactivé',
     'close': 'Fermer',
     'replayIntro': "Revoir l'intro",
+    'resetProgress': "Réinitialiser la progression",
+    'resetAsk': "Réinitialiser toute la progression ?",
+    'resetBody': "Flux repart au niveau 1 : son équipement, ses boulons, ses compétences, ses statistiques et les secteurs débloqués sont effacés et l'histoire recommence. Tes réglages sont conservés. Cette action est irréversible.",
+    'resetConfirm': "Tout réinitialiser",
     'keyboard': {
       'auto': 'Détecter la disposition du clavier',
       'layout': 'Disposition du clavier',

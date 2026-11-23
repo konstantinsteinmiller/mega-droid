@@ -93,6 +93,7 @@ onUnmounted(() => {
 </script>
 
 <style scoped lang="sass">
+@use '@/assets/css/tech' as *
 .hub-scene
   position: absolute
   inset: 0
@@ -105,12 +106,13 @@ onUnmounted(() => {
   right: calc(env(safe-area-inset-right, 0px) + 16px)
   bottom: calc(env(safe-area-inset-bottom, 0px) + 16px)
   pointer-events: auto
-  padding: 0.45em 1.1em
-  border: 2px solid #ffd35a
-  border-radius: 0.8em
-  background: rgba(20, 10, 16, 0.85)
-  color: #fff4d6
+  padding: 0.45em 1.2em
+  color: var(--ui-text)
+  font-weight: 700
+  letter-spacing: 0.04em
+  text-transform: uppercase
   font-family: var(--font-ui)
+  +tech-plate(var(--ui-gold), tech-fill(var(--ui-gold), 24%), 0.6em, var(--ui-edge), false)
   font-size: clamp(13px, 2.4vmin, 18px)
   cursor: pointer
 </style>

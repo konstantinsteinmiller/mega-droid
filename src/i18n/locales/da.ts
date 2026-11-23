@@ -681,6 +681,10 @@ export default {
     'off': 'Fra',
     'close': 'Luk',
     'replayIntro': 'Afspil intro igen',
+    'resetProgress': "Nulstil fremskridt",
+    'resetAsk': "Nulstil alle fremskridt?",
+    'resetBody': "Flux starter forfra på niveau 1: hans udstyr, bolte, evner, statistik og oplåste sektorer slettes, og historien begynder forfra. Dine indstillinger bevares. Det kan ikke fortrydes.",
+    'resetConfirm': "Nulstil alt",
     'keyboard': {
       'auto': 'Find tastaturlayout',
       'layout': 'Tastaturlayout',

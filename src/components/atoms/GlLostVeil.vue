@@ -12,6 +12,7 @@ const { t } = useI18n()
 </script>
 
 <style scoped lang="sass">
+@use '@/assets/css/tech' as *
 .gl-veil
   position: fixed
   inset: 0
@@ -22,11 +23,12 @@ const { t } = useI18n()
   pointer-events: auto
 .resume
   min-width: 160px
-  padding: 14px 28px
-  border-radius: 12px
-  border: 2px solid #ffd84a
-  background: #1a2044
-  color: #ffd84a
+  padding: 0.7em 1.4em
+  color: var(--ui-gold-hi)
+  font-family: var(--font-ui)
+  font-weight: 700
+  text-transform: uppercase
   font-size: 20px
   cursor: pointer
+  +tech-plate(var(--ui-gold), tech-fill(var(--ui-gold), 24%), 0.8em)
 </style>

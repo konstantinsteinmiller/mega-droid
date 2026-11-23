@@ -122,6 +122,18 @@ export interface SaveStrategy {
   /** Flush any pending writes. Optional — best-effort on page unload. */
   flush?(): Promise<void>
 
+  /**
+   * Push a "Reset progress" to the backend and say whether it LANDED. Unlike
+   * `flush` it does not wait for a successful hydrate (the player asked for the
+   * wipe, so there is no real save left to protect), retries a failed write a few
+   * times, and reports whether anything is still unsent. Implemented by the
+   * cloud-only backends, where the in-memory copy dies with the reload so the
+   * remote is the only place the reset can survive. Optional: a backend that
+   * keeps the save in raw localStorage carries the reset across the reload
+   * itself (its later `resetAt` beats the cloud's old score on the next merge).
+   */
+  flushReset?(): Promise<boolean>
+
   /** Release resources (timers, listeners). Optional. */
   dispose?(): void
 }

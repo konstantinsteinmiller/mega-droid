@@ -182,3 +182,50 @@ describe('the profile never shares an object with the save blob', () => {
     expect(onDisk().ma_bolts).toBe(999)
   })
 })
+
+// Options → Reset progress (#210): the run starts over, the player's own
+// choices and identity stay.
+describe('resetProgress starts the game over and keeps the settings', () => {
+  beforeEach(() => drainAndResetModules())
+  afterEach(() => drainPersist())
+
+  it('puts the progress back to a first launch, on disk and in memory', async () => {
+    const { prof, onDisk } = await boot()
+    prof.writeSnapshot({ quest: { id: 'q' } } as any)
+    prof.resetProgress()
+    const disk = onDisk()
+    expect(disk.ma_level).toBe(1)
+    expect(disk.ma_bolts).toBe(0)
+    expect(disk.ma_story).toBe(0)
+    expect(disk.ma_quests_done).toBe(0)
+    expect(disk.ma_world.tutorialDone).toBe(false)
+    expect(disk.ma_world.unlocked).toEqual(['scrapyard'])
+    expect(disk.ma_world.bosses).toEqual([])
+    expect(disk.ma_world.seen).toEqual([])
+    expect(disk.ma_hero.weapons).toEqual([])
+    expect(disk.ma_hero.xp).toBe(0)
+    expect(disk.ma_inventory.items).toEqual(starterItems())
+    expect(disk.ma_stats.kills).toBe(0)
+    expect(disk.ma_tutorial).toEqual({})
+    expect(disk.ma_mission).toBeNull()
+    expect(prof.profile.level).toBe(1)
+    expect(prof.readSnapshot()).toBeNull()
+    // A reload of the save is the same fresh game.
+    prof.loadProfile()
+    expect(prof.profile.world.unlocked).toEqual(['scrapyard'])
+    expect(prof.profile.world.tutorialDone).toBe(false)
+  })
+
+  it('keeps the settings and the leaderboard identity', async () => {
+    const { gs, prof, onDisk } = await boot()
+    gs.setState('ma_player_id', 'abc')
+    gs.setState('ma_player_name', 'Rin')
+    gs.setState('ma_user_language', 'de')
+    prof.resetProgress()
+    const disk = onDisk()
+    expect(disk.ma_user_sound_volume).toBe(0.7)
+    expect(disk.ma_user_language).toBe('de')
+    expect(disk.ma_player_id).toBe('abc')
+    expect(disk.ma_player_name).toBe('Rin')
+  })
+})

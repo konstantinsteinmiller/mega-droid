@@ -45,6 +45,7 @@ const segPct = computed(() => (Math.ceil(Math.min(1, Math.max(0, hud.bossHp01)) 
 </script>
 
 <style scoped lang="sass">
+@use '@/assets/css/tech' as *
 // ─── Under the compass (Compass.vue: its top, its strip, its labels) ────────
 .bb
   position: absolute
@@ -80,14 +81,14 @@ const segPct = computed(() => (Math.ceil(Math.min(1, Math.max(0, hud.bossHp01)) 
   overflow: hidden
   text-overflow: ellipsis
 .bb-bar
+  box-sizing: border-box
   padding: 3px
-  border-radius: 4px
-  background: #141a33
-  box-shadow: 0 3px 0 rgba(0, 0, 0, 0.35)
+  filter: drop-shadow(0 0.18em 0 rgba(0, 0, 0, 0.35))
+  +tech-track(var(--bb-edge, var(--ui-violet, #b45cff)), 0.45em, 1px)
 .track
   position: relative
   height: clamp(9px, 2vmin, 13px)
-  border-radius: 1px
+  border-radius: 0
   background: #0b1433
   overflow: hidden
   // Segment gaps drawn over whatever fill is below
@@ -113,6 +114,7 @@ const segPct = computed(() => (Math.ceil(Math.min(1, Math.max(0, hud.bossHp01)) 
   z-index: 1
 // A challenge room's mini-boss (`sim/challenge.ts`): amber, the trophy.
 .challenge
+  --bb-edge: #ffb43a
   .bb-name
     text-shadow: 0 2px 0 #141a33, 0 0 6px rgba(255, 176, 58, 0.7)
   .skull

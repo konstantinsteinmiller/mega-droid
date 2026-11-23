@@ -681,6 +681,10 @@ export default {
     'off': 'Malŝaltita',
     'close': 'Fermi',
     'replayIntro': 'Reludi enkondukon',
+    'resetProgress': "Rekomencigi progreson",
+    'resetAsk': "Ĉu rekomencigi la tutan progreson?",
+    'resetBody': "Flux rekomencas ĉe nivelo 1: lia ekipaĵo, riglilaĵoj, kapabloj, statistikoj kaj malŝlositaj sektoroj estas forigitaj kaj la rakonto komenciĝas denove. Viaj agordoj restas. Tio ne malfareblas.",
+    'resetConfirm': "Rekomencigi ĉion",
     'keyboard': {
       'auto': 'Detekti klavaran aranĝon',
       'layout': 'Klavara aranĝo',

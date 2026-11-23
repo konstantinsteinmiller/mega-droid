@@ -15,15 +15,15 @@ import RewardAdIcon from '@/components/atoms/RewardAdIcon.vue'
 </template>
 
 <style scoped lang="sass">
+@use '@/assets/css/tech' as *
 .reward-ad-badge
   flex: none
   display: inline-grid
   place-items: center
-  padding: 0.2em 0.32em
-  border-radius: 0.45em
-  background: #141a33
+  padding: 0.2em 0.36em
   color: #ffffff
   line-height: 0
+  +tech-plate(var(--ui-slate), linear-gradient(180deg, var(--ui-deep-2), var(--ui-deep-3)), 0.35em, 1px, false)
 .mark
   width: 1.7em
   height: 1.3em

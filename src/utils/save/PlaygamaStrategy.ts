@@ -124,6 +124,8 @@ export class PlaygamaStrategy implements SaveStrategy {
   private dirty = new Map<string, string | null>()
   private writeTimer: ReturnType<typeof setTimeout> | null = null
   private inFlight: Promise<void> | null = null
+  /** True only while `flushReset` runs — lets the reset past `canPush`. */
+  private forcePush = false
   /**
    * The value each in-flight key is being pushed with. The Bridge's LOCAL
    * backend writes localStorage inside `set`; if that ever reaches the patched
@@ -295,6 +297,22 @@ export class PlaygamaStrategy implements SaveStrategy {
     await this.drain()
   }
 
+  /** See `SaveStrategy.flushReset`. On YouTube Playables `localStorage` is null,
+   *  so the Bridge's cloud is the only place a reset can survive the reload. */
+  async flushReset(): Promise<boolean> {
+    this.forcePush = true
+    try {
+      for (let i = 0; i < 3; i++) {
+        await this.flush()
+        if (this.dirty.size === 0 && getBridgeStorage()?.set) return true
+        await new Promise<void>(resolve => setTimeout(resolve, 400))
+      }
+      return this.dirty.size === 0
+    } finally {
+      this.forcePush = false
+    }
+  }
+
   dispose(): void {
     if (this.writeTimer !== null) clearTimeout(this.writeTimer)
     this.writeTimer = null
@@ -302,7 +320,8 @@ export class PlaygamaStrategy implements SaveStrategy {
   }
 
   private canPush(): boolean {
-    return this.hydrateState === 'success-with-data' || this.hydrateState === 'success-empty'
+    // A reset is the one write allowed before a read succeeded (see `flushReset`).
+    return this.forcePush || this.hydrateState === 'success-with-data' || this.hydrateState === 'success-empty'
   }
 
   private setState(state: HydrateState, extra: Partial<HydrateNotice> = {}): void {

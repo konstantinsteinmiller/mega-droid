@@ -11,7 +11,10 @@
         path.dp-arrow-body(:d="ARROW")
     div.dp-glyph(ref="glyphEl" aria-hidden="true")
       div.dp-glyph-box(ref="glyphBoxEl")
-        InputGlyph(v-if="input" v-bind="glyphProps")
+        //- The plate is its own layer: its cut corners clip everything inside
+        //- it, and the badge hangs past the corner (it was cut off there).
+        div.dp-plate
+          InputGlyph(v-if="input" v-bind="glyphProps")
         span.dp-badge(v-if="input")
           GameIcon(:name="input.icon")
 </template>
@@ -167,6 +170,7 @@ onUnmounted(() => { off?.() })
 </script>
 
 <style scoped lang="sass">
+@use '@/assets/css/tech' as *
 $red: #ff4a5a
 // The way to the lesson is blue (the game's "go here" colour): the red
 // label says "not yet", the blue arrow says where to instead.
@@ -199,18 +203,17 @@ $navy: #141a33
   gap: clamp(6px, 1.4vmin, 12px)
 .dp-label
   max-width: 100%
-  padding: 0.32em 0.95em 0.38em
-  border: 2px solid $red
-  border-radius: 12px
-  background: rgba(20, 26, 51, 0.86)
-  box-shadow: 0 0 0 3px rgba(20, 26, 51, 0.55), 0 0 18px rgba(255, 74, 90, 0.55)
+  padding: 0.32em 1.3em 0.38em
   font-family: var(--font-ui)
+  font-weight: 700
   font-size: clamp(16px, 3.9vmin, 26px)
   line-height: 1.2
   letter-spacing: 0.03em
-  color: #fff
+  color: var(--ui-text)
   text-align: center
-  text-shadow: 0 2px 0 $navy
+  text-shadow: var(--ui-text-outline)
+  filter: drop-shadow(0 0 0.5em rgba(255, 85, 118, 0.5))
+  +tech-plate(var(--ui-danger), tech-fill(var(--ui-danger), 20%), 0.6em, var(--ui-edge), false)
 // The box grows with its words, three lines at most: the longest language
 // takes two on a desktop or a phone held sideways, three on a phone held
 // upright (tests/game/doorPrompt.test.ts). The clamp is on the words, not the box:
@@ -255,16 +258,19 @@ $navy: #141a33
   position: relative
   width: clamp(58px, 12vmin, 88px)
   height: clamp(58px, 12vmin, 88px)
+  transform: translate(-50%, -50%)
+  filter: drop-shadow(0 0 0.5em rgba(255, 85, 118, 0.5))
+// The cut-corner plate, under the badge: the clip stays on this layer only.
+.dp-plate
+  position: absolute
+  inset: 0
   padding: 8%
   box-sizing: border-box
-  transform: translate(-50%, -50%)
-  border: 2px solid $red
-  border-radius: 16px
-  background: rgba(20, 26, 51, 0.72)
-  box-shadow: 0 0 14px rgba(255, 74, 90, 0.45)
-// The action's icon on the glyph's corner: which button, on touch.
+  +tech-plate(var(--ui-danger), tech-fill(var(--ui-danger), 20%), 0.7em, var(--ui-edge), false)
+// The action's icon on the glyph's corner: which button, on touch. Outside the plate.
 .dp-badge
   position: absolute
+  z-index: 1
   right: -12%
   bottom: -12%
   width: 42%
@@ -288,7 +294,6 @@ $navy: #141a33
     transform: translate(-50%, -50%) scale(1)
   35%
     transform: translate(-50%, -50%) scale(1.28)
-    box-shadow: 0 0 26px rgba(255, 74, 90, 0.95)
   100%
     transform: translate(-50%, -50%) scale(1)
 @keyframes dp-nudge

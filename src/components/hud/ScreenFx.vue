@@ -60,6 +60,7 @@ onUnmounted(() => off?.())
 </script>
 
 <style scoped lang="sass">
+@use '@/assets/css/tech' as *
 .sfx-layer
   position: absolute
   inset: 0
@@ -119,13 +120,15 @@ onUnmounted(() => off?.())
   width: min(92vw, 520px)
 .toast
   font-family: var(--font-ui)
+  font-weight: 700
   font-size: clamp(14px, 3.2vmin, 20px)
-  padding: 6px 14px
-  border-radius: 10px
-  background: rgba(11, 20, 51, 0.78)
-  border: 2px solid rgba(127, 244, 255, 0.45)
-  text-shadow: 0 2px 0 #141a33
+  line-height: 1.15
+  padding: 0.4em 1.3em
+  text-shadow: var(--ui-text-outline)
   text-align: center
+  // The edge takes a share of the message's own colour (green for a goal,
+  // gold for a level), so the kind reads from the plate as well as the words.
+  +tech-plate(color-mix(in srgb, currentColor 88%, var(--ui-cyan)), tech-fill(var(--ui-cyan), 22%), 0.6em, var(--ui-edge), false)
 .toast-enter-active, .toast-leave-active
   transition: all 0.25s
 .toast-enter-from

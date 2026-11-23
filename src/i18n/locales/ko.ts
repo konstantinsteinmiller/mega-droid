@@ -656,6 +656,10 @@ export default {
     'off': '끄기',
     'close': '닫기',
     'replayIntro': '인트로 다시 보기',
+    'resetProgress': "진행 상황 초기화",
+    'resetAsk': "모든 진행 상황을 초기화할까요?",
+    'resetBody': "플럭스가 레벨 1부터 다시 시작합니다. 장비, 볼트, 스킬, 통계, 해금한 섹터가 모두 삭제되고 스토리도 처음부터 시작됩니다. 설정은 그대로 유지됩니다. 되돌릴 수 없습니다.",
+    'resetConfirm': "모두 초기화",
     'keyboard': {
       'auto': '키보드 배열 자동 감지',
       'layout': '키보드 배열',

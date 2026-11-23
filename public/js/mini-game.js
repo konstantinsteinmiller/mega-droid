@@ -75,17 +75,23 @@
      the buster raised. Breath bobs the upper body, a shot kicks it back, a
      charge crouches it. */
   var flux = function (S) {
-    var hold = S.hold >= 0 ? Math.min(1, (S.t - S.hold) / CH) : 0, b = calm ? 0 : Math.sin(S.t * 2.2) * 0.7 + hold * 1.4
+    var hold = S.hold >= 0 ? Math.min(1, (S.t - S.hold) / CH) : 0, b = calm ? 0 : Math.sin(S.t * 2.2) * 0.7 + hold * 2.4
     var k = -S.rec * 2.5 - hold, bl = (S.t % 4) > 3.86 ? 0.15 : 1
     LW = 1.1; el(1, 0, 15, 2.6, 'rgba(0,0,0,.3)')
-    /* the legs: graphite suit under round pearl segments, big boots */
-    var leg = function (x, w) {
-      rr(x - 3, -21, 6, 16, 3, SU)
-      te(x + 1.2, -7.8, 3.5 * w, 3.9, P, FD); rr(x - 2.6, -5.8, 7.6 * w, 1.8, 0.9, SU)
-      te(x + 3, -3.4, 7.6 * w, 3.9, P, FD, '#fff'); rr(x - 4.2, -1.6, 14.6 * w, 1.8, 0.9, K)
-      te(x, -16.4, 4.4 * w, 5, P, FD, '#fff'); te(x + 2.2, -11.6, 3.1 * w, 2.9, P, FD, '#fff')
+    /* the legs: graphite suit under round pearl segments, big boots. The
+       boots stay planted, apart, the far one a shade darker and a step
+       back; thigh and shin are separate pearls, and the knees bend forward
+       as he crouches to charge or braces against a shot. */
+    var bend = calm ? 0 : hold * 1.3 + S.rec * 0.9
+    var leg = function (x, w, far) {
+      var base = far ? '#d8d7d4' : P, hi = far ? 0 : '#fff'
+      rr(x - 2.4, -21, 4.8, 15, 2.4, SU)
+      te(x, -16.4, 4.3 * w, 4.7, base, FD, hi)
+      te(x + 0.6 + bend, -10.6, 3.5 * w, 3.5, base, FD, hi)
+      te(x + 2.4, -3.6, 5.2 * w, 3.5, base, FD, hi)
+      rr(x - 3, -1.7, 11.2 * w, 2.2, 1.1, K)
     }
-    leg(-5.5, 0.94); leg(3.5, 1)
+    leg(-6, 0.92, 1); leg(4.2, 1, 0)
     c.save(); c.translate(k * 0.5, b * 0.5)
     tr(-7.5, -28, 17, 9, 4, P, FD)
     c.translate(k * 0.5, b * 0.5)

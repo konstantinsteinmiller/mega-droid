@@ -656,6 +656,10 @@ export default {
     'off': 'Aus',
     'close': 'Schließen',
     'replayIntro': 'Intro wiederholen',
+    'resetProgress': "Fortschritt zurücksetzen",
+    'resetAsk': "Gesamten Fortschritt zurücksetzen?",
+    'resetBody': "Flux beginnt wieder bei Level 1: Ausrüstung, Bolzen, Fähigkeiten, Statistiken und freigeschaltete Sektoren werden gelöscht, die Geschichte beginnt von vorn. Deine Einstellungen bleiben. Das lässt sich nicht rückgängig machen.",
+    'resetConfirm': "Alles zurücksetzen",
     'keyboard': {
       'auto': 'Tastaturlayout erkennen',
       'layout': 'Tastaturlayout',

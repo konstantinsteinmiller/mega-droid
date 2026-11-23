@@ -681,6 +681,10 @@ export default {
     'off': 'Išjungta',
     'close': 'Uždaryti',
     'replayIntro': 'Kartoti įžangą',
+    'resetProgress': "Atstatyti progresą",
+    'resetAsk': "Atstatyti visą progresą?",
+    'resetBody': "Flux pradeda iš naujo nuo 1 lygio: jo įranga, varžtai, įgūdžiai, statistika ir atrakinti sektoriai ištrinami, o istorija prasideda iš pradžių. Tavo nustatymai lieka. Šio veiksmo atšaukti negalima.",
+    'resetConfirm': "Atstatyti viską",
     'keyboard': {
       'auto': 'Aptikti klaviatūros išdėstymą',
       'layout': 'Klaviatūros išdėstymas',

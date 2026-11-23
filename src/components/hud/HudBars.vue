@@ -253,6 +253,7 @@ onUnmounted(() => offTicker?.())
 </script>
 
 <style scoped lang="sass">
+@use '@/assets/css/tech' as *
 .bars
   // The bar geometry.
   --bw: clamp(14px, 3.4vmin, 22px)
@@ -286,10 +287,22 @@ onUnmounted(() => offTicker?.())
   flex-direction: column
   width: var(--bw)
   height: clamp(110px, 28vmin, 200px)
-  padding: 3px
-  border-radius: 4px
-  background: #141a33
-  box-shadow: 0 3px 0 rgba(0, 0, 0, 0.35)
+  box-sizing: border-box
+  // The frame is a tech track: cut corners, the edge run round the cuts, ruler
+  // ticks. Its padding keeps the cap and the well clear of the diagonal.
+  padding: 5px 4px
+  --bar-tone: var(--ui-slate)
+  position: relative
+  isolation: isolate
+  // The heart pumps and the frame breathes past its own box, which a clip-path
+  // on the frame would cut: the track is a pseudo-element behind the content.
+  &::before
+    content: ''
+    position: absolute
+    inset: 0
+    z-index: -1
+    pointer-events: none
+    +tech-track(var(--bar-tone), 0.4rem, var(--ui-edge))
 // Reaches into the frame's edge, so the glyph gets the bar's whole width.
 .cap
   display: block
@@ -302,11 +315,15 @@ onUnmounted(() => offTicker?.())
   position: relative
   z-index: 1
   transform-origin: 30% 12%
+.hp
+  --bar-tone: #ff5d73
 .hp .cap
   color: #ff5d73
 .hp.low .cap
   color: #ff3347
   filter: drop-shadow(0 0 2px rgba(255, 51, 71, 0.9))
+.we
+  --bar-tone: var(--we)
 .we .cap
   color: var(--we)
 .track
@@ -404,11 +421,10 @@ onUnmounted(() => offTicker?.())
   will-change: transform, opacity
 .power
   width: calc(var(--bw) * 2 + var(--gap))
-  height: 7px
-  border: 2px solid #141a33
-  border-radius: 4px
-  background: #0b1433
+  height: 9px
+  box-sizing: border-box
   overflow: hidden
+  +tech-track(var(--ui-slate), 0.3em, 1px)
 .power-fill
   height: 100%
   background: linear-gradient(#bff3ff, #3cc8ff)

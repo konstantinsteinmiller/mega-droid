@@ -99,42 +99,24 @@ const resolvedAriaLabel = computed<string | undefined>(() => {
   return props.iconOnly ? resolveIconLabel(undefined, props.icon, t, te) : undefined
 })
 
+/**
+ * The type names the tone; the plate (`_tech.sass`) is the same machined part in
+ * every one. `colorFrom` still overrides the tone for the odd one-off button
+ * (the results screen's hot orange), `colorTo`/`shadowColor` are kept for the
+ * callers that pass them but no longer paint a second colour.
+ */
 const theme = computed(() => {
-  switch (props.type) {
-    case 'secondary':
-      return {
-        from: props.colorFrom ?? '#50aaff',
-        to: props.colorTo ?? '#2266ff',
-        shadow: props.shadowColor ?? '#102e7a'
-      }
-    case 'danger':
-      return {
-        from: props.colorFrom ?? '#ff6b5a',
-        to: props.colorTo ?? '#c62828',
-        shadow: props.shadowColor ?? '#6b1212'
-      }
-    case 'success':
-      return {
-        from: props.colorFrom ?? '#67e08a',
-        to: props.colorTo ?? '#1f9d4d',
-        shadow: props.shadowColor ?? '#0e5c2c'
-      }
-    // The rewarded-video gold, named rather than respelled. It is the one
-    // button in the game that earns money, so it is the one whose colour is
-    // least allowed to drift between screens.
-    case 'warning':
-      return {
-        from: props.colorFrom ?? '#ffcd00',
-        to: props.colorTo ?? '#f7a000',
-        shadow: props.shadowColor ?? '#7a5a12'
-      }
-    default:
-      return {
-        from: props.colorFrom ?? '#ffcd00',
-        to: props.colorTo ?? '#f7a000',
-        shadow: props.shadowColor ?? '#1a2b4b'
-      }
+  const tones: Record<string, { tone: string, hi: string }> = {
+    primary: { tone: 'var(--ui-gold)', hi: 'var(--ui-gold-hi)' },
+    warning: { tone: 'var(--ui-gold)', hi: 'var(--ui-gold-hi)' },
+    secondary: { tone: 'var(--ui-blue)', hi: 'var(--ui-blue-hi)' },
+    danger: { tone: 'var(--ui-danger)', hi: 'var(--ui-danger-hi)' },
+    success: { tone: 'var(--ui-ok)', hi: 'var(--ui-ok-hi)' }
   }
+  const base = tones[props.type] ?? { tone: 'var(--ui-gold)', hi: 'var(--ui-gold-hi)' }
+  return props.colorFrom
+    ? { tone: props.colorFrom, hi: `color-mix(in srgb, ${props.colorFrom} 55%, white)` }
+    : base
 })
 
 /**
@@ -152,7 +134,7 @@ const sizeVars = computed<Record<string, string>>(() => {
         '--fbtn-py': 'clamp(0.3rem, 1.2vw, 0.5rem)',
         '--fbtn-min-w': 'clamp(3.5rem, 18vw, 6rem)',
         '--fbtn-min-h': '2.25rem',
-        '--fbtn-radius': 'clamp(0.5rem, 2vw, 0.85rem)'
+        '--fbtn-cut': 'clamp(0.4rem, 1.6vw, 0.6rem)'
       }
     case 'lg':
       return {
@@ -161,7 +143,7 @@ const sizeVars = computed<Record<string, string>>(() => {
         '--fbtn-py': 'clamp(0.55rem, 2.2vw, 0.95rem)',
         '--fbtn-min-w': 'clamp(6.5rem, 34vw, 12rem)',
         '--fbtn-min-h': '3rem',
-        '--fbtn-radius': 'clamp(0.75rem, 3vw, 1.35rem)'
+        '--fbtn-cut': 'clamp(0.55rem, 2vw, 0.85rem)'
       }
     case 'xl':
       return {
@@ -170,7 +152,7 @@ const sizeVars = computed<Record<string, string>>(() => {
         '--fbtn-py': 'clamp(0.65rem, 2.6vw, 1.15rem)',
         '--fbtn-min-w': 'clamp(8rem, 42vw, 15rem)',
         '--fbtn-min-h': '3.25rem',
-        '--fbtn-radius': 'clamp(0.85rem, 3.4vw, 1.6rem)'
+        '--fbtn-cut': 'clamp(0.65rem, 2.4vw, 1rem)'
       }
     default:
       return {
@@ -179,7 +161,7 @@ const sizeVars = computed<Record<string, string>>(() => {
         '--fbtn-py': 'clamp(0.45rem, 1.8vw, 0.75rem)',
         '--fbtn-min-w': 'clamp(5rem, 26vw, 9rem)',
         '--fbtn-min-h': '2.75rem',
-        '--fbtn-radius': 'clamp(0.65rem, 2.6vw, 1.1rem)'
+        '--fbtn-cut': 'clamp(0.5rem, 1.8vw, 0.75rem)'
       }
   }
 })
@@ -200,9 +182,8 @@ const styleVars = computed(() => {
   )
   return {
     ...vars,
-    '--fbtn-from': theme.value.from,
-    '--fbtn-to': theme.value.to,
-    '--fbtn-shadow': theme.value.shadow
+    '--fbtn-tone': theme.value.tone,
+    '--fbtn-tone-hi': theme.value.hi
   }
 })
 </script>
@@ -222,11 +203,8 @@ const styleVars = computed(() => {
     :disabled="isDisabled"
     @click="onClick"
   )
-    //- 3D depth plate behind the body.
-    span.f-button__shadow(aria-hidden="true")
+    //- The machined plate: cut corners, neon edge, brackets (`_tech.sass`).
     span.f-button__body
-      //- Classic top shine.
-      span.f-button__shine(aria-hidden="true")
       //- Glyph-only. A separate `v-if` rather than a `v-else` on the label, so
       //- an icon-only button that was passed no icon still renders its slot
       //- instead of an empty box.
@@ -239,7 +217,10 @@ const styleVars = computed(() => {
 </template>
 
 <style scoped lang="sass">
+@use '@/assets/css/tech' as *
 .f-button
+  --fbtn-tone: var(--ui-gold)
+  --fbtn-tone-hi: var(--ui-gold-hi)
   position: relative
   display: inline-flex
   align-items: center
@@ -255,16 +236,22 @@ const styleVars = computed(() => {
   touch-action: manipulation
   -webkit-tap-highlight-color: transparent
   transition: transform 90ms ease-out, filter 90ms ease-out
+  // The plate clips its own box-shadow, so the halo is a filter on the button
+  // (a filter runs after the child's clip-path).
+  filter: drop-shadow(0 0 0.5em color-mix(in srgb, var(--fbtn-tone) 38%, transparent))
 
   &.is-block
     display: flex
     width: 100%
 
   &:hover:not(.is-disabled)
-    filter: brightness(1.08)
+    filter: brightness(1.12) drop-shadow(0 0 0.6em color-mix(in srgb, var(--fbtn-tone) 55%, transparent))
 
   &:active:not(.is-disabled)
     transform: translateY(2px) scale(0.97)
+
+  &:focus-visible .f-button__body
+    --plate-edge: var(--ui-text)
 
   &.is-disabled
     opacity: 0.5
@@ -282,6 +269,7 @@ const styleVars = computed(() => {
       min-width: var(--fbtn-min-h)
       padding-inline: var(--fbtn-py)
 
+  // Brawl: the plate leans, its caption stays upright.
   &.is-brawl
     transform: skewX(-10deg)
 
@@ -290,15 +278,6 @@ const styleVars = computed(() => {
 
     .f-button__text
       transform: skewX(10deg)
-      font-style: italic
-      letter-spacing: -0.01em
-
-.f-button__shadow
-  position: absolute
-  inset: 0
-  transform: translateY(3px)
-  border-radius: var(--fbtn-radius)
-  background-color: var(--fbtn-shadow)
 
 .f-button__body
   position: relative
@@ -306,26 +285,18 @@ const styleVars = computed(() => {
   align-items: center
   justify-content: center
   gap: 0.4em
+  box-sizing: border-box
   // The body owns the type scale so the glyph can size itself in `em` off it -
   // one metric for label and icon, which is what keeps them optically matched
   // at every size and emphasis.
   font-size: var(--fbtn-font)
   width: 100%
   min-height: var(--fbtn-min-h)
+  // A leading glyph must clear the cut corner, or the clip slices it.
   padding: var(--fbtn-py) var(--fbtn-px)
-  border: 2px solid #0f1a30
-  border-radius: var(--fbtn-radius)
-  background-image: linear-gradient(to bottom, var(--fbtn-from), var(--fbtn-to))
-  overflow: hidden
-
-.f-button__shine
-  position: absolute
-  inset-inline: 0
-  top: 0
-  height: 48%
-  background-color: rgba(255, 255, 255, 0.25)
-  border-radius: var(--fbtn-radius) var(--fbtn-radius) 0 0
-  pointer-events: none
+  padding-inline-start: max(var(--fbtn-px), var(--fbtn-cut))
+  padding-inline-end: max(var(--fbtn-px), var(--fbtn-cut))
+  +tech-plate(var(--fbtn-tone), tech-fill(var(--fbtn-tone), 26%), var(--fbtn-cut))
 
 // Nested rather than written flat, and that is load-bearing: `GameIcon`'s own
 // scoped rule is `.game-icon[data-v-…]` — one class plus one attribute, exactly
@@ -339,9 +310,8 @@ const styleVars = computed(() => {
   // the glyph together at every size and emphasis factor.
   width: 1.25em
   height: 1.25em
-  // The same hard black offset the captions wear, so a glyph button and a text
-  // button read as the same material.
-  filter: drop-shadow(2px 2px 0 rgba(0, 0, 0, 0.85))
+  color: var(--fbtn-tone-hi)
+  filter: drop-shadow(0.05em 0.07em 0 var(--ui-ink))
 
   // Alone in the button it IS the control, not an ornament beside a word.
   &.is-solo
@@ -351,13 +321,14 @@ const styleVars = computed(() => {
 .f-button__text
   position: relative
   display: block
-  color: #fff
-  font-weight: 900
+  color: var(--ui-text)
+  font-weight: 700
   text-transform: uppercase
+  letter-spacing: 0.04em
   font-size: var(--fbtn-font)
   line-height: 1.15
   white-space: nowrap
-  text-shadow: 3px 3px 0 #000, -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000, 1px 1px 0 #000
+  text-shadow: var(--ui-text-outline)
 
 .attention-bounce
   animation: fbtn-bounce 0.6s infinite alternate

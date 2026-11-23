@@ -65,6 +65,7 @@ const abandon = () => {
 </script>
 
 <style scoped lang="sass">
+@use '@/assets/css/tech' as *
 .pause
   color: #fff
   font-family: var(--font-ui)
@@ -73,13 +74,15 @@ const abandon = () => {
   gap: 12px
 .quest
   padding: 10px 12px
-  border-radius: 10px
-  background: rgba(0, 0, 0, 0.25)
+  background: rgba(7, 13, 28, 0.55)
+  border-inline-start: var(--ui-rim-w) solid var(--ui-slate)
 .q-name
   font-size: clamp(16px, 3.4vmin, 21px)
+  font-weight: 700
+  letter-spacing: 0.04em
 .q-sector
   font-size: clamp(11px, 2.4vmin, 14px)
-  color: #9fe6ff
+  color: var(--ui-cyan-hi)
 .q-obj
   margin-top: 6px
   font-size: clamp(12px, 2.6vmin, 15px)

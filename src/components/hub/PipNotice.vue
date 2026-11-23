@@ -55,6 +55,7 @@ onUnmounted(() => { if (timer) clearTimeout(timer) })
 </script>
 
 <style scoped lang="sass">
+@use '@/assets/css/tech' as *
 .pip-notice
   position: absolute
   left: 50%
@@ -66,18 +67,18 @@ onUnmounted(() => { if (timer) clearTimeout(timer) })
   align-items: flex-start
   gap: 2px
   max-width: min(84vw, 420px)
-  padding: 0.5em 0.9em
-  border-radius: 1em
-  border: 3px solid #4a1f86
-  background: #ffffff
-  color: #141a33
+  padding: 0.5em 1.3em
+  border: 0
+  color: var(--ui-text)
+  text-shadow: var(--ui-text-outline)
   font-family: var(--font-ui)
+  font-weight: 700
   font-size: clamp(13px, 2.8vmin, 17px)
   text-align: start
   pointer-events: auto
   cursor: pointer
-  box-shadow: 0 0 0 3px #b46cff, 0 4px 0 rgba(0, 0, 0, 0.35)
   animation: pip-in 0.25s ease-out
+  +tech-plate(var(--ui-violet), tech-fill(var(--ui-violet), 26%), 0.6em, var(--ui-edge), false)
 @keyframes pip-in
   from
     opacity: 0

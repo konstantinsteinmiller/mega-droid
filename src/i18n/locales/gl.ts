@@ -681,6 +681,10 @@ export default {
     'off': 'Desactivado',
     'close': 'Pechar',
     'replayIntro': 'Repetir a intro',
+    'resetProgress': "Reiniciar o progreso",
+    'resetAsk': "Reiniciar todo o progreso?",
+    'resetBody': "Flux comeza de novo no nivel 1: bórranse o seu equipamento, parafusos, habilidades, estatísticas e sectores desbloqueados, e a historia empeza outra vez. Os teus axustes mantéñense. Non se pode desfacer.",
+    'resetConfirm': "Reiniciar todo",
     'keyboard': {
       'auto': 'Detectar a distribución do teclado',
       'layout': 'Distribución do teclado',

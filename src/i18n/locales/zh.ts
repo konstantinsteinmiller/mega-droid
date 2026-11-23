@@ -656,6 +656,10 @@ export default {
     'off': '关',
     'close': '关闭',
     'replayIntro': '重看开场',
+    'resetProgress': "重置进度",
+    'resetAsk': "重置全部进度？",
+    'resetBody': "Flux将从 1 级重新开始：装备、螺栓、技能、统计和已解锁的区域都会被清除，剧情也会从头开始。你的设置会保留。此操作无法撤销。",
+    'resetConfirm': "全部重置",
     'keyboard': {
       'auto': '自动检测键盘布局',
       'layout': '键盘布局',

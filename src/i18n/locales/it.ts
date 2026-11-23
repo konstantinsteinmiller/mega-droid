@@ -656,6 +656,10 @@ export default {
     'off': 'Disattivo',
     'close': 'Chiudi',
     'replayIntro': 'Rivedi intro',
+    'resetProgress': "Azzera i progressi",
+    'resetAsk': "Azzerare tutti i progressi?",
+    'resetBody': "Flux ricomincia dal livello 1: equipaggiamento, bulloni, abilità, statistiche e settori sbloccati vengono cancellati e la storia ricomincia. Le tue impostazioni restano. Non si può annullare.",
+    'resetConfirm': "Azzera tutto",
     'keyboard': {
       'auto': 'Rileva layout tastiera',
       'layout': 'Layout tastiera',

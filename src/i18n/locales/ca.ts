@@ -681,6 +681,10 @@ export default {
     'off': 'Desactivat',
     'close': 'Tanca',
     'replayIntro': 'Torna a veure la intro',
+    'resetProgress': "Reinicia el progrés",
+    'resetAsk': "Vols reiniciar tot el progrés?",
+    'resetBody': "Flux torna a començar al nivell 1: s'esborren l'equipament, els cargols, les habilitats, les estadístiques i els sectors desbloquejats, i la història comença de nou. Els teus ajustos es mantenen. No es pot desfer.",
+    'resetConfirm': "Reinicia-ho tot",
     'keyboard': {
       'auto': 'Detecta la distribució del teclat',
       'layout': 'Distribució del teclat',

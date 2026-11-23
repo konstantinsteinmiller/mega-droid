@@ -681,6 +681,10 @@ export default {
     'off': 'Ki',
     'close': 'Bezárás',
     'replayIntro': 'Intró újra',
+    'resetProgress': "Haladás törlése",
+    'resetAsk': "Törlöd az összes haladást?",
+    'resetBody': "Flux újra az 1. szintről indul: a felszerelése, csavarjai, képességei, statisztikái és a feloldott szektorok törlődnek, a történet elölről kezdődik. A beállításaid megmaradnak. Ez nem vonható vissza.",
+    'resetConfirm': "Minden törlése",
     'keyboard': {
       'auto': 'Billentyűzetkiosztás felismerése',
       'layout': 'Billentyűzetkiosztás',

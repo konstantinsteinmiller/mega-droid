@@ -656,6 +656,10 @@ export default {
     'off': 'Tắt',
     'close': 'Đóng',
     'replayIntro': 'Xem lại phần mở đầu',
+    'resetProgress': "Đặt lại tiến trình",
+    'resetAsk': "Đặt lại toàn bộ tiến trình?",
+    'resetBody': "Flux bắt đầu lại từ cấp 1: trang bị, bu lông, kỹ năng, thống kê và các khu vực đã mở khóa sẽ bị xóa, cốt truyện bắt đầu lại từ đầu. Cài đặt của bạn được giữ nguyên. Không thể hoàn tác.",
+    'resetConfirm': "Đặt lại tất cả",
     'keyboard': {
       'auto': 'Tự nhận bố cục bàn phím',
       'layout': 'Bố cục bàn phím',

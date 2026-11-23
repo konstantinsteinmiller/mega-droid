@@ -117,7 +117,7 @@ describe('the gap door\'s move keys (#146)', () => {
   const cluster = () => mount(InputGlyph, { props: { kind: 'wasd', litKey: 'KeyW' } })
   const caps = (w: ReturnType<typeof cluster>) => w.findAll('text.label').map(t => t.text())
   const lit = (w: ReturnType<typeof cluster>) => {
-    const i = w.findAll('rect.cap').findIndex(r => (r.attributes('class') ?? '').split(' ').includes('lit'))
+    const i = w.findAll('path.cap').findIndex(r => (r.attributes('class') ?? '').split(' ').includes('lit'))
     return caps(w)[i]
   }
 

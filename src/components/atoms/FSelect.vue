@@ -88,112 +88,179 @@ onUnmounted(() => document.removeEventListener('click', handleClickOutside))
 </script>
 
 <template lang="pug">
-  div(class="relative w-full font-black" ref="dropdownRef")
+  div.f-select(ref="dropdownRef")
     //- Label (Optional)
-    div(v-if="label" class="label-text mb-1 ml-1 text-white uppercase italic tracking-wider") {{ label }}
+    div.label-text(v-if="label") {{ label }}
 
-    //- The Trigger (Styled like FButton)
-    button(
+    //- The trigger: a tech plate like every other control.
+    button.f-select__trigger(
       type="button"
+      :class="{ 'is-open': isOpen }"
+      :aria-expanded="isOpen"
       @click="toggle"
-      class="group relative w-full inline-block cursor-pointer select-none transition-all duration-75 active:scale-[0.98] hover:scale-[1.02] touch-manipulation focus:outline-none"
     )
-      //- 3D Shadow
-      span(class="absolute inset-0 translate-y-[4px] rounded-2xl bg-[#1a2b4b]")
-
-      //- Main Button Body
-      span.f-select__body(class="relative flex items-center justify-between rounded-2xl border-[3px] border-[#0f1a30] bg-gradient-to-b from-[#ffcd00] to-[#f7a000]")
-        //- Inner Top Shine
-        span(class="absolute inset-x-0 top-0 h-1/2 rounded-t-xl bg-white/25")
-
-        //- Selected Text
-        span.f-select__value(class="text relative block tracking-wide text-white uppercase truncate mr-2" :lang="selectedLang") {{ selectedLabel }}
-
-        //- Arrow Icon
-        span.f-select__caret-wrap(
-          class="relative transition-transform duration-200"
-          :class="{ 'rotate-180': isOpen }"
-        )
+      span.f-select__body
+        span.f-select__value.text(:lang="selectedLang") {{ selectedLabel }}
+        span.f-select__caret-wrap(:class="{ 'is-flipped': isOpen }")
           GameIcon.f-select__caret(name="down")
 
-    //- The Dropdown Menu
+    //- The dropdown menu: a plate of its own, options as inset strips.
     transition(name="pop")
-      div(
+      div.f-select__menu(
         v-if="isOpen"
-        class="absolute z-1 left-0 right-0 rounded-2xl border-[3px] border-[#0f1a30] bg-[#1a2b4b] shadow-2xl overflow-hidden"
-        :class="openUp ? 'bottom-full mb-3' : 'mt-3'"
+        :class="openUp ? 'is-up' : 'is-down'"
       )
-        //- Scrollable Area
-        div(
-          class="custom-scrollbar overflow-y-auto p-2"
-          :style="{ maxHeight: listMax }"
-        )
-          div(
+        div.f-select__list.custom-scrollbar(:style="{ maxHeight: listMax }")
+          div.f-select__item(
             v-for="option in options"
             :key="option.value"
+            :class="{ 'is-selected': modelValue === option.value, 'is-compact': compact }"
             @click="selectOption(option.value)"
-            class="group/item relative mb-1 last:mb-0 cursor-pointer rounded-xl transition-all duration-75 active:scale-[0.97]"
-            :class="[modelValue === option.value ? 'bg-[#50aaff]' : 'hover:bg-[#2266ff]', compact ? 'px-3 py-1.5' : 'p-3']"
           )
-            //- Option Shine (only for selected/hover)
-            span(class="absolute inset-x-0 top-0 h-1/2 rounded-t-xl bg-white/10")
-
-            span.f-select__option(class="text relative block text-white uppercase tracking-wide" :lang="option.lang") {{ option.label }}
+            span.f-select__option.text(:lang="option.lang") {{ option.label }}
 </template>
 
 <style scoped lang="sass">
+@use '@/assets/css/tech' as *
+.f-select
+  position: relative
+  width: 100%
+
+.f-select__trigger
+  display: block
+  position: relative
+  width: 100%
+  padding: 0
+  border: 0
+  background: none
+  cursor: pointer
+  user-select: none
+  touch-action: manipulation
+  -webkit-tap-highlight-color: transparent
+  transition: transform 75ms ease-out, filter 75ms ease-out
+  filter: drop-shadow(0 0 0.4em color-mix(in srgb, var(--ui-cyan) 30%, transparent))
+
+  &:hover
+    filter: brightness(1.12) drop-shadow(0 0 0.5em color-mix(in srgb, var(--ui-cyan) 50%, transparent))
+  &:active
+    transform: scale(0.98)
+  &:focus-visible .f-select__body, &.is-open .f-select__body
+    --plate-edge: var(--ui-text)
+
 // Fluid metrics replace the old fixed `text-sm md:text-lg` / `px-4 py-3` pairs
 // so the control reads the same on a 320px phone and a 4K desktop, and the
 // `min-height` floor guarantees a legal touch target in every layout.
 .f-select__body
+  display: flex
+  align-items: center
+  justify-content: space-between
+  box-sizing: border-box
   min-height: 2.75rem
   min-width: clamp(6rem, 40vw, 9rem)
-  padding: clamp(0.4rem, 1.8vw, 0.75rem) clamp(0.6rem, 3vw, 1.1rem)
+  // The cut is 0.55rem: pad at least that on the sides.
+  padding: clamp(0.4rem, 1.8vw, 0.75rem) clamp(0.7rem, 3vw, 1.1rem)
+  +tech-plate(var(--ui-cyan), tech-fill(var(--ui-cyan), 22%), 0.55rem)
 
-// The caret is the shared `down` chevron now — solid like the rest of the set,
-// rather than the last stroked glyph left in the UI. Sized here because
-// `GameIcon` deliberately fills whatever box the caller gives it.
+// The caret is the shared `down` chevron — solid like the rest of the set.
 // Nested to outrank `GameIcon`'s own `.game-icon` rule, which carries the same
 // specificity a flat class selector would — on a tie the winner is whichever
 // stylesheet the bundler emitted last.
 .f-select__caret-wrap
   flex: 0 0 auto
-  color: #fff
+  color: var(--ui-cyan-hi)
+  transition: transform 200ms
+
+  &.is-flipped
+    transform: rotate(180deg)
 
   .f-select__caret
     width: 1.25rem
     height: 1.25rem
-    filter: drop-shadow(2px 2px 0 rgba(0, 0, 0, 1))
+    filter: drop-shadow(0.05em 0.07em 0 var(--ui-ink))
 
 .f-select__value
+  display: block
+  margin-inline-end: 0.5rem
+  overflow: hidden
+  text-overflow: ellipsis
+  white-space: nowrap
   font-size: clamp(0.7rem, 3vw, 1.05rem)
 
+.f-select__menu
+  position: absolute
+  z-index: 1
+  left: 0
+  right: 0
+  box-sizing: border-box
+  padding: 0.5rem
+  // The cut and the edge on the menu; no overflow:hidden needed, the clip does it.
+  +tech-plate(var(--ui-cyan), linear-gradient(180deg, var(--ui-deep-2), var(--ui-deep-3)), 0.55rem)
+  filter: drop-shadow(0 0.4em 0.8em rgba(0, 0, 0, 0.55))
+
+  &.is-down
+    margin-top: 0.75rem
+  &.is-up
+    bottom: 100%
+    margin-bottom: 0.75rem
+
+.f-select__list
+  overflow-y: auto
+
+.f-select__item
+  position: relative
+  margin-bottom: 0.25rem
+  padding: 0.75rem
+  cursor: pointer
+  border-inline-start: var(--ui-rim-w) solid transparent
+  transition: background-color 75ms
+  &:last-child
+    margin-bottom: 0
+  &.is-compact
+    padding: 0.375rem 0.75rem
+  &:hover
+    background: color-mix(in srgb, var(--ui-blue) 28%, transparent)
+  &:active
+    transform: scale(0.97)
+  &.is-selected
+    background: linear-gradient(90deg, color-mix(in srgb, var(--ui-cyan) 34%, transparent), color-mix(in srgb, var(--ui-cyan) 8%, transparent))
+    border-inline-start-color: var(--ui-cyan)
+
 .f-select__option
+  display: block
   font-size: clamp(0.7rem, 3vw, 1rem)
 
 .label-text
+  margin: 0 0 0.25rem 0.25rem
   font-size: clamp(0.75rem, 3.2vw, 1.1rem)
+  letter-spacing: 0.08em
+  text-transform: uppercase
+  color: var(--ui-dim)
 
 .text, .label-text
-  text-shadow: 3px 3px 0 #000, -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000, 1px 1px 0 #000
+  font-weight: 700
+  text-transform: uppercase
+  letter-spacing: 0.05em
+  color: var(--ui-text)
+  text-shadow: var(--ui-text-outline)
 
-/* Custom Scrollbar for that game feel */
+.label-text
+  color: var(--ui-dim)
+
+/* Custom Scrollbar: a thin machined rail */
 .custom-scrollbar
   &::-webkit-scrollbar
-    width: 12px
+    width: 10px
 
   &::-webkit-scrollbar-track
-    background: #0a1425
-    border-radius: 10px
-    margin: 8px
+    background: var(--ui-ink)
+    margin: 4px
 
   &::-webkit-scrollbar-thumb
-    background: #50aaff
-    border: 3px solid #0f1a30
-    border-radius: 10px
+    background: var(--ui-cyan)
+    border: 2px solid var(--ui-ink)
 
     &:hover
-      background: #2266ff
+      background: var(--ui-cyan-hi)
 
 /* Transition Animations */
 .pop-enter-active, .pop-leave-active

@@ -656,6 +656,10 @@ export default {
     'off': 'Nonaktif',
     'close': 'Tutup',
     'replayIntro': 'Putar ulang intro',
+    'resetProgress': "Atur ulang progres",
+    'resetAsk': "Atur ulang semua progres?",
+    'resetBody': "Flux mulai lagi dari level 1: perlengkapan, baut, keterampilan, statistik, dan sektor yang terbuka dihapus, dan cerita dimulai dari awal. Pengaturanmu tetap ada. Ini tidak dapat dibatalkan.",
+    'resetConfirm': "Atur ulang semuanya",
     'keyboard': {
       'auto': 'Deteksi tata letak keyboard',
       'layout': 'Tata letak keyboard',

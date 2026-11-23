@@ -229,3 +229,115 @@ describe('checkpoint flushes', () => {
     expect(cloud.ma_user_haptics).toBe(true)
   })
 })
+
+// ─── Options → Reset progress ───────────────────────────────────────────────
+//
+// THE BUG: on CrazyGames the reset was undone by the reload. The wipe scored 0,
+// so the next hydrate's "higher progress wins" restored the cloud's old run
+// whenever the wiped save had not reached `sdk.data` first.
+
+/** A reload: the module graph and the in-memory blob are gone, the SDK's cloud
+ *  store is all that is left (cloud-only build, raw localStorage never holds a save). */
+const reloadAndBoot = async (data: ReturnType<typeof makeFakeData>) => {
+  localStorage.clear()
+  vi.resetModules()
+  await bootCloudOnly(data)
+  const { initProfile, profile } = await import('@/game/state/profile')
+  initProfile()
+  return profile
+}
+
+describe('reset progress survives the reload', () => {
+  it('a reset is on the cloud before the page reloads, and the reload boots a fresh game', async () => {
+    const data = await seededCloud(true)
+    await bootCloudOnly(data)
+    const { initProfile, profile, resetProgress } = await import('@/game/state/profile')
+    initProfile()
+    expect(profile.level).toBe(7)
+
+    const { flushSaveForReset } = await import('@/use/useSaveStatus')
+    resetProgress()
+    expect(await flushSaveForReset()).toBe(true)
+
+    const cloud = JSON.parse(data.store.get(STATE_KEY) || '{}')
+    expect(cloud.ma_level).toBe(1)
+    expect(cloud.ma_bolts).toBe(0)
+    expect(cloud.ma_mission).toBeNull()
+    expect(cloud.ma_reset_at).toBeGreaterThan(0)
+    // The settings are not progress: they stay.
+    expect(cloud.ma_user_language).toBe('es')
+
+    const after = await reloadAndBoot(data)
+    expect(after.level).toBe(1)
+    expect(after.bolts).toBe(0)
+    expect(after.world.tutorialDone).toBe(false)
+    const { bootTarget } = await import('@/game/flow')
+    expect(bootTarget().kind).not.toBe('mission')
+  })
+
+  it('a reset still lands when the boot hydrate had failed (cloud unreachable at boot)', async () => {
+    const data = await seededCloud()
+    // The manifest read throws until the SDK settles → failed-retrying.
+    const realGet = data.getItem.getMockImplementation()!
+    let down = true
+    data.getItem.mockImplementation(async (k: string) => {
+      if (down) throw new Error('sdk offline')
+      return realGet(k)
+    })
+    const { SaveManager } = await import('@/utils/save/SaveManager')
+    const { CrazyGamesStrategy } = await import('@/utils/save/CrazyGamesStrategy')
+    const { installSaveStatus, flushSaveForReset } = await import('@/use/useSaveStatus')
+    const manager = new SaveManager(new CrazyGamesStrategy(() => data), window.localStorage, { blob: { persistToRaw: false } })
+    installSaveStatus(manager)
+    await manager.init()
+    expect(manager.hydrateState).toBe('failed-retrying')
+
+    const { resetProgress } = await import('@/game/state/profile')
+    resetProgress()
+    expect(await flushSaveForReset()).toBe(true)
+    down = false
+    manager.dispose()
+
+    const after = await reloadAndBoot(data)
+    expect(after.level).toBe(1)
+    expect(after.bolts).toBe(0)
+  })
+
+  it('reports failure when the SDK keeps rejecting the write', async () => {
+    const data = await seededCloud()
+    await bootCloudOnly(data)
+    const { resetProgress } = await import('@/game/state/profile')
+    const { flushSaveForReset } = await import('@/use/useSaveStatus')
+    data.setItem.mockRejectedValue(new Error('quota'))
+    resetProgress()
+    expect(await flushSaveForReset()).toBe(false)
+  })
+
+  it('an open mission cannot write the old run back after the reset', async () => {
+    const data = await seededCloud(true)
+    await bootCloudOnly(data)
+    const { initProfile, profile, resetProgress, saveProfile, writeSnapshot } = await import('@/game/state/profile')
+    const { storyQuest } = await import('@/game/data/quests')
+    const { SECTOR_BY_ID } = await import('@/game/data/regions')
+    initProfile()
+    const { flushSaveForReset } = await import('@/use/useSaveStatus')
+    resetProgress()
+    // A mission still ticking behind the modal checkpoints before the reload.
+    profile.level = 9
+    saveProfile()
+    writeSnapshot(snapshot(storyQuest(SECTOR_BY_ID.blaze, 7, 0)) as never)
+    await flushSaveForReset()
+    const cloud = JSON.parse(data.store.get(STATE_KEY) || '{}')
+    expect(cloud.ma_level).toBe(1)
+    expect(cloud.ma_mission).toBeNull()
+  })
+
+  it('a raw-localStorage build: the local reset beats the cloud copy that never got it', async () => {
+    // Local reset (score 0) vs a cloud save with the old run: the later resetAt wins.
+    const { decideMerge, computeMeta } = await import('@/utils/save/SaveMergePolicy')
+    const cloudMeta = { savedAt: '2026-09-20T00:00:00.000Z', progressScore: 12000, schemaVersion: 1, maxStage: 7 }
+    const local = computeMeta({ get: (k) => (k === STATE_KEY ? JSON.stringify({ ma_level: 1, ma_reset_at: 1_800_000_000_000 }) : null) })
+    expect(local.progressScore).toBe(0)
+    expect(decideMerge(local, cloudMeta).kind).toBe('local-wins')
+  })
+})

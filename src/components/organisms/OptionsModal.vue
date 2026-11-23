@@ -9,6 +9,9 @@ import FModal from '@/components/molecules/FModal.vue'
 import FButton from '@/components/atoms/FButton.vue'
 import FSlider from '@/components/atoms/FSlider.vue'
 import FSelect from '@/components/atoms/FSelect.vue'
+import ConfirmDialog from '@/components/atoms/ConfirmDialog.vue'
+import { resetProgress } from '@/game/state/profile'
+import { flushSaveForReset } from '@/use/useSaveStatus'
 import { LANGUAGES, LANGUAGE_AUTONYMS, DIFFICULTY } from '@/utils/enums'
 import { bcp47For } from '@/i18n/localeTag'
 import { hapticsAvailable, hapticsEnabled, setHapticsEnabled } from '@/use/useHaptics'
@@ -159,6 +162,19 @@ const startCapture = (a: Action): void => {
   capturing.value = a
   window.addEventListener('keydown', onCapture, true)
 }
+// ─── Reset progress ─────────────────────────────────────────────────────────
+// Wipes the run (never the settings), pushes the empty save to the cloud, then
+// reloads: every module holding a copy of the old run starts clean, and the
+// game opens on its first launch again.
+const resetAsking = ref(false)
+const doReset = async (): Promise<void> => {
+  resetAsking.value = false
+  resetProgress()
+  // Reload only once the backend has the wiped save: on CrazyGames the reload
+  // drops the in-memory copy, so a reset the cloud never got is the old run again.
+  await flushSaveForReset()
+  window.location.reload()
+}
 watch(currentTab, stopCapture)
 onUnmounted(stopCapture)
 </script>
@@ -271,15 +287,27 @@ onUnmounted(stopCapture)
           span.bind-name {{ t(`options.actions.${a}`) }}
           button.bind-key(type="button" :class="{ waiting: capturing === a }" @click="startCapture(a)") {{ capturing === a ? '…' : keyLabel(primaryCode(a)) }}
 
+    ConfirmDialog(
+      v-if="resetAsking"
+      :title="t('options.resetAsk')"
+      :confirm-label="t('options.resetConfirm')"
+      danger
+      @confirm="doReset"
+      @cancel="resetAsking = false"
+    ) {{ t('options.resetBody') }}
+
     template(#footer)
       div.flex.flex-wrap.items-center.justify-center.gap-2
         FButton(v-if="showPrivacyLinks && privacyPolicyUrl" class="px-4 sm:px-6" type="secondary" @click="openPrivacyPolicy") {{ t('privacy.policy') }}
         FButton(v-if="showPrivacyLinks && privacyOptionsRequired" class="px-4 sm:px-6" type="secondary" @click="showPrivacyOptions") {{ t('privacy.settings') }}
         FButton(v-if="canReplayIntro" class="px-4 sm:px-6" type="secondary" @click="emit('replayIntro')") {{ t('options.replayIntro') }}
+        //- Start over (General tab). In the footer so it is always on screen, never under a scroll; danger tone and a second question before it does anything.
+        FButton.reset-progress(v-if="currentTab === 'general'" class="px-4 sm:px-6" type="danger" @click="resetAsking = true") {{ t('options.resetProgress') }}
         FButton(class="px-6 sm:px-8" @click="emit('close')") {{ t('options.close') }}
 </template>
 
 <style lang="sass" scoped>
+@use '@/assets/css/tech' as *
 .gameplay-grid
   display: grid
   grid-template-columns: 1fr
@@ -305,9 +333,9 @@ span
   align-items: center
   justify-content: space-between
   gap: 8px
-  padding: 3px 4px
-  border-radius: 8px
+  padding: 3px 6px
   background: rgba(0, 0, 0, 0.22)
+  +tech-cut(0.5em)
 .bind-name
   color: #fff
   font-size: clamp(11px, 2.4vmin, 13px)
@@ -315,26 +343,30 @@ span
 .bind-key
   min-width: 2.4em
   height: 1.9em
-  padding: 0 0.45em
-  border-radius: 0.4em
-  background: #f4f7ff
-  border: 2px solid #141a33
-  box-shadow: 0 0.18em 0 #141a33
-  color: #141a33
-  font-family: var(--font-pixel)
-  font-size: 11px
+  padding: 0 0.7em
+  color: var(--ui-cyan-hi)
+  font-family: var(--font-ui)
+  font-weight: 700
+  font-size: 12px
+  text-shadow: none
   cursor: pointer
+  +tech-plate(var(--ui-cyan), linear-gradient(180deg, var(--ui-deep-1), var(--ui-deep-2)), 0.4em, var(--ui-edge), false)
+  // Waiting for the key press: gold and breathing.
   &.waiting
-    background: #ffd84a
+    --plate-edge: var(--ui-gold)
+    --plate-fill: #{tech-fill(var(--ui-gold), 34%)}
+    color: var(--ui-gold-hi)
     animation: key-wait 0.9s ease-in-out infinite
 .reset-keys
-  padding: 2px 10px
-  border-radius: 8px
-  border: 2px solid #141a33
-  background: #6f8cff
-  color: #fff
+  padding: 0.25em 1em
+  color: var(--ui-text)
+  font-family: var(--font-ui)
+  font-weight: 700
   font-size: 11px
+  letter-spacing: 0.04em
+  text-transform: uppercase
   cursor: pointer
+  +tech-plate(var(--ui-blue), tech-fill(var(--ui-blue), 26%), 0.45em, var(--ui-edge), false)
   &:disabled
     opacity: 0.45
     cursor: default

@@ -681,6 +681,10 @@ export default {
     'off': 'Desligado',
     'close': 'Fechar',
     'replayIntro': 'Rever a introdução',
+    'resetProgress': "Repor progresso",
+    'resetAsk': "Repor todo o progresso?",
+    'resetBody': "O Flux recomeça no nível 1: equipamento, parafusos, competências, estatísticas e setores desbloqueados são apagados e a história recomeça. As tuas definições mantêm-se. Isto não pode ser desfeito.",
+    'resetConfirm': "Repor tudo",
     'keyboard': {
       'auto': 'Detetar esquema do teclado',
       'layout': 'Esquema do teclado',

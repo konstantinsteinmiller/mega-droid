@@ -45,6 +45,7 @@ const chips = computed(() => deltaChips(cmp.value, props.compact ? 3 : 4))
 </script>
 
 <style scoped lang="sass">
+@use '@/assets/css/tech' as *
 .loot
   display: flex
   align-items: flex-start
@@ -56,11 +57,9 @@ const chips = computed(() => deltaChips(cmp.value, props.compact ? 3 : 4))
   height: clamp(48px, 11vmin, 64px)
   padding: 10px
   box-sizing: border-box
-  border-radius: 14px
-  border: 3px solid #141a33
-  background: radial-gradient(circle at 40% 30%, #ffffff, var(--rc) 70%)
-  box-shadow: 0 0 16px var(--rc)
-  color: #141a33
+  color: #fff
+  filter: drop-shadow(0 0 0.5em color-mix(in srgb, var(--rc) 55%, transparent))
+  +tech-plate(var(--rc), tech-fill(var(--rc), 34%), 0.5em, var(--ui-edge), false)
   :deep(.game-icon)
     width: 100%
     height: 100%
@@ -68,8 +67,7 @@ const chips = computed(() => deltaChips(cmp.value, props.compact ? 3 : 4))
   width: clamp(36px, 8vmin, 46px)
   height: clamp(36px, 8vmin, 46px)
   padding: 7px
-  border-radius: 11px
-  box-shadow: none
+  filter: none
 .l-body
   display: flex
   flex-direction: column
@@ -83,7 +81,7 @@ const chips = computed(() => deltaChips(cmp.value, props.compact ? 3 : 4))
 .l-name
   font-size: clamp(15px, 3.4vmin, 20px)
   color: var(--rc)
-  text-shadow: 0 2px 0 #141a33
+  text-shadow: var(--ui-text-outline)
   line-height: 1.1
 .compact .l-name
   font-size: clamp(13px, 2.8vmin, 16px)
@@ -91,14 +89,12 @@ const chips = computed(() => deltaChips(cmp.value, props.compact ? 3 : 4))
   display: inline-flex
   align-items: center
   gap: 3px
-  padding: 2px 8px 2px 4px
-  border-radius: 999px
-  border: 2px solid #141a33
-  background: linear-gradient(#b8ff9a, #3fcf5a)
+  padding: 2px 9px 2px 5px
   color: #0e2a14
   font-size: clamp(11px, 2.3vmin, 13px)
   font-weight: 700
   white-space: nowrap
+  +tech-plate(#3fcf5a, linear-gradient(180deg, #b8ff9a, #3fcf5a), 0.35em, 1px, false)
   :deep(.game-icon)
     width: 1.1em
     height: 1.1em
@@ -127,11 +123,10 @@ const chips = computed(() => deltaChips(cmp.value, props.compact ? 3 : 4))
     gap: 4px
     white-space: nowrap
   .chip
-    padding: 1px 7px
-    border-radius: 8px
+    padding: 1px 8px
     font-size: clamp(11px, 2.3vmin, 13px)
     line-height: 1.5
-    background: rgba(0, 0, 0, 0.35)
+    +tech-plate(var(--ui-slate), linear-gradient(180deg, var(--ui-deep-2), var(--ui-deep-3)), 0.35em, 1px, false)
   .plus
     color: #8dff7a
   .minus

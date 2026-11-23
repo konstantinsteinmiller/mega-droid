@@ -26,6 +26,7 @@ const shown = computed(() => (hud.skyT < 10 ? formatTenths(hud.skyT, locale.valu
 </script>
 
 <style scoped lang="sass">
+@use '@/assets/css/tech' as *
 .sky-clock
   position: absolute
   // On the right, under the status buttons: the middle of the top is the
@@ -37,12 +38,10 @@ const shown = computed(() => (hud.skyT < 10 ? formatTenths(hud.skyT, locale.valu
   flex-direction: column
   align-items: center
   gap: 4px
-  padding: 4px 14px 7px
-  border-radius: 14px
-  border: 3px solid #141a33
-  background: rgba(11, 20, 51, 0.82)
-  box-shadow: 0 4px 0 rgba(0, 0, 0, 0.35), inset 0 0 0 2px rgba(127, 244, 255, 0.25)
+  padding: 0.3em 1.1em 0.5em
   pointer-events: none
+  filter: drop-shadow(0 0.2em 0 rgba(0, 0, 0, 0.35))
+  +tech-plate(var(--ui-cyan), tech-fill(var(--ui-cyan), 16%), 0.7em, var(--ui-edge), false)
 .digits
   font-family: var(--font-pixel)
   font-size: clamp(22px, 5vmin, 34px)
@@ -55,13 +54,13 @@ const shown = computed(() => (hud.skyT < 10 ? formatTenths(hud.skyT, locale.valu
 .pip
   width: 10px
   height: 10px
-  border-radius: 50%
-  border: 2px solid #141a33
   background: #2a3352
+  +tech-cut(3px)
   &.up
-    background: radial-gradient(circle at 40% 35%, #dff1ff, #3c8dff 60%)
+    background: linear-gradient(180deg, #dff1ff, #3c8dff)
 .hurry
-  box-shadow: 0 4px 0 rgba(0, 0, 0, 0.35), inset 0 0 0 2px rgba(255, 74, 90, 0.6)
+  --plate-edge: var(--ui-danger)
+  --plate-fill: #{tech-fill(var(--ui-danger), 30%)}
   animation: hurry 0.5s ease-in-out infinite alternate
   .digits
     color: #ff6a74

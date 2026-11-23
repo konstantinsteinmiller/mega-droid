@@ -25,6 +25,13 @@ export const STORY_KEY = 'ma_story'
 export const QUESTS_DONE_KEY = 'ma_quests_done'
 /** Bolts — the single currency. */
 export const BOLTS_KEY = 'ma_bolts'
+/**
+ * Epoch ms of the player's last "Reset progress". It rides the blob (and, via
+ * `computeMeta`, the meta) to every backend: the merge policy treats a save with
+ * a LATER reset as the newer life and lets it beat a bigger score, which is what
+ * makes a reset stick instead of the cloud's old progress "winning" it back.
+ */
+export const RESET_AT_KEY = 'ma_reset_at'
 
 // ─── Structured progress ────────────────────────────────────────────────────
 

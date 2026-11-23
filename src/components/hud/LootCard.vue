@@ -68,6 +68,7 @@ onUnmounted(() => {
 </script>
 
 <style scoped lang="sass">
+@use '@/assets/css/tech' as *
 .loot-card
   position: absolute
   left: 50%
@@ -77,10 +78,18 @@ onUnmounted(() => {
   z-index: 3
   max-width: min(92vw, 380px)
   padding: clamp(10px, 2.2vmin, 14px) clamp(12px, 2.8vmin, 18px)
-  border-radius: 18px
-  border: 3px solid var(--rc)
-  background: linear-gradient(rgba(20, 30, 70, 0.92), rgba(11, 20, 51, 0.92))
-  box-shadow: 0 6px 0 rgba(0, 0, 0, 0.35), 0 0 24px color-mix(in srgb, var(--rc) 60%, transparent)
+  box-sizing: border-box
+  // The tag hangs off the top edge, which a clip-path here would cut: the
+  // plate is a pseudo-element behind the content.
+  isolation: isolate
+  filter: drop-shadow(0 0 0.8em color-mix(in srgb, var(--rc) 50%, transparent))
+  &::before
+    content: ''
+    position: absolute
+    inset: 0
+    z-index: -1
+    pointer-events: none
+    +tech-plate(var(--rc), linear-gradient(180deg, color-mix(in srgb, var(--rc) 14%, var(--ui-deep-2)), var(--ui-deep-3)), 0.8rem)
   pointer-events: auto
   cursor: pointer
   -webkit-tap-highlight-color: transparent
@@ -98,13 +107,13 @@ onUnmounted(() => {
   top: -11px
   left: 14px
   padding: 1px 8px
-  border-radius: 8px
-  border: 2px solid #141a33
-  background: #ffd84a
-  color: #141a33
-  font-family: var(--font-pixel)
-  font-size: 9px
+  color: var(--ui-ink)
+  font-family: var(--font-ui)
+  font-weight: 700
+  font-size: 10px
   line-height: 16px
+  text-transform: uppercase
+  +tech-plate(var(--ui-gold), linear-gradient(180deg, var(--ui-gold-hi), var(--ui-gold)), 0.3rem, 1px, false)
 .loot-enter-active
   animation: lc-in 0.45s cubic-bezier(0.2, 1.6, 0.4, 1)
 .loot-leave-active

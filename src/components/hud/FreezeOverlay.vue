@@ -52,6 +52,7 @@ const off = () => currentMission()?.killCamsOff()
 </script>
 
 <style scoped lang="sass">
+@use '@/assets/css/tech' as *
 .freeze
   position: absolute
   inset: 0
@@ -80,11 +81,9 @@ const off = () => currentMission()?.killCamsOff()
   display: flex
   align-items: center
   gap: 6px
-  padding: 4px 10px 4px 6px
-  border-radius: 999px
-  background: rgba(20, 26, 51, 0.7)
-  border: 2px solid rgba(255, 255, 255, 0.45)
+  padding: 0.3em 1em 0.3em 0.6em
   color: #fff
+  +tech-plate(var(--ui-cyan), tech-fill(var(--ui-cyan), 16%), 0.6em, var(--ui-edge), false)
   font-family: var(--font-pixel)
   font-size: clamp(12px, 2.6vmin, 16px)
   .ic

@@ -681,6 +681,10 @@ export default {
     'off': 'Pois',
     'close': 'Sulje',
     'replayIntro': 'Katso intro uudelleen',
+    'resetProgress': "Nollaa edistyminen",
+    'resetAsk': "Nollataanko kaikki edistyminen?",
+    'resetBody': "Flux aloittaa alusta tasolta 1: hänen varusteensa, pultit, taitonsa, tilastonsa ja avatut sektorit poistetaan ja tarina alkaa alusta. Asetuksesi säilyvät. Tätä ei voi perua.",
+    'resetConfirm': "Nollaa kaikki",
     'keyboard': {
       'auto': 'Tunnista näppäimistöasettelu',
       'layout': 'Näppäimistöasettelu',

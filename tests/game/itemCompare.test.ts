@@ -97,3 +97,25 @@ describe('the loot card chips (#158)', () => {
     expect(chips.hidden).toBe(2)
   })
 })
+
+// The Armory's "what if": the Systems stats with one piece worn in place of
+// another, computed without touching what is worn.
+describe('stats with a piece swapped in', () => {
+  it('shows the gain of a better helmet and leaves the worn one alone', async () => {
+    const { profile, computeStats, armorTotal } = await import('@/game/state/profile')
+    const worn = item({ id: 'worn', ilvl: 1 })
+    const found = item({ id: 'found', ilvl: 8, rarity: 'tuned', affixes: [{ id: 'hp', v: 9 }] })
+    profile.inv.items.push(worn, found)
+    profile.inv.equipped.helmet = 'worn'
+    const before = computeStats()
+    const armorBefore = armorTotal()
+    const after = computeStats(undefined, { slot: 'helmet', id: 'found' })
+    expect(after.maxHp - before.maxHp).toBe(9)
+    expect(armorTotal({ slot: 'helmet', id: 'found' })).toBeGreaterThan(armorBefore)
+    // Nothing was worn by the preview.
+    expect(profile.inv.equipped.helmet).toBe('worn')
+    expect(computeStats().maxHp).toBe(before.maxHp)
+    profile.inv.items.splice(profile.inv.items.findIndex(i => i.id === 'found'), 1)
+    profile.inv.items.splice(profile.inv.items.findIndex(i => i.id === 'worn'), 1)
+  })
+})

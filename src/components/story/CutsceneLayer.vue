@@ -270,6 +270,7 @@ onUnmounted(() => {
 </script>
 
 <style scoped lang="sass">
+@use '@/assets/css/tech' as *
 @use '../hud/chargeRing'
 @use '../hud/kranck'
 // ── The start gate ──
@@ -324,12 +325,10 @@ onUnmounted(() => {
   align-items: center
   gap: 0.55em
   min-height: 56px
-  padding: 0.55em 1.5em 0.55em 1.1em
-  border-radius: 999px
-  border: 3px solid #141a33
-  background: linear-gradient(#ffd84a, #ffb020)
-  box-shadow: 0 5px 0 #141a33, 0 0 0 4px rgba(255, 216, 74, 0.25)
+  padding: 0.55em 1.7em 0.55em 1.3em
   color: #141a33
+  filter: drop-shadow(0 0 0.6em rgba(255, 216, 74, 0.45))
+  +tech-plate(#7a4a00, linear-gradient(180deg, #ffe27a, #ffb020), 0.8em, 2px, false)
   font-size: clamp(18px, 4.2vmin, 28px)
   font-weight: 700
   letter-spacing: 0.02em
@@ -458,33 +457,19 @@ onUnmounted(() => {
   left: 0
   top: 0
   max-width: min(64vw, 420px)
-  padding: 0.65em 1.1em 0.7em
-  background: radial-gradient(ellipse at 50% 30%, #c4162c, #6a0714 80%)
-  color: #fff4d6
-  border: 3px solid #ffd35a
-  outline: 3px solid #6a0714
-  box-shadow: 0 0 0 6px #ffd35a33, 0 6px 0 rgba(20, 0, 6, 0.55), 0 0 26px rgba(255, 45, 63, 0.55)
-  border-radius: 1.4em 1.4em 1.4em 0.3em
+  padding: 0.65em 1.4em 0.7em
+  color: var(--ui-text)
+  font-weight: 700
   font-size: clamp(14px, 3.1vmin, 24px)
   line-height: 1.2
   letter-spacing: 0.02em
   text-align: center
-  text-shadow: 0 2px 0 #3a0008
+  text-shadow: var(--ui-text-outline)
   transform-origin: 0% 100%
   pointer-events: none
   will-change: transform
-  &::before, &::after
-    content: ''
-    position: absolute
-    width: 10px
-    height: 10px
-    background: #ffd35a
-    transform: rotate(45deg)
-    top: -7px
-  &::before
-    left: 18%
-  &::after
-    right: 18%
+  // Dr. Vex's plate: the danger red, as his lines everywhere else.
+  +tech-plate(var(--ui-danger), tech-fill(var(--ui-danger), 30%), 0.9em)
 .vex-text
   display: -webkit-box
   -webkit-line-clamp: 3
@@ -506,10 +491,8 @@ onUnmounted(() => {
   position: relative
   width: clamp(140px, 30vmin, 260px)
   height: clamp(14px, 3vmin, 22px)
-  border: 3px solid #141a33
-  border-radius: 6px
-  background: #0b1433
   box-sizing: border-box
+  +tech-track(var(--ui-slate), 0.45em, 1px)
 .cells, .lit
   position: absolute
   inset: 3px
@@ -526,11 +509,9 @@ onUnmounted(() => {
 [dir="rtl"] .fill
   transform-origin: 100% 50%
 .lv
-  padding: 0.12em 0.5em
-  border: 3px solid #141a33
-  border-radius: 0.6em
-  background: #ffd84a
+  padding: 0.12em 0.6em
   color: #141a33
+  +tech-plate(#7a4a00, linear-gradient(180deg, #ffe27a, #ffd84a), 0.4em, 2px, false)
   font-size: clamp(12px, 2.6vmin, 18px)
   line-height: 1
   opacity: 0
@@ -547,21 +528,19 @@ onUnmounted(() => {
   position: absolute
   left: 0
   top: 0
-  padding: 0.15em 0.55em
-  border-radius: 0.5em
+  padding: 0.2em 0.8em
+  font-weight: 700
   font-size: clamp(12px, 2.5vmin, 18px)
   line-height: 1.1
   white-space: nowrap
   visibility: hidden
   pointer-events: none
   &.fort
-    background: rgba(106, 7, 20, 0.85)
     color: #ffd6dc
-    border: 2px solid #ff2d3f
+    +tech-plate(var(--ui-danger), tech-fill(var(--ui-danger), 34%), 0.45em, var(--ui-edge), false)
   &.scrap
-    background: rgba(8, 40, 64, 0.85)
     color: #dffcff
-    border: 2px solid #7ff4ff
+    +tech-plate(var(--ui-cyan), tech-fill(var(--ui-cyan), 26%), 0.45em, var(--ui-edge), false)
 
 // ── Atlas's captions: calm, cyan, low in the frame ──
 .atlas-line
@@ -574,13 +553,14 @@ onUnmounted(() => {
   align-items: center
   gap: 0.55em
   max-width: min(86vw, 520px)
-  padding: 0.4em 0.9em 0.45em 0.6em
-  border-radius: 999px
-  background: rgba(6, 22, 40, 0.78)
-  border: 2px solid rgba(127, 244, 255, 0.75)
-  color: #dffcff
+  padding: 0.45em 1.3em 0.5em 0.8em
+  color: var(--ui-text)
+  font-weight: 700
+  text-shadow: var(--ui-text-outline)
   font-size: clamp(13px, 2.8vmin, 20px)
   line-height: 1.15
+  // Atlas's plate: the blue of his lines in a mission.
+  +tech-plate(var(--ui-blue), tech-fill(var(--ui-blue), 24%), 0.7em, var(--ui-edge), false)
   visibility: hidden
   pointer-events: none
   .atlas-glyph
@@ -619,28 +599,26 @@ onUnmounted(() => {
   gap: 0.45em
   min-width: 48px
   min-height: 48px
-  padding: 0 1em 0 1.1em
+  padding: 0 1.3em
   box-sizing: border-box
-  border-radius: 999px
-  border: 2px solid rgba(255, 255, 255, 0.7)
-  background: rgba(20, 26, 51, 0.72)
-  color: #fff
+  color: var(--ui-text)
   font-family: var(--font-ui)
+  font-weight: 700
   font-size: clamp(15px, 2.6vmin, 19px)
   line-height: 1
-  letter-spacing: 0.02em
+  letter-spacing: 0.04em
+  text-transform: uppercase
+  text-shadow: var(--ui-text-outline)
   cursor: pointer
   touch-action: manipulation
-  transition: background 0.15s, border-color 0.15s
+  +tech-plate(var(--ui-cyan), tech-fill(var(--ui-cyan), 24%), 0.6em, var(--ui-edge), false)
   @media (hover: hover)
     &:hover
-      background: rgba(40, 52, 96, 0.9)
-      border-color: #fff
+      --plate-edge: var(--ui-cyan-hi)
   &:active
-    background: rgba(40, 52, 96, 0.95)
+    --plate-fill: #{tech-fill(var(--ui-cyan), 36%)}
   &:focus-visible
-    outline: 3px solid #ffd84a
-    outline-offset: 2px
+    --plate-edge: var(--ui-gold)
 .skip-icon
   display: block
   width: 1.1em
@@ -655,14 +633,14 @@ onUnmounted(() => {
   display: inline-flex
   align-items: center
   gap: 0.5em
-  padding: 0.3em 0.8em 0.3em 0.3em
-  border-radius: 999px
-  background: rgba(20, 26, 51, 0.55)
-  color: rgba(255, 255, 255, 0.85)
+  padding: 0.3em 1.1em 0.3em 0.3em
+  color: var(--ui-dim)
+  font-weight: 700
   font-size: clamp(13px, 2.1vmin, 16px)
   line-height: 1.1
   white-space: nowrap
   pointer-events: none
+  +tech-plate(var(--ui-slate), var(--ui-glass-soft), 0.55em, var(--ui-edge), false)
 [dir="rtl"] .hold-hint
   padding: 0.3em 0.3em 0.3em 0.8em
 .hold-key
@@ -692,29 +670,28 @@ onUnmounted(() => {
 // The space bar: a bar in a cap (shapes, never words — as `KeyCap.vue`).
 .spacebar
   position: relative
-  width: 24px
-  height: 12px
-  border-radius: 3px
-  background: #f4f7ff
-  border: 2px solid #141a33
-  box-shadow: 0 2px 0 #141a33
+  width: 26px
+  height: 15px
   box-sizing: border-box
-  &::after
-    content: ''
-    position: absolute
-    left: 3px
-    right: 3px
-    bottom: 2px
-    height: 2px
-    border-radius: 1px
-    background: #9aa6c8
+  +tech-plate(var(--ui-cyan), linear-gradient(180deg, var(--ui-deep-1), var(--ui-deep-2)), 5px, var(--ui-edge), false)
+.spacebar::after
+  content: ''
+  position: absolute
+  left: 4px
+  right: 4px
+  top: 50%
+  height: 2px
+  margin-top: -1px
+  background: var(--ui-cyan-hi)
 // Held: the cap pressed down, lit, and the words brighten.
 .hold-hint.held
-  color: #fff
+  color: var(--ui-text)
   .spacebar
     transform: translateY(2px)
-    box-shadow: none
-    background: #ffd84a
+    --plate-edge: var(--ui-gold)
+    --plate-fill: #{tech-fill(var(--ui-gold), 60%)}
+.hold-hint.held .spacebar::after
+  background: var(--ui-ink)
 .skip-enter-active, .skip-leave-active
   transition: opacity 0.25s
 .skip-enter-from, .skip-leave-to

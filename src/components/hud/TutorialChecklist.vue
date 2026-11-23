@@ -35,19 +35,28 @@ const point = (id: string) => currentMission()?.pointToLesson(id as TrainId)
 </script>
 
 <style scoped lang="sass">
+@use '@/assets/css/tech' as *
 .checklist
   position: absolute
   right: calc(env(safe-area-inset-right, 0px) + clamp(8px, 2vmin, 16px))
   top: calc(env(safe-area-inset-top, 0px) + clamp(52px, 12vh, 84px))
   margin: 0
-  padding: 5px
+  padding: 8px 6px
   list-style: none
   display: flex
   flex-direction: column
   gap: 5px
-  border-radius: 14px
-  background: rgba(10, 14, 30, 0.45)
   z-index: 3
+  // The rail is a plate behind the chips (a clip-path here would cut the
+  // ticks hanging off them).
+  isolation: isolate
+  &::before
+    content: ''
+    position: absolute
+    inset: 0
+    z-index: -1
+    pointer-events: none
+    +tech-plate(var(--ui-cyan), linear-gradient(180deg, color-mix(in srgb, var(--ui-deep-2) 80%, transparent), color-mix(in srgb, var(--ui-deep-3) 78%, transparent)), 0.5rem, var(--ui-edge), false)
 @media (max-aspect-ratio: 1/1)
   .checklist
     top: calc(env(safe-area-inset-top, 0px) + clamp(96px, 15vh, 130px))
@@ -58,9 +67,10 @@ const point = (id: string) => currentMission()?.pointToLesson(id as TrainId)
   width: clamp(26px, 5.4vmin, 34px)
   height: clamp(26px, 5.4vmin, 34px)
   border-radius: 50%
-  border: 2px solid rgba(255, 255, 255, 0.55)
-  background: rgba(20, 26, 51, 0.8)
-  color: rgba(255, 255, 255, 0.85)
+  box-sizing: border-box
+  border: var(--ui-edge) solid var(--ui-slate)
+  background: tech-fill(var(--ui-slate), 16%)
+  color: var(--ui-slate-hi)
   cursor: pointer
   touch-action: none
   // The HUD layer passes pointers through; the buttons must take them back.
@@ -69,13 +79,14 @@ const point = (id: string) => currentMission()?.pointToLesson(id as TrainId)
     width: 62%
     height: 62%
   &.current
-    border-color: #ffd84a
-    color: #ffd84a
+    border-color: var(--ui-gold)
+    background: tech-fill(var(--ui-gold), 24%)
+    color: var(--ui-gold-hi)
     animation: cl-ring 1.4s ease-in-out infinite
   &.done
     cursor: default
-    border-color: #4fd19a
-    color: rgba(255, 255, 255, 0.5)
+    border-color: var(--ui-ok)
+    color: rgba(241, 246, 255, 0.5)
 .tick
   position: absolute
   right: -4px

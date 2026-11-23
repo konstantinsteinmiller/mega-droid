@@ -1,14 +1,14 @@
-// Shared panel chrome for hub tabs (a dark glass sheet with a cyan rim).
+// Shared panel chrome for hub tabs: a tech plate (cut corners, cyan edge, brackets).
+@use '@/assets/css/tech' as *
+
 .sheet
   display: flex
   flex-direction: column
   min-height: 0
   max-height: 100%
-  padding: clamp(8px, 2vmin, 14px)
-  border-radius: 18px
-  border: 3px solid #141a33
-  background: linear-gradient(rgba(22, 36, 78, 0.92), rgba(11, 20, 51, 0.94))
-  box-shadow: 0 6px 0 rgba(0, 0, 0, 0.35), inset 0 0 0 2px rgba(127, 244, 255, 0.18)
+  box-sizing: border-box
+  padding: clamp(12px, 2.6vmin, 18px)
+  +tech-plate(var(--ui-cyan), linear-gradient(180deg, color-mix(in srgb, var(--ui-deep-2) 94%, transparent), color-mix(in srgb, var(--ui-deep-3) 95%, transparent)), 1rem)
 
 .scroll
   flex: 1
@@ -19,7 +19,7 @@
   gap: 8px
   padding-right: 2px
   scrollbar-width: thin
-  scrollbar-color: #3a5a9a transparent
+  scrollbar-color: var(--ui-cyan) transparent
 
 .section-title
   display: flex
@@ -28,9 +28,10 @@
   gap: 8px
   margin-top: 4px
   font-size: clamp(11px, 2.4vmin, 14px)
-  color: #ffd84a
+  color: var(--ui-gold)
+  font-weight: 700
   text-transform: uppercase
-  letter-spacing: 0.06em
+  letter-spacing: 0.1em
 
 @media (orientation: portrait)
   .sheet

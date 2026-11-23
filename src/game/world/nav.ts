@@ -42,7 +42,7 @@ export interface Nav {
   /** Radius of the post standing on each grid vertex ((w + 1) × (h + 1),
    *  0 = none): the wall-corner pilasters and door-frame posts the level
    *  mesh draws there. They stand proud of the wall line, so sight (and a
-   *  shot) grazing a corner or a doorway stops on them (flat maps only). */
+   *  shot) grazing a corner or a doorway stops on them. */
   posts?: Float32Array
 }
 
@@ -70,7 +70,11 @@ export const createNav = (map: MapData): Nav => {
   if (map.terrain) {
     nav.plats = []
     nav.links = terrainLinks(map)
-  } else nav.posts = vertexPosts(map)
+  }
+  // The posts stand on stage maps too (their mesh draws the same pilasters and
+  // door frames): without them a shot or a glance went straight through a
+  // doorway's post or a corner pilaster, the drawn column no obstacle at all.
+  nav.posts = vertexPosts(map)
   return nav
 }
 
@@ -84,7 +88,19 @@ const vertexPosts = (map: MapData): Float32Array => {
   for (let j = 0; j <= map.h; j++) {
     for (let i = 0; i <= map.w; i++) {
       const n = +walk(i - 1, j - 1) + +walk(i, j - 1) + +walk(i - 1, j) + +walk(i, j)
-      if (n > 0 && n < 4) posts[j * W1 + i] = PILASTER_R
+      if (n === 0 || n === 4) continue
+      // A stage's mesh leaves a corridor's straight joints bare (one every 3 m on
+      // both sides read as pillars in the way): two corridor cells side by side
+      // along a wall, no pilaster, so no post either.
+      if (map.terrain && n === 2) {
+        const tl = walk(i - 1, j - 1), tr = walk(i, j - 1), bl = walk(i - 1, j), br = walk(i, j)
+        if ((tl && tr) || (bl && br) || (tl && bl) || (tr && br)) {
+          const at = (ci: number, cj: number): number => map.cell[cj * map.w + ci]!
+          const cells = [tl && at(i - 1, j - 1), tr && at(i, j - 1), bl && at(i - 1, j), br && at(i, j)].filter(Boolean)
+          if (cells.every(c => c === Cell.Corridor)) continue
+        }
+      }
+      posts[j * W1 + i] = PILASTER_R
     }
   }
   for (const d of map.doors ?? []) {

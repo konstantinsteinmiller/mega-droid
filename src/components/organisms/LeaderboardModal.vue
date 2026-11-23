@@ -235,6 +235,7 @@ watch(model, (open) => {
 </template>
 
 <style scoped lang="sass">
+@use '@/assets/css/tech' as *
 // One grid template, shared by the header and every row, so the columns line up
 // without a table and without a fixed width anywhere. The name column is the
 // only flexible one — the three numbers are as wide as their content and no
@@ -284,19 +285,18 @@ $cols-portal: clamp(1.6rem, 8vw, 2.4rem) minmax(0, 1fr) clamp(2rem, 9vw, 3rem)
   align-items: center
   gap: clamp(0.3rem, 2vw, 0.6rem)
   padding: clamp(0.22rem, 1.2vw, 0.42rem) clamp(0.3rem, 1.6vw, 0.6rem)
-  border: 2px solid transparent
-  border-radius: clamp(0.35rem, 1.8vw, 0.6rem)
-  background-color: rgba(0, 0, 0, 0.22)
+  --row-edge: transparent
+  --row-fill: rgba(0, 0, 0, 0.22)
+  +tech-plate(var(--row-edge), var(--row-fill), 0.5em, 2px, false)
 
   // Zebra striping rather than a border per row: 100 rows of border is a wall.
   &:nth-child(even)
-    background-color: rgba(0, 0, 0, 0.08)
+    --row-fill: rgba(0, 0, 0, 0.08)
 
   // The row the player came here to find.
   &.is-you
-    border-color: #ffcd00
-    background-image: linear-gradient(to bottom, #3a4a24, #2a3a18)
-    background-color: transparent
+    --row-edge: var(--ui-gold)
+    --row-fill: #{tech-fill(var(--ui-gold), 24%)}
 
 .board-row__rank
   color: #ffd93c
@@ -360,9 +360,7 @@ $cols-portal: clamp(1.6rem, 8vw, 2.4rem) minmax(0, 1fr) clamp(2rem, 9vw, 3rem)
   gap: 0.15rem 0.4rem
   margin-top: clamp(0.2rem, 1.2vw, 0.45rem)
   padding: clamp(0.3rem, 1.6vw, 0.55rem) clamp(0.4rem, 2vw, 0.8rem)
-  border: 2px solid #ffcd00
-  border-radius: clamp(0.35rem, 1.8vw, 0.6rem)
-  background-color: rgba(0, 0, 0, 0.3)
+  +tech-plate(var(--ui-gold), tech-fill(var(--ui-gold), 22%), 0.5rem, 2px, false)
 
 .board__footer-rank
   color: #ffd93c

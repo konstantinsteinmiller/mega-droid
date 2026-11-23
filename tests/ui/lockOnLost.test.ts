@@ -65,7 +65,7 @@ describe('TargetFrame', () => {
     expect(w.get('.target').classes()).not.toContain('lost')
   })
 
-  it('styles the lost state faint, grey and dashed, and fades only on the way out', () => {
+  it('styles the lost state faint, grey and dimmed-edged, and fades only on the way out', () => {
     const css = source('src/components/hud/TargetFrame.vue')
     const lost = block(css, '.target.lost')
     // On the frame's children: its own opacity belongs to the enter/leave fade.
@@ -74,7 +74,7 @@ describe('TargetFrame', () => {
     expect(lost).toMatch(/^\s+opacity: 0\.38$/m)
     expect(lost).toMatch(/^\s+filter: grayscale\(1\)$/m)
     expect(lost).toMatch(/^\s+transition: opacity/m)
-    expect(lost).toMatch(/outline: 2px dashed/)
+    expect(lost).toMatch(/--tf-edge: #6b7a9e/)
     // The plain frame has no transition of its own: restoring is instant.
     expect(block(css, '.target')).not.toMatch(/transition/)
   })

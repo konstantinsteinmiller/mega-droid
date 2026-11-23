@@ -26,7 +26,7 @@
 //   - if remote wins and local had ANY progress (score > 0), the player
 //     gets bonus bolts = winner.maxStage (hero level) × 50 to soften the loss
 
-import { LEVEL_KEY, STORY_KEY, QUESTS_DONE_KEY, BOLTS_KEY } from '@/keys'
+import { LEVEL_KEY, STORY_KEY, QUESTS_DONE_KEY, BOLTS_KEY, RESET_AT_KEY } from '@/keys'
 import { STATE_KEY, STATE_FIELD_PREFIX } from '@/use/useGameState'
 
 /** Where the meta blob is stored in localStorage / on the remote backend.
@@ -55,6 +55,13 @@ export interface SaveMeta {
   /** Hero level the save represents — used to compute the conflict bonus.
    *  (Field name kept from the shared save-layer contract.) */
   maxStage: number
+  /**
+   * Epoch ms of the save's last "Reset progress" (absent / 0 = never reset).
+   * A save from a later reset is a new life and beats any score of an earlier
+   * one — otherwise a reset (score 0) would lose every merge against the cloud
+   * copy of the run it just wiped.
+   */
+  resetAt?: number
   /**
    * Cloud `savedAt` for which this client already received the conflict
    * bonus. Prevents repeat farming: if a player force-closes and reopens
@@ -152,7 +159,10 @@ export const computeMeta = (
     ? story * 5000 + level * 1000 + done * 40 + Math.floor(bolts / 100)
     : 0
 
-  return { savedAt, progressScore, schemaVersion: SCHEMA_VERSION, maxStage: hasProgress ? level : 0 }
+  const meta: SaveMeta = { savedAt, progressScore, schemaVersion: SCHEMA_VERSION, maxStage: hasProgress ? level : 0 }
+  const resetAt = Math.max(0, safeInt(readField(read, RESET_AT_KEY), 0))
+  if (resetAt > 0) meta.resetAt = resetAt
+  return meta
 }
 
 /**
@@ -182,6 +192,9 @@ export const parseMeta = (raw: string | null | undefined): SaveMeta | null => {
     schemaVersion: m.schemaVersion,
     maxStage: m.maxStage
   }
+  if (typeof m.resetAt === 'number' && Number.isFinite(m.resetAt) && m.resetAt > 0) {
+    out.resetAt = m.resetAt
+  }
   if (typeof m.bonusReceivedFor === 'string') {
     out.bonusReceivedFor = m.bonusReceivedFor
   }
@@ -196,6 +209,7 @@ export const serializeMeta = (meta: SaveMeta): string => JSON.stringify(meta)
  * Rules (in order):
  *   1. No remote → 'local-only'
  *   2. No local  → 'remote-only'  (nothing to lose; no bonus needed)
+ *   2b. a later `resetAt` wins outright (see `SaveMeta.resetAt`)
  *   3. remote.score > local.score → 'remote-wins' with bonus = remote.maxStage * 50 if local had any progress
  *   4. local.score > remote.score → 'local-wins'
  *   5. Equal scores → newer savedAt wins (no bonus on score-tie wins)
@@ -207,6 +221,14 @@ export const decideMerge = (
 ): MergeResolution => {
   if (!remoteMeta) return { kind: 'local-only' }
   if (!localMeta) return { kind: 'remote-only' }
+
+  // A later "Reset progress" is a new life: it beats any score of the one it
+  // wiped, in either direction (a reset on another device reaches this one too).
+  // No bonus — nothing was surpassed, the player chose to start over.
+  const lr = localMeta.resetAt ?? 0
+  const rr = remoteMeta.resetAt ?? 0
+  if (rr > lr) return { kind: 'remote-wins', bonusCoins: 0 }
+  if (lr > rr) return { kind: 'local-wins' }
 
   if (remoteMeta.progressScore > localMeta.progressScore) {
     const bonus = localMeta.progressScore > 0 ? remoteMeta.maxStage * 50 : 0

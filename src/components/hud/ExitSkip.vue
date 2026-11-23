@@ -18,19 +18,19 @@ import GameIcon from '@/components/icons/GameIcon.vue'
 </script>
 
 <style scoped lang="sass">
+@use '@/assets/css/tech' as *
 .exit-skip
   position: absolute
   right: calc(env(safe-area-inset-right, 0px) + clamp(14px, 3vmin, 26px))
   bottom: calc(env(safe-area-inset-bottom, 0px) + clamp(14px, 3vmin, 26px))
-  width: clamp(38px, 7vmin, 52px)
-  height: clamp(38px, 7vmin, 52px)
-  padding: clamp(8px, 1.6vmin, 11px)
+  width: clamp(44px, 8vmin, 60px)
+  padding: clamp(8px, 1.5vmin, 11px) clamp(10px, 1.9vmin, 14px)
   box-sizing: border-box
-  border-radius: 50%
-  border: 2px solid rgba(255, 255, 255, 0.55)
-  background: rgba(20, 26, 51, 0.55)
+  aspect-ratio: 8 / 7
+  height: auto
   color: #fff
   pointer-events: none
+  +tech-hex(var(--ui-slate), linear-gradient(180deg, var(--ui-deep-2), var(--ui-deep-3)), var(--ui-edge))
   z-index: 4
   :deep(.game-icon)
     animation: xs-breathe 1.6s ease-in-out infinite

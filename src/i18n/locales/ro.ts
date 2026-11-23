@@ -681,6 +681,10 @@ export default {
     'off': 'Oprit',
     'close': 'Închide',
     'replayIntro': 'Revezi introducerea',
+    'resetProgress': "Resetează progresul",
+    'resetAsk': "Resetezi tot progresul?",
+    'resetBody': "Flux reîncepe de la nivelul 1: echipamentul, piulițele, abilitățile, statisticile și sectoarele deblocate sunt șterse, iar povestea începe din nou. Setările tale rămân. Nu se poate anula.",
+    'resetConfirm': "Resetează tot",
     'keyboard': {
       'auto': 'Detectează aranjamentul tastaturii',
       'layout': 'Aranjament tastatură',

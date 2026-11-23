@@ -135,24 +135,21 @@ const handleTabChange = (val: string | number): void => emit('update:activeTab',
               @update:model-value="handleTabChange"
             )
             div.f-modal__ribbon(v-else-if="title")
-              span.f-modal__ribbon-shadow(aria-hidden="true")
               span.f-modal__ribbon-body
                 span.f-modal__ribbon-text {{ title }}
 
-          //- Frame
+          //- Frame: a tech plate. Its clip-path would cut off the close button
+          //- that overhangs the corner, so the button sits beside it, on the wrap.
           div.f-modal__frame-wrap
-            span.f-modal__frame-shadow(aria-hidden="true")
+            button.f-modal__close(
+              v-if="isClosable"
+              type="button"
+              :aria-label="t('close')"
+              @click="close"
+            )
+              span.f-modal__close-body
+                GameIcon.f-modal__close-icon(name="close")
             div.f-modal__frame
-              button.f-modal__close(
-                v-if="isClosable"
-                type="button"
-                :aria-label="t('close')"
-                @click="close"
-              )
-                span.f-modal__close-shadow(aria-hidden="true")
-                span.f-modal__close-body
-                  GameIcon.f-modal__close-icon(name="close")
-
               //- Scrollable content. Top padding is the MEASURED header
               //- overhang plus a gap — never a guess.
               div.f-modal__content
@@ -164,6 +161,7 @@ const handleTabChange = (val: string | number): void => emit('update:activeTab',
 </template>
 
 <style scoped lang="sass">
+@use '@/assets/css/tech' as *
 .f-modal
   position: fixed
   inset: 0
@@ -180,7 +178,7 @@ const handleTabChange = (val: string | number): void => emit('update:activeTab',
 .f-modal__backdrop
   position: absolute
   inset: 0
-  background-color: rgba(0, 0, 0, 0.7)
+  background-color: rgba(4, 8, 18, 0.74)
   backdrop-filter: blur(4px)
 
 .f-modal__container
@@ -208,38 +206,37 @@ const handleTabChange = (val: string | number): void => emit('update:activeTab',
   // negative margin removes that dip from the layout flow so the frame starts
   // underneath it.
   margin-bottom: calc(var(--fmodal-header-overlap, 0px) * -1)
+  // The header is a full-width strip stacked ABOVE the frame (z 20) and the close
+  // button overhangs into it: left clickable, it swallowed most of the X's press.
+  // Only the tabs and the ribbon take the pointer; the strip itself is air.
+  pointer-events: none
+  .f-modal__ribbon, :deep(.f-tabs)
+    pointer-events: auto
 
 .f-modal__ribbon
   position: relative
   max-width: 100%
-
-.f-modal__ribbon-shadow
-  position: absolute
-  inset: 0
-  transform: translateY(4px)
-  border-radius: clamp(0.6rem, 2.6vw, 1rem)
-  background-color: #1a2b4b
+  filter: drop-shadow(0 0 0.5em color-mix(in srgb, var(--ui-gold) 40%, transparent))
 
 .f-modal__ribbon-body
   position: relative
   display: flex
   align-items: center
   justify-content: center
+  box-sizing: border-box
   min-height: 2.25rem
   padding: clamp(0.3rem, 1.4vw, 0.6rem) clamp(1.1rem, 6vw, 2.75rem)
-  border: 4px solid #0f1a30
-  border-radius: clamp(0.6rem, 2.6vw, 1rem)
-  background-image: linear-gradient(to bottom, #ffcd00, #f7a000)
+  +tech-plate(var(--ui-gold), tech-fill(var(--ui-gold), 30%), 0.7rem)
 
 .f-modal__ribbon-text
-  color: #fff
-  font-weight: 900
+  color: var(--ui-text)
+  font-weight: 700
   text-transform: uppercase
-  letter-spacing: 0.05em
+  letter-spacing: 0.08em
   text-align: center
   font-size: clamp(0.95rem, 4.4vw, 1.85rem)
   line-height: 1.15
-  text-shadow: 3px 3px 0 #000, -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000, 1px 1px 0 #000
+  text-shadow: var(--ui-text-outline)
 
 .f-modal__frame-wrap
   position: relative
@@ -249,13 +246,8 @@ const handleTabChange = (val: string | number): void => emit('update:activeTab',
   // `min-height: 0` lets the inner scroll container actually scroll instead of
   // stretching the frame to fit its content.
   min-height: 0
-
-.f-modal__frame-shadow
-  position: absolute
-  inset: 0
-  transform: translateY(8px)
-  border-radius: clamp(1rem, 5vw, 2.5rem)
-  background-color: #0c1626
+  // The plate clips its own shadow; the halo is a filter on the wrap.
+  filter: drop-shadow(0 0 0.9em color-mix(in srgb, var(--ui-cyan) 26%, transparent)) drop-shadow(0 0.5em 1em rgba(0, 0, 0, 0.5))
 
 .f-modal__frame
   position: relative
@@ -263,16 +255,15 @@ const handleTabChange = (val: string | number): void => emit('update:activeTab',
   flex: 1 1 auto
   flex-direction: column
   min-height: 0
-  border: 5px solid #0f1a30
-  border-radius: clamp(0.9rem, 4.4vw, 2rem)
-  background-color: #1a2b4b
+  box-sizing: border-box
+  +tech-plate(var(--ui-cyan), linear-gradient(180deg, var(--ui-deep-2), var(--ui-deep-3)), clamp(0.9rem, 3.4vw, 1.5rem))
 
 .f-modal__content
   flex: 1 1 auto
   min-height: 0
   overflow-y: auto
   overscroll-behavior: contain
-  color: #fff
+  color: var(--ui-text)
   text-align: center
   // The measured header overhang plus a breathing gap. This is the fix for the
   // "header overlaps the content" bug — it is derived, not guessed.
@@ -308,36 +299,40 @@ const handleTabChange = (val: string | number): void => emit('update:activeTab',
   background: none
   cursor: pointer
   -webkit-tap-highlight-color: transparent
-  transition: transform 90ms ease-out
+  filter: drop-shadow(0 0 0.4em color-mix(in srgb, var(--ui-danger) 45%, transparent))
 
-  &:active
-    translate: 28% -30%
+  // A few px of hit area beyond the plate, so a press on its very edge or on
+  // a cut corner still lands on the button. The press itself moves the plate
+  // INSIDE, never the button: a button that shrinks under the finger ends the
+  // press outside itself, and the click is lost.
+  &::after
+    content: ''
+    position: absolute
+    inset: -0.4rem
+
+  &:active .f-modal__close-body
+    translate: 0 0.12rem
     scale: 0.92
 
-.f-modal__close-shadow
-  position: absolute
-  inset: 0
-  transform: translateY(3px)
-  border-radius: clamp(0.4rem, 1.8vw, 0.65rem)
-  background-color: #6b1212
-
 .f-modal__close-body
+  pointer-events: none
+  transition: scale 90ms ease-out, translate 90ms ease-out
   position: relative
   display: flex
   align-items: center
   justify-content: center
   width: 100%
   height: 100%
-  border: 2px solid #0f1a30
-  border-radius: clamp(0.4rem, 1.8vw, 0.65rem)
-  background-color: #ff3e3e
-  color: #fff
+  box-sizing: border-box
+  color: var(--ui-danger-hi)
+  +tech-plate(var(--ui-danger), tech-fill(var(--ui-danger), 40%), 0.5rem, var(--ui-edge), false)
 
   // Nested to outrank `GameIcon`'s own `.game-icon` rule, which has the same
   // specificity a flat class selector would.
   .f-modal__close-icon
     width: 45%
     height: 45%
+    filter: drop-shadow(0.05em 0.07em 0 var(--ui-ink))
 
 // ─── Short viewports (landscape phone, embedded iframe) ─────────────────────
 // Claim the full short axis so the header is never pushed off-screen and the
@@ -350,9 +345,6 @@ const handleTabChange = (val: string | number): void => emit('update:activeTab',
   .f-modal__container
     max-width: min(46rem, 98vw)
     max-height: 100%
-
-  .f-modal__frame
-    border-width: 3px
 
   .f-modal__ribbon-text
     font-size: clamp(0.85rem, 3.4vh, 1.2rem)

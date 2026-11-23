@@ -180,7 +180,7 @@ describe('the rotation below half health', () => {
     for (let i = 1; i < at.length; i++) expect(at[i]! - at[i - 1]!).toBeGreaterThanOrEqual(20)
   })
 
-  it('the tutorial Master and phase 1 never use it', () => {
+  it('the tutorial Master uses it too, right after the roar; phase 1 never does', () => {
     const e = createBoss('scrapper', 3, 60, 30, 0)
     e.onboard = true
     const { w } = arena(e, 6)
@@ -198,8 +198,35 @@ describe('the rotation below half health', () => {
       if (was !== 'tele' && e.state === 'tele') seen.push(e.attack)
       if (e.state === 'stun') e.state = 'engage'
     }
-    expect(seen).not.toContain('whirlwind')
+    expect(seen[0]).toBe('whirlwind')
     expect(picks('scrapper', 0.1)).toEqual([])
+  })
+
+  it('the new attack follows the roar at once: its wind-up starts within a second and a half of the roar ending', () => {
+    for (const [id, attack] of Object.entries(PICKS)) {
+      if (attack === 'absoluteZero') continue
+      const e = createBoss(id as BossId, 3, 60, 30, 0)
+      const { w } = arena(e, 6)
+      startBossIntro(e)
+      e.state = 'engage'
+      e.cd = 0
+      e.hp = e.maxHp * 0.4
+      let roarEnd = -1
+      let first = -1
+      let was = ''
+      for (let i = 0; i < 30 / DT && first < 0; i++) {
+        was = e.state
+        w.time += DT
+        updateBoss(w, e, DT, null)
+        w.player.x = 60
+        w.player.z = e.z + 6
+        if (e.attack === 'roar' && was === 'act' && e.state === 'recover') roarEnd = w.time
+        if (roarEnd >= 0 && was !== 'tele' && e.state === 'tele') first = w.time
+        if (e.state === 'stun') e.state = 'engage'
+      }
+      expect(roarEnd, id).toBeGreaterThan(0)
+      expect(first - roarEnd, id).toBeLessThan(1.5)
+    }
   })
 })
 

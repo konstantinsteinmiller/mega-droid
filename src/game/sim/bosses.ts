@@ -203,6 +203,8 @@ const POLE_CLAMP_R = 2.4
 /** Below half health the new attack takes this share of the picks (the first
  *  after the roar is always it), never twice in a row. */
 const FRESH_SHARE = 0.4
+/** After the roar (or a landing), the new attack starts within this long (s). */
+const FRESH_FIRST_CD = 0.25
 /** Seconds before an attack may come again (Absolute Zero is rare by design). */
 const FRESH_COOLDOWN: Record<string, number> = { absoluteZero: 20 }
 const lastUse = new WeakMap<Enemy, Record<string, number>>()
@@ -280,11 +282,17 @@ const medleyQ = new WeakMap<Enemy, { ids: string[]; n: number; gap: number }>()
 /** What the Medley may chain: quick, no stun on the user, none that needs cover or a long wait. */
 const MEDLEY_POOL = ['shortCircuit', 'razorCyclone', 'carpetBomb', 'afterimage', 'scrapStorm']
 
+/** The attack that is new in this stage (#211), whether or not it can start now.
+ *  (The tutorial's Scrapper has it too: it is the same Master, and the first
+ *  fight is where a player meets it.) */
+const freshId = (e: Enemy): string | null => {
+  const stage = e.bossStage ?? 0
+  return e.bossId === 'vexMk1' ? (stage === 1 ? 'medley' : stage >= 2 ? 'coreSweep' : null) : e.phase2 ? bdef(e).stage2 : null
+}
+
 /** The attack that is new in this stage (#211), when it can start now. */
 const freshAttack = (w: World, e: Enemy, d: number): string | null => {
-  if (e.onboard) return null
-  const stage = e.bossStage ?? 0
-  const id = e.bossId === 'vexMk1' ? (stage === 1 ? 'medley' : stage >= 2 ? 'coreSweep' : null) : e.phase2 ? bdef(e).stage2 : null
+  const id = freshId(e)
   if (!id || !bossCanStart(w, e.x, e.z, id, d)) return null
   const cd = FRESH_COOLDOWN[id]
   if (cd && w.time - (lastUse.get(e)?.[id] ?? -999) < cd) return null
@@ -510,6 +518,8 @@ const bossTick = (w: World, e: Enemy, dt: number, room: Room | null): void => {
         e.cd = def.cooldown * (e.phase2 ? 0.7 : 1) * (0.8 + Math.random() * 0.4) * (e.tempo ?? 1)
         // New Game+: now and then the next attack comes straight away.
         if (e.followUp && Math.random() < e.followUp) e.cd = Math.min(e.cd, NG_FOLLOW_CD)
+        // The roar is over and the new attack has not been seen: it comes now.
+        if (!e.newSeen && freshId(e)) e.cd = Math.min(e.cd, FRESH_FIRST_CD)
       }
       break
     }

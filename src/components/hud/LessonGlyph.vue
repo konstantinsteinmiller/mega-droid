@@ -104,11 +104,16 @@ onUnmounted(() => off?.())
   .float
     animation: none
 // The touch button, as the HUD draws it (`ActionButtons`).
+// A round button of its own size: the glyph box has no width, so a block
+// grid with only a height and an aspect-ratio stretched to the box's width
+// (an ellipse). Width and height are the same clamp as the box's height.
 .holo-btn
   display: grid
   place-items: center
-  height: 100%
-  aspect-ratio: 1
+  box-sizing: border-box
+  width: clamp(44px, 9vmin, 70px)
+  height: clamp(44px, 9vmin, 70px)
+  flex: none
   border-radius: 50%
   border: 3px solid #141a33
   color: #fff

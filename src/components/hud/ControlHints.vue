@@ -184,12 +184,16 @@ watch(() => hud.hints, (hints) => {
   border: 5px solid #8dff7a
   box-shadow: 0 0 18px rgba(141, 255, 122, 0.8), inset 0 0 12px rgba(141, 255, 122, 0.5)
   animation: approve-ring 0.55s ease-out forwards
+// The action's badge on a card. A round one: its height follows its width
+// (a percentage height stretched it to an ellipse on the Space bar's wide card).
 .act
   position: absolute
   right: -14%
   bottom: -4%
   width: 42%
-  height: 42%
+  height: auto
+  aspect-ratio: 1
+  box-sizing: border-box
   padding: 7%
   border-radius: 50%
   background: radial-gradient(circle at 40% 30%, #9fe6ff, #3cc8ff 45%, #1f7fd0)
@@ -278,6 +282,8 @@ watch(() => hud.hints, (hints) => {
     width: clamp(96px, 16vmin, 130px)
     .glyph-box
       aspect-ratio: 124 / 64
+    .act
+      width: 30%
   .floor
     top: 92%
 // A lesson waits on it (the shield lesson): bigger, with a gold halo

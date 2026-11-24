@@ -87,7 +87,8 @@ describe('wall climbs in every story stage', () => {
 
 describe('the prizes', () => {
   it('take turns down the campaign: weapon, gel, chest', () => {
-    const order = STAGES.flatMap(s => CLIMB_PLAN[s].climbs.map(c => c.reward))
+    // (a `bonus` climb, Blaze's silver chest in the Furnace floor, is beside the rotation)
+    const order = STAGES.flatMap(s => CLIMB_PLAN[s].climbs.filter(c => !c.bonus).map(c => c.reward))
     const turn = ['weapon', 'tank', 'chest'] as const
     order.forEach((r, n) => expect(r, `climb ${n}`).toBe(turn[n % 3]))
   })
@@ -107,7 +108,7 @@ describe('the prizes', () => {
             expect(ch.y).toBe(c.top.y)
             expect(ch.loot!.rarity, at).not.toBe('legendary')
             expect(ch.loot!.rarity, at).toBe(CLIMB_PLAN[s].chest!.rarity)
-            expect(ch.loot!.key).toBe(`${s}.climb`)
+            expect(ch.loot!.key).toMatch(new RegExp(`^${s}\\.climb\\d?$`))
           } else if (c.reward !== 'shortcut') {
             const r = t.rewards.find(x => K(m, x.x, x.z) === k)
             expect(r?.kind, at).toBe(c.reward)
@@ -129,7 +130,7 @@ describe('the prizes', () => {
   it('the chests stay inside the story chests\' rule: once per save, never a legendary', () => {
     const keys = STAGES.flatMap(s => (generateStage(s, 1).terrain!.chests ?? []).filter(c => c.ledge).map(c => c.loot!.key))
     expect(new Set(keys).size).toBe(keys.length)
-    expect(keys.length).toBe(STAGES.filter(s => CLIMB_PLAN[s].climbs.some(c => c.reward === 'chest')).length)
+    expect(keys.length).toBe(STAGES.flatMap(s => CLIMB_PLAN[s].climbs.filter(c => c.reward === 'chest')).length)
   })
 })
 

@@ -48,6 +48,9 @@ export interface ClimbPlanEntry {
   tier: number
   reward: Exclude<ClimbSpot['reward'], 'shortcut'>
   at: number
+  /** An extra climb beside the campaign's rotation of prizes: the stage names
+   *  its room (`placeClimbs`' `pins`), and no room fits it, no climb. */
+  bonus?: true
 }
 
 export interface StageClimbPlan {
@@ -66,7 +69,13 @@ export interface StageClimbPlan {
  * chests' rule, #115).
  */
 export const CLIMB_PLAN: Readonly<Record<StageSector, StageClimbPlan>> = {
-  blaze: { practice: true, climbs: [{ tier: 1, reward: 'weapon', at: 0.35 }] },
+  // The roof's climb lends the level's one weapon; the Furnace floor's (#218,
+  // the elite Guardroid's room, pinned by the stage) a silver chest.
+  blaze: {
+    practice: true,
+    climbs: [{ tier: 1, reward: 'weapon', at: 0.35 }, { tier: 1, reward: 'chest', at: 0.5, bonus: true }],
+    chest: { rarity: 'standard', slot: 'boots' }
+  },
   cryo: { climbs: [{ tier: 1, reward: 'tank', at: 0.5 }] },
   volt: { climbs: [{ tier: 1, reward: 'chest', at: 0.3 }], chest: { rarity: 'tuned', slot: 'helmet' } },
   gale: { climbs: [{ tier: 2, reward: 'weapon', at: 0.5 }] },
@@ -521,8 +530,9 @@ const yawOf = (di: number, dj: number): number => Math.atan2(-di, -dj)
  * The stage's climbs (`CLIMB_PLAN[sector]`), and its shortcut where one is
  * planned and fits. Call last, after `beamRoom` / `exitRoom` /
  * `challengeRoom`, just before `finish`: no room number on the route moves.
+ * `pins` names the room of a plan entry (by its index) where the stage wants it.
  */
-export const placeClimbs = (b: Builder, sector: StageSector, seed: number): void => {
+export const placeClimbs = (b: Builder, sector: StageSector, seed: number, pins: Readonly<Record<number, number>> = {}): void => {
   const plan = CLIMB_PLAN[sector]
   const rng = mulberry32((seed ^ SALT) >>> 0)
   const view = viewOf(b)
@@ -550,7 +560,9 @@ export const placeClimbs = (b: Builder, sector: StageSector, seed: number): void
     .sort((a, b) => a.d - b.d || a.r.id - b.r.id).map(e => e.r)
 
   plan.climbs.forEach((c, n) => {
-    const t = placeIn(byAim(c.at), c.tier)
+    // A pinned climb (`pins`: plan index → room id) has that room or none.
+    const pin = pins[n] !== undefined ? b.rooms[pins[n]!] : undefined
+    const t = placeIn(pin ? [pin].filter(eligible) : c.bonus ? [] : byAim(c.at), c.tier)
     if (!t) return
     const ids = build(b, t, busy)
     const at = commit(b, sector, t, ids, c.tier, c.reward, plan.chest, n)

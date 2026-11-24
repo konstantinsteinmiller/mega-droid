@@ -31,14 +31,15 @@ import { placeClimbs } from '../climbFeature'
  *                     crossing: wait for the barrel, then step down
  *   5 Furnace floor   a plain fight (#177): an elite Guardroid with a Gear
  *                     Roller and a Rotor Drone, the barrels' payoff before
- *                     the hammers
+ *                     the hammers; a wall-kick tower with a silver chest on
+ *                     its ledge stands against one wall (#218)
  *   6 Forge hammers   a one-cell walkway over lava under two piston hammers,
  *                     a ledge with a chest and a capsule between them, only
  *                     reachable along it; or the south walk
  *                     round them, past a crate golem (#168)
  *   7 The big drop    a shaft of staggered ledges, 9 → 6 → 3; from the
  *                     middle ledge a dash leap over the shaft reaches a side
- *                     ledge with the borrowed weapon (and leaps back)
+ *                     ledge with a bolt pile (and leaps back)
  *   8 Slag lift       a lift down the last storey (the ledge is ringed by
  *                     slag, so the lift is the way), the last checkpoint,
  *                     a secret behind a colour puzzle, the boss shutter
@@ -365,7 +366,9 @@ export const generateMeltdown = (seed: number): MapData => {
   floor(19, 11, 21, 14, L(1))
   b.link([22, 10], [22, 8], 'leap')
   b.link([22, 8], [22, 10], 'leap')
-  b.rewards.push({ x: cellCenter(21), z: cellCenter(8), y: L(2), room: 6, kind: 'weapon' })
+  // #218: bolts, no longer a second borrowed weapon: the roof's capsule is the
+  // level's one, and nobody had spent its charges by the time they got here.
+  b.rewards.push({ x: cellCenter(21), z: cellCenter(8), y: L(2), room: 6, kind: 'bolts' })
   b.checkpoint(25, 10, YAW_NX, [[24, 9], [25, 9], [24, 10], [25, 10], [24, 11], [25, 11]])
   b.checkpoint(20, 12, YAW_NX, [[19, 11], [20, 11], [21, 11], [19, 12], [20, 12], [21, 12], [20, 13], [21, 13], [20, 14], [21, 14]])
   b.chest(19, 14, YAW_NX)
@@ -438,8 +441,10 @@ export const generateMeltdown = (seed: number): MapData => {
   // ledge; the challenge door in the shaft's south wall faces Flux as he
   // lands, the way on (west, to the lift) never passes it.
   p.challengeRoom(6 + RIDE_ROOMS, { mouth: { i: 20, j: 15 + LEAD_ROWS, di: 0, dj: 1 } })
-  // The wall climbs (`world/climbFeature.ts`), last: nothing above moves.
-  placeClimbs(p, 'blaze', seed)
+  // The wall climbs (`world/climbFeature.ts`), last: nothing above moves. The
+  // plan's second (#218): a tower in the Furnace floor (the elite Guardroid's
+  // room, the stack's fifth) with a silver chest on its ledge.
+  placeClimbs(p, 'blaze', seed, { 1: RIDE_ROOMS + 4 })
   const map = finish(p, start, seed)
   return rng() < 0.5 ? mirrorX(map) : map
 }

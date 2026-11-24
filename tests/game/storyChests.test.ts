@@ -10,11 +10,14 @@ import { CELL } from '@/game/world/levelGen'
 const SEEDS = [1, 7, 51940, 44021, 99991]
 
 describe('story chests', () => {
-  it('Blaze: one blue blaster, nothing legendary', () => {
+  it('Blaze: one blue blaster and the Furnace floor\'s silver chest (#218), nothing legendary', () => {
     for (const seed of SEEDS) {
       const chests = generateMeltdown(seed).terrain!.chests!
       const authored = chests.filter(c => c.loot)
-      expect(authored.map(c => c.loot)).toEqual([{ rarity: 'tuned', slot: 'buster', key: 'blaze.ember' }])
+      expect(authored.map(c => c.loot)).toEqual([
+        { rarity: 'tuned', slot: 'buster', key: 'blaze.ember' },
+        { rarity: 'standard', slot: 'boots', key: 'blaze.climb2' }
+      ])
     }
   })
 

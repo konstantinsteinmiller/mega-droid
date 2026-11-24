@@ -26,7 +26,7 @@ import { CELL, Cell, cellCenter, type MapData, type VentSpec } from '@/game/worl
 import { createNav, edgeHeight, findPath, groundAt, STEP_UP } from '@/game/world/nav'
 import { generateMeltdown } from '@/game/world/stages/blaze'
 import { generateClimb } from '@/game/world/climbGen'
-import { Builder, finish, YAW_PX } from '@/game/world/stages/builder'
+import { Builder, finish, mirrorX, YAW_PX } from '@/game/world/stages/builder'
 import { THEMES } from '@/game/world/themes'
 import { SECTOR_BY_ID } from '@/game/data/regions'
 import { ClimbRun, type ClimbBody, type ClimbHost } from '@/game/sim/climb'
@@ -226,8 +226,11 @@ describe('generateMeltdown', () => {
     const got = reach(m, false)
     const bossDoor = m.doors.find(d => d.boss)!
     expect(got.has(bossDoor.j * m.w + bossDoor.i)).toBe(false)
-    // …and the weapon ledge is reachable only by a leap too.
-    const w = m.terrain!.rewards.find(r => r.kind === 'weapon')!
+    // …and the big drop's side ledge is reachable only by a leap too (#218:
+    // its prize is bolts now, the roof's climb lends the one weapon).
+    const drop = m.terrain!.sections.indexOf('drop')
+    const w = m.terrain!.rewards.find(r => r.room === drop && r.y === 6)!
+    expect(w.kind).toBe('bolts')
     expect(got.has(idx(m, w.x, w.z))).toBe(false)
   })
 
@@ -267,8 +270,11 @@ describe('generateMeltdown', () => {
       const m = generateMeltdown(seed)
       const t = m.terrain!
       expect(t.chests!.length).toBeGreaterThanOrEqual(2)
-      // One weapon ledge of the stage's own; a wall climb's (`Terrain.climbs`) is a refill of the same weapon.
-      expect(t.rewards.filter(r => r.kind === 'weapon' && !(t.climbs ?? []).some(c => c.top.i === Math.floor(r.x / CELL) && c.top.j === Math.floor(r.z / CELL)))).toHaveLength(1)
+      // #218: ONE borrowed weapon in the whole level — the roof climb's capsule.
+      // A second was never taken: nobody had spent the first one's charges.
+      const weapons = t.rewards.filter(r => r.kind === 'weapon')
+      expect(weapons).toHaveLength(1)
+      expect((t.climbs ?? []).some(c => c.reward === 'weapon' && c.top.i === Math.floor(weapons[0]!.x / CELL) && c.top.j === Math.floor(weapons[0]!.z / CELL))).toBe(true)
       expect(t.rewards.length).toBeGreaterThanOrEqual(4)
       expect(t.foes.length).toBeGreaterThanOrEqual(15)
       for (const f of t.foes) {
@@ -313,6 +319,25 @@ describe('generateMeltdown', () => {
       expect(foes.find(f => f.kind === 'brute')?.elite).toBe(true)
       expect(foes.some(f => f.kind === 'roller')).toBe(true)
       expect(foes.some(f => f.kind === 'heli' && f.role === 'flyer')).toBe(true)
+    }
+  })
+
+  it('the furnace floor has a wall-kick tower with one silver chest on its ledge, once per save (#218)', () => {
+    for (const seed of SEEDS) {
+      for (const m of [generateMeltdown(seed), mirrorX(generateMeltdown(seed))]) {
+        const t = m.terrain!
+        const room = t.sections.indexOf('rolling') + 1
+        const climbs = (t.climbs ?? []).filter(c => c.room === room)
+        expect(climbs, `seed ${seed}`).toHaveLength(1)
+        expect(climbs[0]!.reward).toBe('chest')
+        const chests = (t.chests ?? []).filter(c => m.room[Math.floor(c.z / CELL) * m.w + Math.floor(c.x / CELL)] === room)
+        expect(chests, `seed ${seed}`).toHaveLength(1)
+        expect(chests[0]!.ledge).toBe(true)
+        expect(chests[0]!.loot!.rarity).toBe('standard')
+        expect(chests[0]!.loot!.key).toBe('blaze.climb2')
+        // The elite Guardroid's room, still.
+        expect(t.foes.find(f => f.room === room && f.kind === 'brute')?.elite).toBe(true)
+      }
     }
   })
 

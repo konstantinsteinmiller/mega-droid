@@ -3,7 +3,7 @@ import { Group } from 'three'
 import type { Enemy, Shot, World } from './world'
 import { ENEMIES, scaleDmg, scaleHp, type Element } from '../data/enemies'
 import {
-  buildEnemyRig, poseHardhat, poseTrooper, poseHeli, posePolar, poseMole, posePuffer, poseStalker, poseSpotter, poseHornet, poseWarden, poseGatekeeper, poseHopper, poseRoller, poseBrute, poseTurret, poseGolem,
+  buildEnemyRig, poseHardhat, poseTrooper, poseHeli, posePolar, poseMole, posePuffer, poseStalker, poseEmber, poseSpotter, poseHornet, poseWarden, poseGatekeeper, poseHopper, poseRoller, poseBrute, poseTurret, poseGolem,
   BASE_COLORS, SPOTTER_LENS, type EnemyKind, type EnemyColors
 } from '../models/enemies'
 import { makeTeleRing, setTeleRing, makeBlobShadow } from '../fx/markers'
@@ -357,9 +357,13 @@ export const MOLE_LUNGE_HIT = 0.6
 export const POLAR_SHUT = 2.6
 export const POLAR_OPEN = 1.8
 
+/** A swarm machine's (#219) share of its kind's hit points, and its size. */
+export const WEAK_HP = 0.4
+export const WEAK_SCALE = 0.78
+
 export const createEnemy = (
   kind: EnemyKind, level: number, x: number, z: number, room: number,
-  opts: { elite?: boolean; element?: Element; theme?: Pick<Theme, 'crate' | 'crateTrim' | 'accent'>; echo?: BossId; colors?: EnemyColors } = {}
+  opts: { elite?: boolean; weak?: boolean; element?: Element; theme?: Pick<Theme, 'crate' | 'crateTrim' | 'accent'>; echo?: BossId; colors?: EnemyColors } = {}
 ): Enemy => {
   const golem = kind === 'golem'
   // A golem's own copy: its hit volume shrinks to a crate's while it sleeps
@@ -371,10 +375,12 @@ export const createEnemy = (
   const rig = echo ? buildBossRig(echo) : buildEnemyRig(kind, opts.colors ?? (golem && opts.theme ? golemColors(opts.theme, elite) : colorsFor(kind, element, elite)))
   const root = new Group()
   root.add(rig.root)
-  const scale = elite ? 1.18 : 1
+  // A swarm machine (#219) is a smaller, frailer copy: one or two shots.
+  const weak = !!opts.weak && !elite
+  const scale = elite ? 1.18 : weak ? WEAK_SCALE : 1
   // An elite golem sleeps crate-sized and grows as it unfolds (syncEnemyVisual)
   rig.root.scale.setScalar(golem ? 1 : echo ? ECHO_SCALE : scale)
-  const hp = Math.round(scaleHp(def.hp, level) * (elite ? 2.5 : 1))
+  const hp = Math.max(1, Math.round(scaleHp(def.hp, level) * (elite ? 2.5 : weak ? WEAK_HP : 1)))
   const id = nextId++
   const e: Enemy = {
     id, kind, def, level, elite, boss: false, element,
@@ -2376,6 +2382,7 @@ const runArchetype = (w: World, e: Enemy, dt: number, d: number): void => {
 
     // ── Glow Stalker: closes in, whines (its seams flare), lunges; a
     //    parry stops it cold ──
+    case 'ember':
     case 'stalker': {
       if (e.state === 'engage') {
         faceTo(e, px, pz, 6, dt)
@@ -2725,6 +2732,9 @@ export const syncEnemyVisual = (e: Enemy, alpha: number, time: number): void => 
     }
     case 'stalker':
       poseStalker(r, e.b, e.state === 'act' ? 1 : 0, t, m)
+      break
+    case 'ember':
+      poseEmber(r, e.b, e.state === 'act' ? 1 : 0, t, m)
       break
     case 'spotter': {
       // The pool in the root's frame (the root stands at the body, turned to

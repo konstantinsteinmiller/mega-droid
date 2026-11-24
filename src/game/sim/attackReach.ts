@@ -41,6 +41,7 @@ const KINDS: Partial<Record<EnemyKind, Record<string, number>>> = {
   echo: { volley: ANYWHERE, lob: ANYWHERE },
   hornet: { dive: 14 },
   stalker: { lunge: STALKER_LUNGE_R },
+  ember: { lunge: STALKER_LUNGE_R },
   spotter: { lock: ANYWHERE },
   puffer: { swell: PUFFER_SWELL_R },
   mole: { erupt: MOLE_STRIKE, lunge: MOLE_LUNGE_R },

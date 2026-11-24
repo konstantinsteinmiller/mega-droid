@@ -25,7 +25,7 @@ import { actBlock, actHit, actShot, applyTrooperAct, newTrooperAct, resetTrooper
 
 /** `miniboss`: a challenge room's mini-boss (`sim/miniBosses.ts`); its rig,
  *  stats and AI are its registry entry's, like an `echo`'s are its Master's. */
-export type EnemyKind = 'hardhat' | 'trooper' | 'heli' | 'hopper' | 'roller' | 'brute' | 'turret' | 'golem' | 'polar' | 'mole' | 'puffer' | 'stalker' | 'spotter' | 'hornet' | 'warden' | 'gatekeeper' | 'echo' | 'miniboss'
+export type EnemyKind = 'hardhat' | 'trooper' | 'heli' | 'hopper' | 'roller' | 'brute' | 'turret' | 'golem' | 'polar' | 'mole' | 'puffer' | 'stalker' | 'ember' | 'spotter' | 'hornet' | 'warden' | 'gatekeeper' | 'echo' | 'miniboss'
 
 export interface EnemyColors {
   main: string
@@ -56,6 +56,8 @@ export const BASE_COLORS: Record<EnemyKind, EnemyColors> = {
   puffer: { main: '#ffc94a', deep: '#a8661a', accent: '#ff5a3a', eye: '#2a3a5a', metal: '#d8dde8' },
   // The Glow Stalker: near-black plating, magenta seams, eyes that burn.
   stalker: { main: '#22223a', deep: '#14141f', accent: '#ff3fd2', eye: '#3ff4ff', metal: '#3a3a52' },
+  // The Ember Sprite (the Meltdown's hidden run): a coal-red flame body, a yellow heart.
+  ember: { main: '#ff5a2a', deep: '#a82a14', accent: '#ffd23a', eye: '#fff6b0', metal: '#5a2a1a' },
   // The Searchlight Drone: a violet hull, a magenta radio tip, a warm lamp.
   spotter: { main: '#4a3a78', deep: '#1c1830', accent: '#ff3f9e', eye: '#fff1b0', metal: '#8a92b0' },
   // The Hornet Rotor: wasp stripes, a stinger, twin rotors.
@@ -604,6 +606,46 @@ export const poseStalker = (rig: Rig, flare: number, lunge: number, t: number, m
   pose(rig, 'armR', up + 0.2 * Math.sin(T * 2 + 1), -0.2, 0.2)
   pose(rig, 'wheel', T * 6 * (0.3 + lunge), 0, 0)
   scaleBone(rig, 'head', 1 + 0.06 * flare * Math.sin(T * 40))
+}
+
+// ─── Ember Sprite ────────────────────────────────────────────────────────────
+
+/**
+ * A small fire elemental (the Meltdown's hidden run): a bean of coal with a
+ * white-hot heart, three licking flame tongues on its crown and two stubby
+ * fists. It runs at Flux in packs and bites with a lunge (`flare` 0..1 its
+ * heart flaring before it, `lunge` 1 in the lunge); one or two shots put it
+ * out, a parry stops it cold.
+ */
+export const buildEmber = (c: EnemyColors = BASE_COLORS.ember): Rig => {
+  const b = new RigBuilder()
+  b.bone('body', null, [0, 0, 0])
+    .bone('flame', 'body', [0, 0.52, 0])
+    .bone('armL', 'body', [-0.26, 0.34, 0.02])
+    .bone('armR', 'body', [0.26, 0.34, 0.02])
+  b.part('body', ell(0.27, 0.3, 0.27, 14, 10), c.main, { p: [0, 0.34, 0] })
+  b.part('body', ell(0.17, 0.2, 0.05, 12, 8), c.accent, { p: [0, 0.3, 0.22], glow: true, outline: false })
+  eye(b, 'body', [-0.09, 0.44, 0.2], 0.055, c.eye, 0, true)
+  eye(b, 'body', [0.09, 0.44, 0.2], 0.055, c.eye, 0, true)
+  b.part('flame', rcone(0.14, 0.01, 0.34, 0.01, 8), c.accent, { p: [0, 0.14, 0], glow: true, outline: false })
+  b.part('flame', rcone(0.09, 0.01, 0.26, 0.01, 8), c.main, { p: [-0.13, 0.04, -0.02], r: [0, 0, 0.4] })
+  b.part('flame', rcone(0.09, 0.01, 0.26, 0.01, 8), c.main, { p: [0.13, 0.04, -0.02], r: [0, 0, -0.4] })
+  b.mirror((s, t) => {
+    b.part(`arm${t}`, cap(0.05, 0.16), c.deep, { p: [s * 0.02, -0.08, 0.04] })
+    b.part(`arm${t}`, sph(0.07, 8, 6), c.accent, { p: [s * 0.02, -0.2, 0.08], glow: true, outline: false })
+  })
+  return b.build({ outline: 0.014, height: 0.95 })
+}
+
+export const poseEmber = (rig: Rig, flare: number, lunge: number, t: number, m?: EnemyMotion): void => {
+  const T = m ? t * m.tempo : t
+  nudge(rig, 'body', 0, 0.05 * Math.abs(Math.sin(T * 6)), 0)
+  pose(rig, 'body', 0.12 + 0.45 * lunge, m ? 0.3 * m.look * m.calm : 0, 0.06 * Math.sin(T * 3.1))
+  pose(rig, 'flame', 0.15 * Math.sin(T * 9), 0, 0.2 * Math.sin(T * 7.3))
+  scaleBone(rig, 'flame', 1 + 0.25 * flare + 0.12 * Math.sin(T * 13))
+  const up = -1.3 * Math.max(flare, lunge)
+  pose(rig, 'armL', up + 0.3 * Math.sin(T * 6), 0.15, -0.2)
+  pose(rig, 'armR', up + 0.3 * Math.sin(T * 6 + 2), -0.15, 0.2)
 }
 
 // ─── Searchlight Drone ───────────────────────────────────────────────────────
@@ -1359,6 +1401,7 @@ export const buildEnemyRig = (kind: EnemyKind, colors?: EnemyColors): Rig => {
     case 'mole': return buildMole(c)
     case 'puffer': return buildPuffer(c)
     case 'stalker': return buildStalker(c)
+    case 'ember': return buildEmber(c)
     case 'spotter': return buildSpotter(c)
     case 'hornet': return buildHornet(c)
     case 'warden': return buildWarden(c)

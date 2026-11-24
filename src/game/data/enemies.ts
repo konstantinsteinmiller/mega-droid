@@ -76,6 +76,12 @@ export const ENEMIES: Record<EnemyKind, EnemyDef> = {
     kind: 'stalker', hp: 70, dmg: 18, speed: 3.6, radius: 0.5, hitR: 0.6, aimY: 0.85, fly: 0,
     aggro: 16, range: [1, 3], xp: 26, bolts: [6, 11], cooldown: 1.8, tele: 0.6, unblockable: false, armor: 1
   },
+  // The Ember Sprite (#219): a fire elemental of the Meltdown's hidden run. A pack
+  // of them chases Flux, so each is put out by one or two shots and bites for little.
+  ember: {
+    kind: 'ember', hp: 20, dmg: 7, speed: 3.5, radius: 0.38, hitR: 0.5, aimY: 0.4, fly: 0,
+    aggro: 22, range: [0, 2], xp: 7, bolts: [1, 3], cooldown: 1.5, tele: 0.42, unblockable: false, armor: 1
+  },
   // The Searchlight Drone (#142): it hovers high over the rooftops and sweeps
   // a spotlight across the floor after Flux. `tele` is the LOCK (the beam goes
   // red and follows him, slower than he walks); `dmg` is the strike it calls

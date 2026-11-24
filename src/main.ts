@@ -20,6 +20,7 @@ import { followPortalLanguage, notePortalLanguageChange } from '@/i18n/portalLan
 import { PLURAL_RULES } from '@/i18n/plural'
 import { isDebug } from '@/use/useMatch.ts'
 import { hasState, reloadGameState, flushPersist, STATE_KEY, STATE_FIELD_PREFIX } from '@/use/useGameState'
+import { reapplyPendingReset } from '@/game/state/resetBoot'
 import { LEGACY_KEYS } from '@/legacyKeys'
 import { LANGUAGE_KEY } from '@/keys'
 import { setSdkNameSource } from '@/use/usePlayerIdentity'
@@ -320,6 +321,10 @@ const bootstrap = async () => {
   // `reloadGameState()` defensively, so this is the early-flush companion, not
   // a replacement.
   reloadGameState()
+
+  // "Reset progress" asked for a wipe before this reload, but the cloud answered
+  // with the previous run: wipe again before anything reads the profile.
+  await reapplyPendingReset(() => saveManager.flushReset())
 
   // ─── Background / close flush — critical for mobile webviews ───────────
   //

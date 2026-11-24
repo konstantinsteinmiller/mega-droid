@@ -50,6 +50,7 @@ const HYDRATE_RETRY_DELAYS_MS = [5_000, 15_000, 45_000, 120_000, 300_000]
 const HYDRATE_RETRY_LOOP_MS = 900_000
 const RESET_FLUSH_ATTEMPTS = 3
 const RESET_FLUSH_RETRY_MS = 400
+const RESET_SETTLE_MS = 500
 
 // Inline retry inside a single hydrate attempt. The CG SDK occasionally
 // returns null for the manifest right after `SDK.init()` resolves — the
@@ -150,13 +151,38 @@ export class CrazyGamesStrategy implements SaveStrategy {
     try {
       for (let i = 0; i < RESET_FLUSH_ATTEMPTS; i++) {
         await this.flush()
-        if (!this.hasUnsent()) return true
+        if (!this.hasUnsent() && (await this.confirmOnSdk())) {
+          // The SDK may sync to the cloud a beat after `setItem` returns; a
+          // reload straight after would race it.
+          await sleepMs(RESET_SETTLE_MS)
+          return true
+        }
         await sleepMs(RESET_FLUSH_RETRY_MS)
       }
-      return !this.hasUnsent()
+      return !this.hasUnsent() && (await this.confirmOnSdk())
     } finally {
       this.forceFlush = false
     }
+  }
+
+  /** Read the blob back from `sdk.data`: the write counts only if the SDK now
+   *  answers with it. A mismatch queues the blob again (the dedupe would skip it). */
+  private async confirmOnSdk(): Promise<boolean> {
+    const data = this.getData()
+    if (!data) return true
+    const sent = this.lastSentByKey.get(STATE_KEY)
+    if (typeof sent !== 'string') return true
+    try {
+      const got = await data.getItem(STATE_KEY)
+      if (got === sent) return true
+    } catch (e) {
+      // A read that cannot answer proves nothing either way; the write itself was acknowledged.
+      console.warn('[save/crazy] reset read-back failed', e)
+      return true
+    }
+    this.lastSentByKey.delete(STATE_KEY)
+    this.dirty.set(STATE_KEY, sent)
+    return false
   }
 
   /** Anything the SDK has not confirmed: queued keys, or a manifest that differs

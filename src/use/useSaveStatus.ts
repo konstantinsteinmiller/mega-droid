@@ -78,8 +78,12 @@ export const flushSaveNow = async (): Promise<void> => {
  */
 export const flushSaveForReset = async (): Promise<boolean> => {
   flushPersist()
-  return (await manager?.flushReset()) ?? true
+  // A portal SDK whose write never answers must not hold the page: the caller
+  // reloads either way, and boot re-applies the wipe (`resetMarker.ts`).
+  const cap = new Promise<boolean>(resolve => setTimeout(() => resolve(false), RESET_FLUSH_CAP_MS))
+  return Promise.race([(async () => (await manager?.flushReset()) ?? true)(), cap])
 }
+const RESET_FLUSH_CAP_MS = 8_000
 
 export const installSaveStatus =(m: SaveManager): void => {
   manager = m

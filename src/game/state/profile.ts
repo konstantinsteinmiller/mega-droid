@@ -1,6 +1,7 @@
 import { reactive, toRaw, watch } from 'vue'
 import { getState, setStates } from '@/use/useGameState'
 import { saveDataVersion } from '@/use/useSaveStatus'
+import { markResetPending } from './resetMarker'
 import {
   LEVEL_KEY, BOLTS_KEY, STORY_KEY, QUESTS_DONE_KEY, HERO_KEY, INVENTORY_KEY, QUESTS_KEY, WORLD_KEY,
   STATS_KEY, TUTORIAL_KEY, MISSION_KEY, RESET_AT_KEY
@@ -335,15 +336,21 @@ export const startNewGamePlus = (): void => {
  * the caller flushes it to the cloud and reloads, so no module-level copy of
  * the old run survives.
  */
-export const resetProgress = (): void => {
+export const resetProgress = (opts: { at?: number; lock?: boolean } = {}): void => {
+  const at = opts.at ?? Date.now()
   Object.assign(profile, defaults())
   // The stamp is what makes the wipe win the next merge against the cloud's old
   // run (`SaveMergePolicy.decideMerge`): a score of 0 would lose every one.
-  if (!(import.meta.env.DEV && saveSandbox)) setStates({ [MISSION_KEY]: null, [RESET_AT_KEY]: Date.now() })
+  if (!(import.meta.env.DEV && saveSandbox)) setStates({ [MISSION_KEY]: null, [RESET_AT_KEY]: at })
   saveProfile()
+  // The note for the reload (`resetMarker.ts`): boot re-applies this wipe if the
+  // portal's cloud still answers with the old run, and the intro opens on its
+  // start screen.
+  if (opts.at === undefined) markResetPending(at)
   // The page reloads next. Until it does, a mission still alive behind the
   // Options modal (a checkpoint, a snapshot) must not write its old run back.
-  resetLocked = true
+  // (Boot's re-apply runs before any mission exists and keeps saving.)
+  if (opts.lock !== false) resetLocked = true
 }
 
 export const claimGiftTank = (): boolean => {

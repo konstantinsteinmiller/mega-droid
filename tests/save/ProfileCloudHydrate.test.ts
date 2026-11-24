@@ -97,6 +97,7 @@ const drain = async () => {
 }
 
 beforeEach(() => {
+  sessionStorage.clear()
   localStorage.clear()
   vi.resetModules()
 })
@@ -330,6 +331,103 @@ describe('reset progress survives the reload', () => {
     const cloud = JSON.parse(data.store.get(STATE_KEY) || '{}')
     expect(cloud.ma_level).toBe(1)
     expect(cloud.ma_mission).toBeNull()
+  })
+
+// ─── The portal's cloud answers with the OLD run after the reload ──────────
+  // (CrazyGames QA: the wipe reached `sdk.data`, yet the next read still served
+  // the previous save.) The reset leaves a note in sessionStorage; boot wipes again.
+
+  it('an SDK that serves the old run after the reload: boot re-applies the wipe and pushes it', async () => {
+    const data = await seededCloud(true)
+    const oldBlob = data.store.get(STATE_KEY)!
+    await bootCloudOnly(data)
+    const { initProfile, resetProgress } = await import('@/game/state/profile')
+    const { flushSaveForReset } = await import('@/use/useSaveStatus')
+    initProfile()
+    resetProgress()
+    expect(await flushSaveForReset()).toBe(true)
+    expect(sessionStorage.getItem('md_reset_at')).toBeTruthy()
+    // The reload: the cloud read hands back what it had BEFORE the wipe.
+    data.store.set(STATE_KEY, oldBlob)
+    data.store.set(MANIFEST_KEY, JSON.stringify([STATE_KEY, '__save_meta__']))
+    localStorage.clear()
+    vi.resetModules()
+    const manager = await bootCloudOnly(data)
+    const { reapplyPendingReset } = await import('@/game/state/resetBoot')
+    expect(await reapplyPendingReset(() => manager.flushReset())).toBe(true)
+    await new Promise(r => setTimeout(r, 1500))
+    const { initProfile: init2, profile } = await import('@/game/state/profile')
+    init2()
+    expect(profile.level).toBe(1)
+    expect(profile.world.tutorialDone).toBe(false)
+    expect(JSON.parse(data.store.get(STATE_KEY) || '{}').ma_level).toBe(1)
+    // The wipe landed: the note is gone, so no key is left behind.
+    expect(sessionStorage.getItem('md_reset_at')).toBeNull()
+    // Booting with a save that DOES carry the reset needs no second wipe.
+    expect(await reapplyPendingReset(() => manager.flushReset())).toBe(false)
+  })
+
+  it('a hydrated save that carries the reset removes the note, and the start screen stays one-shot', async () => {
+    const data = await seededCloud(true)
+    await bootCloudOnly(data)
+    const { initProfile, resetProgress } = await import('@/game/state/profile')
+    const { flushSaveForReset } = await import('@/use/useSaveStatus')
+    initProfile()
+    resetProgress()
+    expect(await flushSaveForReset()).toBe(true)
+    expect(sessionStorage.getItem('md_reset_at')).toBeTruthy()
+    localStorage.clear()
+    vi.resetModules()
+    const manager = await bootCloudOnly(data)
+    const { reapplyPendingReset } = await import('@/game/state/resetBoot')
+    expect(await reapplyPendingReset(() => manager.flushReset())).toBe(false)
+    expect(sessionStorage.getItem('md_reset_at')).toBeNull()
+    // The intro's start screen still opens once for this load.
+    const { consumeResetGate } = await import('@/game/state/resetMarker')
+    expect(consumeResetGate()).toBe(true)
+    expect(consumeResetGate()).toBe(false)
+  })
+
+  it('the SDK ignores the first write: the reset reads it back and sends it again', async () => {
+    const data = await seededCloud()
+    await bootCloudOnly(data)
+    const { resetProgress } = await import('@/game/state/profile')
+    const { flushSaveForReset } = await import('@/use/useSaveStatus')
+    // The first write of the blob is dropped silently, as a lagging cloud cache would.
+    const realSet = data.setItem.getMockImplementation()!
+    let dropped = false
+    data.setItem.mockImplementation(async (k: string, v: string) => {
+      if (k === STATE_KEY && !dropped) { dropped = true; return }
+      return realSet(k, v)
+    })
+    resetProgress()
+    expect(await flushSaveForReset()).toBe(true)
+    expect(JSON.parse(data.store.get(STATE_KEY) || '{}').ma_level).toBe(1)
+  })
+
+  it('an SDK whose write never answers cannot hold the page forever', async () => {
+    vi.useFakeTimers()
+    try {
+      const data = await seededCloud()
+      await bootCloudOnly(data)
+      const { resetProgress } = await import('@/game/state/profile')
+      const { flushSaveForReset } = await import('@/use/useSaveStatus')
+      data.setItem.mockImplementation(() => new Promise<void>(() => {}))
+      resetProgress()
+      const done = flushSaveForReset()
+      await vi.advanceTimersByTimeAsync(9000)
+      expect(await done).toBe(false)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('the reset note opens the intro on its start screen once, and only after a reset', async () => {
+    const { consumeResetGate, markResetPending } = await import('@/game/state/resetMarker')
+    expect(consumeResetGate()).toBe(false)
+    markResetPending(Date.now())
+    expect(consumeResetGate()).toBe(true)
+    expect(consumeResetGate()).toBe(false)
   })
 
   it('a raw-localStorage build: the local reset beats the cloud copy that never got it', async () => {

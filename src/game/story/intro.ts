@@ -47,6 +47,7 @@ import {
   FLASH_FROM, FLASH_FULL
 } from './introScript'
 import { cine, cineLive, resetCine, setGateHandler, setSkipHandler, skipHold } from './cine'
+import { consumeResetGate } from '../state/resetMarker'
 import { holdProgress, stepHold } from './holdSkip'
 import { sceneQuality, type SceneQuality } from '../engine/quality'
 import { buildAtlas, animateAtlas } from '../models/atlas'
@@ -688,7 +689,10 @@ export class IntroMode implements GameMode {
     // (Asking for the graph makes the context: an embed that grants autoplay
     // is known only once it exists.)
     audio()
-    if (audioAllowed()) return this.begin()
+    // After "Reset progress" the film opens on its start screen even where the
+    // browser would let the sound start unasked: the player starts over by a press.
+    const afterReset = consumeResetGate()
+    if (audioAllowed() && !afterReset) return this.begin()
     cine.gate = true
     // Only a press the browser counts as one opens it (Esc is not one: the
     // film would start and stay silent).

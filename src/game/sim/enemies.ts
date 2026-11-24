@@ -765,7 +765,10 @@ export const hopperLanding = (w: World, e: Enemy, px: number, pz: number, out: [
   const uz = dz / dd
   const g0 = groundAt(w.map, e.x, e.z)
   const r = e.def.radius
-  for (let reach = Math.min(dd, HOPPER_LEAP_MAX); reach >= 1.5; reach -= 0.5) {
+  // Flux pressed against it (their bodies keep ~1.2 m apart) is a leap of
+  // that length: a floor of 1.5 m left it "boxed in" for good, never leaping
+  // — and the slide lesson's Stomper, unhittable until its first leap, with it.
+  for (let reach = Math.min(dd, HOPPER_LEAP_MAX), floor = Math.min(dd, 1.5); reach >= floor; reach -= 0.5) {
     const x = e.x + ux * reach
     const z = e.z + uz * reach
     if (isSolidAt(w.nav, x, z) || !hasLineOfSight(w.nav, e.x, e.z, x, z)) continue

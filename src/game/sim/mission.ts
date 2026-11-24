@@ -187,6 +187,10 @@ const SLIDE_CUE_AT = 0.47
 /** The slide lesson's Stomper down before its leap was ever held: this long
  *  after (s, the death burst first) the slide input is pointed at anyway. */
 const SLIDE_MISS_AFTER = 0.8
+/** The slide lesson's Stomper awake and engaged for this long (s) without a
+ *  single leap: its shield lifts (`stepSlideCue`). A first leap comes within
+ *  ~3 s of the wake. */
+const SLIDE_WAIT_MAX = 8
 /** The block lesson holds the Trooper's first shot this far (s) from Flux:
  *  inside the parry window (`parryWindow`), so the block it waits for parries. */
 const BLOCK_CUE_ETA = 0.2
@@ -673,6 +677,10 @@ export class Mission implements GameMode, CombatHost, ObjectiveHost, ExitHost, T
    *  arrows on touch, the Space key pressing on a desktop), any slide counts. */
   private slideMissAt = -1
   private slideMissed = false
+  /** Since when the shielded lesson Stomper has been awake without leaping
+   *  (-1: not waiting). Past SLIDE_WAIT_MAX the shield lifts: whatever keeps
+   *  it from leaping, nobody is left shooting at an immortal machine. */
+  private slideWaitAt = -1
   private gelHoloOn = false
   /** The block lesson's freeze: the Trooper's first shot held at the parry
    *  moment until the player blocks (`cueBlock`); once a mission. */
@@ -3743,6 +3751,15 @@ export class Mission implements GameMode, CombatHost, ObjectiveHost, ExitHost, T
    * (`hud.slideCue`).
    */
   private stepSlideCue(e: Enemy): void {
+    // Awake but never leaping (boxed in, pinned, anything): the shield lifts,
+    // and the missed-leap cue takes over once it falls (`stepSlideMiss`).
+    if (!this.slideCueDone && !this.training.done.has('slide') && e.state === 'engage') {
+      if (this.slideWaitAt < 0) this.slideWaitAt = this.time
+      else if (this.time - this.slideWaitAt >= SLIDE_WAIT_MAX) {
+        this.slideCueDone = true
+        this.slideWaitAt = -1
+      }
+    } else this.slideWaitAt = -1
     if (this.slideCued && this.slideCued.state !== 'act') this.slideCued = null
     if (e.state !== 'act' || e.st < SLIDE_CUE_AT * hopperLeapTime(Math.hypot(e.tx - e.sx, e.tz - e.sz)) || this.slideCued === e || this.training.done.has('slide')) return
     this.slideCued = e

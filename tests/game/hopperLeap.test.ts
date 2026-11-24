@@ -122,6 +122,22 @@ describe('the Stomper leap (#182)', () => {
   })
 })
 
+describe('the Stomper pressed against Flux', () => {
+  it('still leaps when Flux stands closer than the shortest leap (it used to stay "boxed in" forever)', () => {
+    const { w } = world()
+    // As close as the two bodies let each other: Flux against the Stomper
+    const e = stomper(w, w.player.x - 1.2, w.player.z)
+    expect(hopperLanding(w, e, w.player.x, w.player.z, [0, 0])).not.toBeNull()
+    let t = 0
+    while (e.state !== 'act' && t < 4) {
+      w.time += DT
+      t += DT
+      updateEnemy(w, e, DT)
+    }
+    expect(e.state).toBe('act')
+  })
+})
+
 describe('the slide lesson Stomper (#182)', () => {
   const fakeMission = (o: { cueDone?: boolean; learned?: boolean; steps?: string[]; room?: number } = {}) => {
     const m = Object.create(Mission.prototype) as Record<string, unknown>
@@ -141,6 +157,30 @@ describe('the slide lesson Stomper (#182)', () => {
     // Another room or another lesson: no shield
     expect(fakeMission({ steps: ['block'] }).lessonShield(e)).toBe(false)
     expect(fakeMission({ room: 3 }).lessonShield(e)).toBe(false)
+  })
+
+  it('never stays immortal: awake for 8 s without a leap, its shield lifts', () => {
+    const { w } = world()
+    const e = stomper(w, w.player.x - 20, w.player.z)
+    const m = Object.create(Mission.prototype) as Record<string, unknown>
+    Object.assign(m, { training: new Training({ say: () => {} }), slideCueDone: false, slideWaitAt: -1, time: 0, slideCued: null, walk: { active: true, current: { room: 0, steps: ['slide'] } } })
+    const mm = m as unknown as { stepSlideCue(e: Enemy): void; lessonShield(e: Enemy): boolean }
+    for (let t = 0; t < 7.9; t += 0.1) {
+      m.time = t
+      mm.stepSlideCue(e)
+    }
+    expect(mm.lessonShield(e)).toBe(true)
+    // A leap in the air resets the wait: it is no stuck machine
+    e.state = 'act'
+    m.time = 7.95
+    mm.stepSlideCue(e)
+    e.state = 'engage'
+    m.time = 8.5
+    mm.stepSlideCue(e)
+    expect(mm.lessonShield(e)).toBe(true)
+    m.time = 17
+    mm.stepSlideCue(e)
+    expect(mm.lessonShield(e)).toBe(false)
   })
 
   it('leaps at Flux from across the room soon after it wakes', () => {

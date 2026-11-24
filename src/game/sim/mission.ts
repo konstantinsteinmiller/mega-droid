@@ -1381,11 +1381,7 @@ export class Mission implements GameMode, CombatHost, ObjectiveHost, ExitHost, T
   enter(): void {
     hud.phase = 'beamIn'
     this.phaseT = 0
-    // No chip or clock left over from the last mission for the first frames.
     hud.missionBoss = this.boss?.bossId ?? ''
-    hud.bossDown = false
-    hud.locatorOn = false
-    hud.locatorCd01 = -1
     hud.skyT = -1
     hud.skyLeft = 0
     hud.cineSkip = false
@@ -6162,11 +6158,7 @@ export class Mission implements GameMode, CombatHost, ObjectiveHost, ExitHost, T
       hud.bossHp01 = b.state === 'dead' ? 0 : Math.min(fill, b.hp / b.maxHp)
       if (b.state === 'dead' && b.deathT > 1.6) hud.bossName = ''
     }
-    // The top row's locator chip (its clock).
     hud.missionBoss = b?.bossId ?? ''
-    hud.bossDown = !!b && b.state === 'dead'
-    hud.locatorOn = this.locator.visible
-    hud.locatorCd01 = this.locator.cooldown01
     const t = c.target
     if (t && t.state !== 'dead') {
       hud.targetName = t.nameKey

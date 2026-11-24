@@ -529,11 +529,8 @@ over the goal pointing down; out of view it rides the screen edge pointing
 toward it. A boss locator retires for good once Flux is within 10 m of the
 shutter; a job's keeps cycling but skips its turn while the goal is that close.
 
-**The mystery boss chip** (`BossChip.vue`, first in the top-right row; under
-it in portrait): on a boss map, the Core Master's head, dimmed and red-tinted,
-behind a big yellow "?". The name card reveals it in full colour; a fallen
-boss greys out under a check. The ring around it is the locator's clock: it
-fills over the 30 s cooldown and the chip glows while the triangle is up.
+There is no chip for the locator's cooldown in the top row: a clock for a
+triangle nobody had been told about only puzzled players.
 
 **The boss shutter reads as danger** (`buildDoor` boss branch): the same
 livery in every sector, yellow-and-black hazard stripes on the jambs, lintel

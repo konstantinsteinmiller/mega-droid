@@ -1,6 +1,5 @@
 <template lang="pug">
   div.top-status(data-zone="status")
-    BossChip.chip
     div.lvl(:aria-label="t('hud.level', { n: hud.level })")
       span.lv-num {{ hud.level }}
       div.xp
@@ -32,7 +31,6 @@ import { useI18n } from 'vue-i18n'
 import { hud } from '@/game/state/hud'
 import GameIcon from '@/components/icons/GameIcon.vue'
 import KeyCap from './KeyCap.vue'
-import BossChip from './BossChip.vue'
 import { formatCount } from '@/utils/localeNumber'
 import { registerQaAdTap } from '@/use/useQaAdTrigger'
 import { toggleHelp } from '@/game/help'
@@ -178,16 +176,9 @@ const onMute = (): void => {
   transform: translateX(-50%)
   font-size: clamp(9px, 1.9vmin, 12px)
   pointer-events: none
-// Portrait: the row is already as wide as a 320 px phone allows, so the boss
-// chip steps down under its right end — clear of the compass strip, which
-// drops to the same height but stays centred and narrower.
 @media (max-aspect-ratio: 1/1)
   .top-status
     gap: clamp(4px, 1.2vmin, 8px)
-  .chip
-    position: absolute
-    right: 0
-    top: calc(100% + 10px)
 // The narrowest phones: shave the pills rather than let the row run into the
 // energy bars at the left edge.
 @media (max-width: 380px)

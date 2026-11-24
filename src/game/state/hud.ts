@@ -53,15 +53,9 @@ export const hud = shallowReactive({
   /** Marks across the boss bar (0..1 of it): where a multi-part boss's
    *  phases end (the Grand Master's arms, feet, head). Empty for one body. */
   bossMarks: [] as number[],
-  /** The mission's Core Master for the top row's locator chip (shown on a map with a boss) ('' = a map
-   *  without a boss), and whether it has fallen. The chip reveals the face
-   *  once the fight begins (`bossName` set). */
+  /** The mission's Core Master ('' = a map without a boss): the objective
+   *  locator wears a skull when it leads to one. */
   missionBoss: '',
-  bossDown: false,
-  /** The objective locator (`sim/locator.ts`): on screen now, and how far
-   *  its cooldown has run, 0..1 (-1 = retired, nothing to show). */
-  locatorOn: false,
-  locatorCd01: -1,
   /** The sky shoot's clock (#178): seconds left (−1: not running), and the
    *  drones still up. */
   skyT: -1,

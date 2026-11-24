@@ -178,9 +178,9 @@ describe('puzzle audit: hints and buttons hang where they can be read and hit', 
       for (let seed = 0; seed < 24; seed++) audit(generateStage(sector, seed), `${sector} #${seed}`)
     })
   }
-  it('the tutorial: its one-button secret in the antechamber', () => {
+  it('the tutorial: its one-button secret in the antechamber, and the hidden way\'s lamp puzzle (#220)', () => {
     const m = generateWakeUpCall(1)
-    expect(m.terrain!.secrets?.length).toBe(1)
+    expect(m.terrain!.secrets?.length).toBe(2)
     audit(m, 'tutorial')
   })
   it('the Tower Run', () => {

@@ -20,6 +20,7 @@ import { WaterFeature } from './stages/water'
 import { NeonFeature } from './stages/neon'
 import { DrawbridgeFeature } from './stages/drawbridge'
 import { LeverFeature } from './stages/levers'
+import { DummyDrones } from './stages/dummyDrones'
 
 /**
  * ─── Stage features: the platform stages' mechanics, one file each ───────────
@@ -155,6 +156,9 @@ export const buildStageFeatures = (host: ClimbHost, t: Terrain, run: StageRun): 
 
   // ── blaze (Meltdown Descent): the hidden run's levers that stop the hammers (#219), last ──
   if (t.levers?.length) out.push(new LeverFeature(host, t, run))
+
+  // ── the Wake-Up Call's hidden way: blue drones held in the supply corridor (#220), after that ──
+  if (t.dummyDrones?.length) out.push(new DummyDrones(host, t))
 
   return out
 }

@@ -104,6 +104,9 @@ export interface MapData {
   /** A built tutorial's cast per walkthrough room (by its place on the path),
    *  where the lesson's own teacher is not enough (`spawnTutorial`). */
   walkCast?: string[][]
+  /** A built tutorial's machines in rooms OFF the walkthrough's path (#220's hidden
+   *  way), by room id: each at a cell of its own (`spawnTutorial`). */
+  sideCast?: Record<number, Array<{ kind: string; i: number; j: number }>>
   /** A room's own look, by room id (the tutorial, #118): its walls' colours,
    *  its accent strips and the wall prop it repeats, so a player who walked
    *  back into it knows the room again. Missing: the theme's. */
@@ -648,6 +651,10 @@ export interface Terrain {
   neonSwitches?: NeonSwitch[]
   /** Levers that stop a room's crushers for a while (#219). */
   levers?: LeverSpec[]
+  /** Rooms a row of cranes hangs over, each holding a crate a charged shot breaks (#220). */
+  craneRooms?: number[]
+  /** Blue Rotor Drones held where they hover, harmless (#220): a target, nothing else. */
+  dummyDrones?: Array<{ x: number; y: number; z: number; room: number }>
   /** The stage's lights go out on this clock (the Blackout Boulevard). */
   blackout?: BlackoutSpec
   /** The final boss's stages, in order (room ids): the Fortress's Core

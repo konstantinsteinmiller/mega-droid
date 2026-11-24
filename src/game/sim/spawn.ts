@@ -3,7 +3,7 @@ import type { Element } from '../data/enemies'
 import type { MapData, Room } from '../world/levelGen'
 import { CELL, cellCenter, roomCenter } from '../world/levelGen'
 import { mulberry32, weighted } from '../world/rng'
-import { hasLineOfSight, isSolidAt, type Nav } from '../world/nav'
+import { floorAt, hasLineOfSight, isSolidAt, type Nav } from '../world/nav'
 import { createEnemy } from './enemies'
 import type { Enemy } from './world'
 import type { Slice } from '../engine/slicer'
@@ -174,6 +174,23 @@ export const spawnTutorial = async (
     }
     const [dx, dz] = doorwayOf(map, room.id)
     const taken: Array<[number, number]> = []
+    // A room off the path (the hidden way, #220) casts its machines at cells of its own.
+    const side = !gate ? map.sideCast?.[room.id] : undefined
+    if (side) {
+      for (const s of side) {
+        const x = cellCenter(s.i)
+        const z = cellCenter(s.j)
+        const e = createEnemy(s.kind as EnemyKind, level, x, z, room.id)
+        e.hp = e.maxHp = Math.round(e.maxHp * TUTORIAL_HP_MUL)
+        e.yaw = Math.atan2(dx - x, dz - z)
+        e.floor = floorAt(nav, x, z)
+        e.leash = roomLeash(room)
+        out.push(e)
+        await opts.slice?.()
+      }
+      opts.onProgress?.((room.id + 1) / map.rooms.length)
+      continue
+    }
     for (const kind of kinds) {
       // The block lesson's Trooper stands beside the hologram's own, 2 m to
       // its left as seen from the way in (`besideHoloTrooper`): next to the

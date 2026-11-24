@@ -516,6 +516,9 @@ export class Walkthrough {
 
   /** Per sim step. Allocation-free. */
   update(playing: boolean, fighting: boolean): void {
+    // A way round the lessons (#220's hidden way): Flux stands in the room of a gate
+    // further on than the one being taught.
+    if (playing) this.skipAhead()
     if (this.gel === 'armed' || this.gel === 'sprung') this.stepGel(playing, fighting)
     const g = this.plan.gates[this.gate]
     if (!g) return
@@ -545,6 +548,32 @@ export class Walkthrough {
     }
     if (this.readyAt < 0) this.readyAt = h.time
     else if (h.time - this.readyAt >= OPEN_DELAY) this.pass(g)
+  }
+
+  /**
+   * The hidden way (#220) leads past the lessons, on purpose: a player who stands
+   * in a gate's room beyond the one being taught came round the others, so
+   * every gate before it counts as passed (its lessons skipped, its doors let
+   * go, the gel lesson done) and the walk goes on from there. A gate room is
+   * never entered out of turn by any other way: its door is held.
+   */
+  private skipAhead(): void {
+    const h = this.h
+    const here = roomAt(h.map, h.player.x, h.player.z)
+    if (here < 0) return
+    const k = this.plan.gates.findIndex(g => g.room === here)
+    if (k <= this.gate) return
+    for (let n = this.gate; n < k; n++) h.releaseDoor(this.plan.gates[n]!.door)
+    const gel = this.plan.gel
+    if (gel && gel.gate < k && this.gel !== 'done') {
+      this.gel = 'done'
+      h.releaseDoor(gel.door)
+    }
+    this.gate = k
+    this.shut = Math.max(this.shut, k)
+    this.clearAt = this.readyAt = this.retryAt = -1
+    this.crateLive = false
+    h.checkpoint()
   }
 
   /** The chest step's chest is open (or there is none). */

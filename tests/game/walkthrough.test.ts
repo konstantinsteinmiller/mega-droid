@@ -1445,3 +1445,29 @@ describe('never lost in the walkthrough', () => {
     expect(g?.kind).not.toBe('machine')
   })
 })
+
+describe('the hidden way skips ahead (#220)', () => {
+  it('Flux in the room of a gate further on counts every gate before it as passed: lessons skipped, doors let go', () => {
+    const r = makeWalk(undefined, { gel: true })
+    const k = r.plan.gates.length - 1
+    expect(r.walk.passed).toBe(0)
+    enter(r, r.gate(k).room)
+    run(r, 0.1)
+    expect(r.walk.passed).toBe(k)
+    for (let n = 0; n < k; n++) expect(r.doors.get(r.gate(n).door), `gate ${n}`).toBe('open')
+    // The gel lesson went with them: its door is let go and the last gate waits on nothing of it.
+    expect(r.doors.get(r.plan.gel!.door)).toBe('open')
+  })
+
+  it('does nothing in the room being taught, nor in one behind it', () => {
+    const r = makeWalk()
+    enter(r, r.gate(0).room)
+    run(r, 0.1)
+    expect(r.walk.passed).toBe(0)
+    const s = makeWalk()
+    s.walk.restore({ gate: 3 })
+    enter(s, s.gate(1).room)
+    run(s, 0.1)
+    expect(s.walk.passed).toBe(3)
+  })
+})

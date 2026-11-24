@@ -86,6 +86,8 @@ export const LANDMARKS_PER_ROOM = 2
 const CORNER_GAP = 0.18
 /** A wall prop needs this much wall over its floor (m). */
 const WALL_NEED = 4.3
+/** A row of cranes over a long room: each over about this many cells (#220). */
+const CRANE_SEG = 6
 /** Cranes per level at most (besides the tutorial's two). */
 const MAX_CRANES = 2
 /** The tutorial's walkthrough rooms that drop from a crane: the crate lesson
@@ -389,8 +391,8 @@ const planDecorUncached = (map: MapData, sector: SectorId): DecorPlan => {
   }
 
   // A crane over a near-rectangular open room.
-  const craneFor = (r: number): CraneSpot | null => {
-    const room = map.rooms[r]!
+  const craneFor = (r: number, box?: { x0: number; z0: number; w: number; h: number }): CraneSpot | null => {
+    const room = box ? { ...map.rooms[r]!, ...box } : map.rooms[r]!
     if (room.w < 3 || room.h < 3) return null
     let open = 0
     let floor = -Infinity
@@ -431,6 +433,21 @@ const planDecorUncached = (map: MapData, sector: SectorId): DecorPlan => {
     for (const r of TUTORIAL_CRANE_ROOMS) {
       const c = r < map.rooms.length ? craneFor(r) : null
       if (c) cranes.push({ ...c, carry: 'none' })
+    }
+  }
+  // A row of cranes over a long room (#220's supply corridor): a segment about
+  // CRANE_SEG cells long each, every one holding a crate a charged shot breaks.
+  for (const r of t.craneRooms ?? []) {
+    const room = map.rooms[r]
+    if (!room) continue
+    const alongX = room.w >= room.h
+    const len = alongX ? room.w : room.h
+    const n = Math.max(1, Math.round(len / CRANE_SEG))
+    for (let s = 0; s < n; s++) {
+      const a = Math.floor((s * len) / n)
+      const b = Math.floor(((s + 1) * len) / n)
+      const c = craneFor(r, alongX ? { x0: room.x0 + a, z0: room.z0, w: b - a, h: room.h } : { x0: room.x0, z0: room.z0 + a, w: room.w, h: b - a })
+      if (c) cranes.push(c)
     }
   }
 

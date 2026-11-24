@@ -87,6 +87,10 @@ export class Builder {
   neonSwitches: NeonSwitch[] = []
   /** Levers that stop a room's crushers (`Terrain.levers`). */
   levers: LeverSpec[] = []
+  /** Rooms with a row of cranes over them (`Terrain.craneRooms`). */
+  craneRooms: number[] = []
+  /** Blue Rotor Drones held in the air, harmless (`Terrain.dummyDrones`). */
+  dummyDrones: Array<{ x: number; y: number; z: number; room: number }> = []
   /** Rooms whose way out stays shut until their machines are down. */
   guards: number[] = []
   rails: RailSpec[] = []
@@ -367,6 +371,26 @@ export class Builder {
       dir: (di !== 0 ? di : dj) as 1 | -1, from, to: id, boss: false, challenge: true
     })
     this.challenge = { room: id, door, at: challengeSpot(x0, z0, w, h, di, dj) }
+    return id
+  }
+
+  /**
+   * A room of its own, off the chain (no parent, like the challenge room): `w` × `h`
+   * cells from (x0, z0) at floor `y`. Doors and corridors to it are the caller's.
+   */
+  sideRoom(x0: number, z0: number, w: number, h: number, kind: SectionKind, y: number): number {
+    const id = this.rooms.length
+    const r: Room = { id, x0, z0, w, h, depth: 0, parent: -1, children: [], role: 'combat', door: -1, spots: [], wallSpots: [] }
+    this.rooms.push(r)
+    this.sections.push(kind)
+    for (let j = z0; j < z0 + h; j++) {
+      for (let i = x0; i < x0 + w; i++) {
+        const k = this.k(i, j)
+        this.cell[k] = Cell.Room
+        this.room[k] = id
+        this.floor[k] = y
+      }
+    }
     return id
   }
 
@@ -750,6 +774,8 @@ export const finish = (b: Builder, start: { x: number; z: number; yaw: number },
   if (b.neon.length) terrain.neon = b.neon
   if (b.neonSwitches.length) terrain.neonSwitches = b.neonSwitches
   if (b.levers.length) terrain.levers = b.levers
+  if (b.craneRooms.length) terrain.craneRooms = b.craneRooms
+  if (b.dummyDrones.length) terrain.dummyDrones = b.dummyDrones
   if (b.blackout) terrain.blackout = b.blackout
   if (b.bossStages.length) terrain.bossStages = b.bossStages
   if (b.rails.length) terrain.rails = b.rails
@@ -852,6 +878,7 @@ export const mirrorX = (m: MapData): MapData => {
     const side = { n: 'n', s: 's', e: 'w', w: 'e' } as const
     terrain.neonSwitches = t.neonSwitches.map(s => ({ ...s, i: mi(s.i), side: side[s.side] }))
   }
+  if (t.dummyDrones) terrain.dummyDrones = t.dummyDrones.map(d => ({ ...d, x: X - d.x }))
   if (t.levers) {
     const side = { n: 'n', s: 's', e: 'w', w: 'e' } as const
     terrain.levers = t.levers.map(s => ({ ...s, i: mi(s.i), side: side[s.side] }))

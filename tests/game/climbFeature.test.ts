@@ -42,8 +42,9 @@ describe('wall climbs in every story stage', () => {
         expect(cl.filter(c => c.tier === 0).length, `${s} #${seed}: the practice wall`).toBe(s === 'blaze' ? 1 : 0)
       }
     }
-    // The tutorial's only climbs are the cliff hall's two practice towers (#215).
-    const tut = generateWakeUpCall(1).terrain!.climbs ?? []
+    // The tutorial's only climbs are the cliff hall's two practice towers (#215), and the
+    // hidden way's one tower (`extra`, #220: tests/game/wakeUpCall.test.ts).
+    const tut = (generateWakeUpCall(1).terrain!.climbs ?? []).filter(c => !c.extra)
     expect(tut.length).toBe(2)
     for (const c of tut) expect(c.tier).toBe(0)
   })

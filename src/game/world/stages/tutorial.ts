@@ -1,4 +1,4 @@
-import { cellCenter, Ramp, type MapData, type RoomStyle } from '../levelGen'
+import { Cell, cellCenter, Ramp, type MapData, type RoomStyle } from '../levelGen'
 import { Builder, finish, YAW_PX, YAW_NX, YAW_PZ } from './builder'
 
 /**
@@ -39,13 +39,25 @@ import { Builder, finish, YAW_PX, YAW_NX, YAW_PZ } from './builder'
  *                      ledge holds a blue (tuned) buster
  *   Arena              the Scrapper, 7 × 7
  *
+ *   Hidden way (#220)  a wall-kick tower against the Crossing hall's east wall
+ *                      (the kick is NOT taught: a secret for whoever tries a
+ *                      slide at a wall) opens a corridor to a room of its own
+ *                      (a crate golem, a Gear Roller, two Rotor Drones and a
+ *                      lamp puzzle), a long corridor down the east edge, and a
+ *                      long supply corridor under the grid (a row of cranes
+ *                      with crates to shoot down, two Wall Cannons, a Hardhat,
+ *                      two blue drones), out onto a ledge a kick high over the
+ *                      cliff hall's entry: the drop is the way on, no way back.
+ *                      It skips every lesson (`Walkthrough.skipAhead`).
+ *
  * Three rows: east along the top, back west through the middle, east again
  * along the bottom. Every floor at y = 0 (but the cliff hall's towers). The
  * seed changes nothing (a replay is the same lesson); it only names the map.
  */
 
 const W = 52
-const H = 27
+/** (Rows 27..31 hold the hidden way's supply corridor, #220.) */
+const H = 32
 
 /** The cliff hall's towers and drawbridge decks: one wall-kick high (m). */
 const TOWER = 1.5
@@ -174,6 +186,39 @@ export const generateWakeUpCall = (seed: number): MapData => {
   // ── Arena ─────────────────────────────────────────────────────────────────
   b.addRoom(36, 18, 7, 7, 'boss', 'arena', y)
 
+  // ── The hidden way (#220) ───────────────────────────────────────────────────
+  // Everything at the tower's height (TOWER, a kick), off the walkthrough's path.
+  const Z = TOWER
+  const lane = (i: number, j: number, di: number, dj: number, n: number): void => {
+    for (let s = 0; s < n; s++) { b.cell[b.k(i + di * s, j + dj * s)] = Cell.Corridor; b.floor[b.k(i + di * s, j + dj * s)] = Z }
+  }
+  const door = (i: number, j: number, axis: 'x' | 'z', dir: 1 | -1, from: number, to: number, shortcut = false): void => {
+    b.doors.push({ id: b.doors.length, i, j, axis, dir, from, to, boss: false, ...(shortcut ? { shortcut: true } : {}) })
+  }
+  // The tower: two cells against the Crossing hall's east wall, one kick up.
+  b.level(33, 3, 33, 4, Z)
+  b.ladders.push({ i: 32, j: 3, di: 1, dj: 0, y0: y, y1: Z, side: true, kick: true, branch: true })
+  const kickId = b.ladders.length - 1
+  b.rewards.push({ x: cellCenter(33), z: cellCenter(4), y: Z, room: 3, kind: 'bolts' })
+  // Out through the wall, into a room of its own: a golem, a roller, two drones, a lamp puzzle.
+  lane(34, 4, 1, 0, 2)
+  const den = b.sideRoom(36, 2, 12, 7, 'hall', Z)
+  door(35, 4, 'x', 1, 3, den)
+  // Three lamps on the walls, the panel beside the false wall: shoot them to match it.
+  b.secret(den, 'lights', [40, 9, 40, 10], { i: 40, j: 9, axis: 'z' }, [[38, 2, 'n'], [42, 2, 'n'], [36, 5, 'w']], [1, 0, 1], 'tank')
+  // The long corridor down the east edge, and the supply corridor under the grid.
+  lane(47, 9, 0, 1, 19)
+  const supply = b.sideRoom(23, 28, 26, 3, 'hall', Z)
+  door(47, 27, 'z', 1, den, supply)
+  b.craneRooms.push(supply)
+  // Two blue drones held in the air over it (a target to pop, nothing waits on them).
+  b.dummyDrones.push({ x: cellCenter(33), y: Z, z: cellCenter(29), room: supply }, { x: cellCenter(41), y: Z, z: cellCenter(29), room: supply })
+  // Out onto a ledge in the cliff hall's south-west: a cell a kick high, the drop its way on.
+  lane(23, 27, 0, -1, 2)
+  door(23, 26, 'z', -1, supply, 10, true)
+  b.level(23, 25, 23, 25, Z)
+  b.climbs.push({ room: 3, tier: 0, cells: [b.k(33, 3), b.k(33, 4)], ladders: [kickId], reward: 'bolts', top: { i: 33, j: 4, y: Z }, extra: true })
+
   // Start: on the pad, facing the drones and the (hidden) way on.
   const start = { x: cellCenter(2), z: cellCenter(4), yaw: YAW_PX }
   // The weapon lesson room behind the boss, where the grid has room for it.
@@ -182,6 +227,15 @@ export const generateWakeUpCall = (seed: number): MapData => {
   map.walkSteps = TUTORIAL_STEPS
   map.walkCast = TUTORIAL_CAST
   map.roomStyle = TUTORIAL_ROOM_STYLE
+  // The hidden way's machines, each at a cell of its own (`spawnTutorial`).
+  map.sideCast = {
+    [den]: [
+      { kind: 'golem', i: 45, j: 3 }, { kind: 'roller', i: 42, j: 6 }, { kind: 'heli', i: 40, j: 3 }, { kind: 'heli', i: 44, j: 7 }
+    ],
+    [supply]: [
+      { kind: 'turret', i: 29, j: 28 }, { kind: 'turret', i: 39, j: 30 }, { kind: 'hardhat', i: 35, j: 29 }
+    ]
+  }
   // A built stage lists no spots; the scripted cast and the crate lesson
   // need them: every floor cell of a room, less its doorways.
   const doorCells = new Set<number>()
@@ -189,12 +243,15 @@ export const generateWakeUpCall = (seed: number): MapData => {
     doorCells.add(d.j * W + d.i)
     doorCells.add((d.j + (d.axis === 'z' ? d.dir : 0)) * W + d.i + (d.axis === 'x' ? d.dir : 0))
   }
+  // …less the hidden way's tower, its foot and the cells beside, and the ledge.
+  const keepClear = new Set<number>([b.k(23, 25)])
+  for (let j = 2; j <= 5; j++) for (let i = 31; i <= 33; i++) keepClear.add(b.k(i, j))
   for (const r of map.rooms) {
     r.spots = []
     for (let j = r.z0; j < r.z0 + r.h; j++) {
       for (let i = r.x0; i < r.x0 + r.w; i++) {
         const k = j * W + i
-        if (map.terrain!.pit[k] || doorCells.has(k)) continue
+        if (map.terrain!.pit[k] || doorCells.has(k) || keepClear.has(k)) continue
         r.spots.push([i, j])
       }
     }

@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import { generateWakeUpCall, TUTORIAL_STEPS } from '@/game/world/stages/tutorial'
 import { planWalkthrough } from '@/game/sim/walkthrough'
-import { createNav, floorAt } from '@/game/world/nav'
+import { createNav, floorAt, walkStep } from '@/game/world/nav'
+import { planDecor } from '@/game/world/decor'
+import { climbProblems } from './climbCheck'
 import { CELL, Cell, cellCenter, corridorMouth } from '@/game/world/levelGen'
 
 // Mission 1 is a built stage: its lessons in a fixed order (charge, crate,
@@ -56,8 +58,8 @@ describe('Wake-Up Call (the built tutorial)', () => {
     expect(new Set(t.drawbridges!.map(d => d.drone.x)).size).toBe(1)
     expect(t.drawbridges![0]!.drone.x).toBeGreaterThan(cellCenter(t.drawbridges![0]!.i + 2))
     // Both towers are a wall-kick (a tier-0 climb): the first teaches it.
-    expect(t.climbs!.map(c => c.tier)).toEqual([0, 0])
-    expect(t.ladders.filter(l => l.kick)).toHaveLength(2)
+    expect(t.climbs!.filter(c => !c.extra).map(c => c.tier)).toEqual([0, 0])
+    expect(t.ladders.filter(l => l.kick)).toHaveLength(3) // …and the hidden way's (#220)
     const chest = t.chests!.find(c => c.room === 10)!
     expect(chest.loot).toMatchObject({ rarity: 'tuned', slot: 'buster' })
   })
@@ -97,5 +99,122 @@ describe('Wake-Up Call (the built tutorial)', () => {
     const i = Math.floor(map.start.x / 3)
     const j = Math.floor(map.start.z / 3)
     expect(map.rooms[map.room[j * map.w + i]!]!.role).toBe('start')
+  })
+})
+
+// ─── The hidden way (#220) ───────────────────────────────────────────────────
+
+describe('Wake-Up Call: the hidden way (#220)', () => {
+  const map = generateWakeUpCall(1)
+  const t = map.terrain!
+  const plan = planWalkthrough(map)
+  const idx = (i: number, j: number) => j * map.w + i
+  const den = map.rooms.findIndex((r, id) => id > 11 && r.w === 12 && r.h === 7)
+  const supply = map.rooms.findIndex((r, id) => id > 11 && r.w === 26 && r.h === 3)
+
+  /** Cells reached from the start: walk (a step up, any drop down), the kicks when `kicks`. */
+  const reach = (kicks: boolean): Set<number> => {
+    const hops = new Map<number, number[]>()
+    if (kicks) for (const l of t.ladders) if (l.kick) hops.set(idx(l.i, l.j), [idx(l.i + l.di, l.j + l.dj)])
+    const seen = new Set<number>()
+    const stack = [Math.floor(map.start.z / CELL) * map.w + Math.floor(map.start.x / CELL)]
+    while (stack.length) {
+      const k = stack.pop()!
+      if (seen.has(k)) continue
+      seen.add(k)
+      const i = k % map.w
+      const j = (k - i) / map.w
+      for (const [di, dj] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) {
+        const ni = i + di
+        const nj = j + dj
+        if (ni < 0 || nj < 0 || ni >= map.w || nj >= map.h) continue
+        if (map.cell[idx(ni, nj)] === Cell.Void || t.pit[idx(ni, nj)]) continue
+        if (walkStep(map, i, j, ni, nj)) stack.push(idx(ni, nj))
+      }
+      for (const n of hops.get(k) ?? []) stack.push(n)
+    }
+    return seen
+  }
+
+  it('a kick-high tower in the Crossing hall, taught by nothing: no hologram, no climb of the plan\'s', () => {
+    const l = t.ladders.find(x => x.kick && map.room[idx(x.i, x.j)] === 3)!
+    expect(l).toBeTruthy()
+    expect(l.y1 - l.y0).toBe(1.5)
+    expect(t.climbs!.filter(c => c.extra)).toHaveLength(1)
+    // The plan's order is kept: the cliff hall's practice towers come first (the lesson hologram is theirs).
+    expect(t.climbs![0]!.extra).toBeFalsy()
+  })
+
+  it('two rooms of its own, off the path, and a long corridor between them down the east edge', () => {
+    expect(den).toBeGreaterThan(11)
+    expect(supply).toBeGreaterThan(den)
+    for (const r of [den, supply]) expect(plan.path).not.toContain(r)
+    expect(t.sections[den]).toBe('hall')
+    const d1 = map.doors.find(d => d.to === den)!
+    expect(d1.from).toBe(3)
+    const long = map.doors.find(d => d.from === den && d.to === supply)!
+    expect(Math.abs(long.j - (map.rooms[den]!.z0 + map.rooms[den]!.h))).toBeGreaterThanOrEqual(18)
+  })
+
+  it('only a climber gets in: the kick up, then everything down to the cliff hall\'s ledge, no walk back up', () => {
+    const walk = reach(false)
+    const kicked = reach(true)
+    for (const r of [den, supply]) {
+      const R = map.rooms[r]!
+      const any = (s: Set<number>) => { for (let j = R.z0; j < R.z0 + R.h; j++) for (let i = R.x0; i < R.x0 + R.w; i++) if (s.has(idx(i, j))) return true; return false }
+      expect(any(walk), `room ${r} without the kick`).toBe(false)
+      expect(any(kicked), `room ${r}`).toBe(true)
+    }
+    // The ledge in the cliff hall: a kick high, reached; the hall below it too.
+    expect(kicked.has(idx(23, 25))).toBe(true)
+    expect(t.floor[idx(23, 25)]).toBe(1.5)
+    expect(kicked.has(idx(23, 24))).toBe(true)
+    // Down is a step, back up is none.
+    expect(walkStep(map, 23, 25, 23, 24)).toBe(true)
+    expect(walkStep(map, 23, 24, 23, 25)).toBe(false)
+    // The cliff hall keeps its one door in (the ledge's doorway is a second way into it, `shortcut`).
+    expect(map.doors.filter(d => d.to === 10 && !d.shortcut)).toHaveLength(1)
+    expect(map.doors.filter(d => d.to === 10 && d.shortcut)).toHaveLength(1)
+    expect(map.rooms[10]!.door).toBe(map.doors.find(d => d.to === 10 && !d.shortcut)!.id)
+  })
+
+  it('casts a golem, a roller and two drones in the first room, two cannons and a Hardhat in the long one', () => {
+    const cast = map.sideCast!
+    expect(cast[den]!.map(c => c.kind).sort()).toEqual(['golem', 'heli', 'heli', 'roller'])
+    expect(cast[supply]!.map(c => c.kind).sort()).toEqual(['hardhat', 'turret', 'turret'])
+    for (const c of [...cast[den]!, ...cast[supply]!]) {
+      const r = map.rooms[map.room[idx(c.i, c.j)]!]!
+      expect(r === map.rooms[den] || r === map.rooms[supply]).toBe(true)
+      expect(t.pit[idx(c.i, c.j)]).toBe(0)
+    }
+    // Its lamp puzzle: three lamps on the first room's walls, a prize behind a false wall.
+    const s = t.secrets!.find(x => x.room === den)!
+    expect(s.kind).toBe('lights')
+    expect(s.buttons).toHaveLength(3)
+  })
+
+  it('the long room has a row of cranes over it, each with a crate, and two harmless blue drones', () => {
+    expect(t.craneRooms).toEqual([supply])
+    const cranes = planDecor(map, 'scrapyard').cranes.filter(c => c.room === supply)
+    expect(cranes.length).toBeGreaterThanOrEqual(3)
+    expect(cranes.every(c => c.carry === 'crate')).toBe(true)
+    // Side by side along the room, none over another.
+    const R = map.rooms[supply]!
+    const spans = cranes.map(c => [c.x0, c.x1]).sort((a, b) => a[0]! - b[0]!)
+    expect(spans[0]![0]).toBe(R.x0 * CELL)
+    expect(spans[spans.length - 1]![1]).toBe((R.x0 + R.w) * CELL)
+    for (let n = 1; n < spans.length; n++) expect(spans[n]![0]).toBe(spans[n - 1]![1])
+    expect(t.dummyDrones).toHaveLength(2)
+    for (const d of t.dummyDrones!) expect(d.room).toBe(supply)
+  })
+})
+
+describe('Wake-Up Call: the hidden tower is a real wall-kick (#220)', () => {
+  it('readable, reachable, bare and climbable with the game\'s own body, at a slow beat too', () => {
+    const m = generateWakeUpCall(1)
+    const extra = m.terrain!.climbs!.findIndex(c => c.extra)
+    expect(extra).toBeGreaterThanOrEqual(0)
+    const problems = climbProblems(m, 'scrapyard', 'tutorial', true).filter(p => p.includes(`climb ${extra} `))
+    expect(problems).toEqual([])
   })
 })

@@ -192,6 +192,7 @@ flashes white. That is the parry window.
 | `mole` | Mole Driller | Tunnels under the floor (Deep Mine) and bursts up on a red marker | keep moving, punish when it surfaces |
 | `puffer` | Puffer Mine | Drifts (Tidewater Locks), swells, and bursts in a ring | pop it early, or get clear |
 | `stalker` | Glow Stalker | Dark, shows only its eyes (Blackout Boulevard). It whines, then lunges | read the tell, parry stops it |
+| `ember` | Ember Sprite | A small fire elemental (the Meltdown's hidden run). Runs in packs and lunges; only ever met as a weak copy (smaller, one or two shots) | shoot it first, or parry the lunge |
 | `hornet` | Hornet Rotor | Spins up red, then dives straight (Rotor Run) | sidestep, or parry and it crashes |
 | `golem` | Crate Golem | Sleeps as the sector's supply crate against a wall: never noticed, locked on to or woken by noise, and the first hit of anything only wakes it (TINK, no damage; untouchable through its 0.8 s unfold). Awake it keeps 6–12 m, backing off faster than it closes, throws two rocks (orange: block, parry them back) then lobs a boulder at your feet (red, floor marker). A charged shot fired from beyond 5 m it hops out of the line of (sides alternate, 1.2–1.6 s cooldown, never mid-wind-up, not when walled in); pellets and copied weapons it never dodges. Placed apart from the sector tables (14–24 % of combat rooms), never in the tutorial, never a job target; purge counts it (the trail leads to it last) | get close — or corner it, bait the hop, parry its rocks |
 

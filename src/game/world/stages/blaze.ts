@@ -1,4 +1,4 @@
-import { CELL, Ramp, cellCenter, type MapData, type RailSpec, type VentSpec } from '../levelGen'
+import { CELL, Cell, Ramp, cellCenter, type ClimbSpot, type MapData, type RailSpec, type Room, type SectionKind, type VentSpec } from '../levelGen'
 import { mulberry32, shuffle } from '../rng'
 import { STOREY } from '../climbGen'
 import { Builder, finish, mirrorX, YAW_PX, YAW_NX, YAW_PZ, YAW_NZ } from './builder'
@@ -64,6 +64,11 @@ const RIDE_ROOMS = 5
  *  wall nozzle's mouth over its floor (chest height: the jet hits a body). */
 const VENT_ON = 1.1
 const VENT_MOUTH = 1.0
+/** The hammer gallery's levers hold its hammers up this long (s, #219). */
+const HAMMER_HOLD = 4.5
+
+/** The golem's raised walk in the hammer room (#219): one wall-kick high (m). */
+const RAISE = 1.5
 
 /** The ride's hills: the lorry climbs this far (m) over the depot's floor, and
  *  the same down again. */
@@ -196,6 +201,158 @@ const lorryRide = (p: Builder, rng: () => number): void => {
   }
   p.rails.push({ points, speed: 6.6 + rng() * 0.6, room: 0, boardAt: { i: 40, j: 4 }, exitAt: { i: 8, j: 4 } })
   p.link([40, 4], [8, 4], 'rail')
+}
+
+/**
+ * ─── The hidden run (#219) ───────────────────────────────────────────────────
+ *
+ * Off the hammer room (the stack's sixth), for the player who climbs: the
+ * golem's walk is a platform one wall-kick up (the way up at the entry
+ * platform's south end, the way down a drop off its west end), and a second,
+ * taller tower in the platform's corner opens a hidden way round the level
+ * that ends on a ledge over the challenge room, whose only way on is the drop.
+ *
+ *   tower        two kicks (3 m) up the entry platform's east end; its top
+ *                runs out through the east wall along a corridor
+ *   H1 Ember run   a room of fire hoses and traps over lava: twenty small
+ *                machines (a dozen Ember Sprites on foot, eight red Rotor
+ *                Drones, each put out by one or two shots) that run at Flux;
+ *                the way on stays shut until they are all down
+ *   H2 Cinder shelf  lava; a wall-kick tower up to a shelf over it, a dash
+ *                leap, and a drop onto the exit platform that no walk reaches
+ *   H3 Hammer gallery  three hammers over a walkway above lava; two levers on
+ *                its walls (`Terrain.levers`) hold them up for a few seconds
+ *   ledge        a one-cell room of its own on the gallery's west, a storey
+ *                over the challenge room's floor: the drop is the way on
+ *
+ * All off the route (rooms of their own like the challenge room, no
+ * checkpoints: a fall comes back to the hammer room's). Heights step down a
+ * storey at a time: 12, 12, 12 (the shelf 15), 12 → 9 → 6 → the room's 3.
+ * Built on the finished stack (grid rows `LEAD_ROWS` down), before the
+ * climbs. Returns the towers' climb records (`ClimbSpot.extra`).
+ */
+const hiddenRun = (p: Builder, seed: number): ClimbSpot[] => {
+  const rng = mulberry32(seed ^ 0x219e)
+  const Z = (j: number) => j + LEAD_ROWS
+  const L3 = 3 * STOREY
+  const TOP = L3 + 3
+  const ham = RIDE_ROOMS + 5
+  const ch = p.challenge
+  const cr = ch ? p.rooms[ch.room] : undefined
+  // The ledge opens onto the challenge room's east side, on its last row.
+  if (!cr || cr.x0 + cr.w !== 23 || cr.z0 + cr.h - 1 !== Z(23)) throw new Error('[blaze] the hidden run expects the challenge room at x17..22, z18..23')
+  const k = (i: number, j: number) => p.k(i, Z(j))
+  const makeRoom = (x0: number, z0: number, w: number, h: number, y: number, kind: SectionKind): number => {
+    const id = p.rooms.length
+    const r: Room = { id, x0, z0: Z(z0), w, h, depth: 0, parent: -1, children: [], role: 'combat', door: -1, spots: [], wallSpots: [] }
+    p.rooms.push(r)
+    p.sections.push(kind)
+    p.pitKind(id, 'lava')
+    for (let j = z0; j < z0 + h; j++) for (let i = x0; i < x0 + w; i++) { const c = k(i, j); p.cell[c] = Cell.Room; p.room[c] = id; p.floor[c] = y }
+    return id
+  }
+  const floor = (i0: number, j0: number, i1: number, j1: number, y: number) => {
+    for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { p.floor[k(i, j)] = y; p.pit[k(i, j)] = 0 }
+  }
+  const pit = (i0: number, j0: number, i1: number, j1: number) => {
+    for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) p.pit[k(i, j)] = 1
+  }
+  const lane = (i: number, j: number, di: number, dj: number, n: number, y: number) => {
+    for (let s = 0; s < n; s++) { p.cell[k(i + di * s, j + dj * s)] = Cell.Corridor; p.floor[k(i + di * s, j + dj * s)] = y }
+  }
+  const door = (i: number, j: number, axis: 'x' | 'z', dir: 1 | -1, from: number, to: number) => {
+    p.doors.push({ id: p.doors.length, i, j: Z(j), axis, dir, from, to, boss: false })
+  }
+  const kick = (i: number, j: number, di: number, dj: number, y0: number, y1: number): number => {
+    p.ladders.push({ i, j: Z(j), di, dj, y0, y1, side: true, kick: true, branch: true })
+    return p.ladders.length - 1
+  }
+  const bolts = (i: number, j: number, y: number, room: number) => p.rewards.push({ x: cellCenter(i), z: cellCenter(Z(j)), y, room, kind: 'bolts' })
+  const foe = (role: 'ground' | 'flyer', i: number, j: number, box: [number, number, number, number], kind: 'ember' | 'heli', fly?: [number, number]) => {
+    p.foe(role, i, Z(j), YAW_NX, [box[0], Z(box[1]), box[2], Z(box[3])], fly, kind)
+    p.foes[p.foes.length - 1]!.weak = true
+  }
+
+  // ── The wall-kick up onto the golem's raised walk (RAISE m) ───────────────
+  const idA = kick(36, 12, -1, 0, L3, L3 + RAISE)
+  bolts(35, 12, L3 + RAISE, ham)
+  // ── The hidden run's tower: the entry platform's east end, 3 m up ─────────
+  p.level(37, Z(11), 37, Z(12), TOP)
+  const idB = kick(36, 11, 1, 0, L3, TOP)
+  bolts(37, 12, TOP, ham)
+  lane(38, 12, 1, 0, 2, TOP)
+
+  // ── H1 Ember run ──────────────────────────────────────────────────────────
+  const h1 = makeRoom(40, 12, 6, 7, TOP, 'vents')
+  door(39, 12, 'x', 1, ham, h1)
+  pit(41, 14, 42, 15)
+  pit(44, 13, 45, 13)
+  pit(44, 16, 44, 16)
+  const beat = 3.2 + rng() * 0.5
+  const ph = rng() * beat
+  const vent = (i: number, j: number, dx: number, dz: number, y: number, at: number): void => {
+    p.vents.push({ i, j: Z(j), dx, dz, y, period: beat, phase: ph + at * beat, on: VENT_ON, room: h1, kind: 'fire' })
+  }
+  // Two hoses out of the walls (they sweep a whole row), three traps in the floor.
+  vent(40, 13, 1, 0, TOP + VENT_MOUTH, 0)
+  vent(45, 15, -1, 0, TOP + VENT_MOUTH, 0.5)
+  vent(43, 14, 0, 0, TOP, 0.25)
+  vent(40, 16, 0, 0, TOP, 0.55)
+  vent(45, 17, 0, 0, TOP, 0.8)
+  const box1: [number, number, number, number] = [40, 12, 45, 18]
+  const embers: Array<[number, number]> = [[43, 12], [45, 12], [44, 15], [45, 15], [43, 17], [40, 16], [41, 18], [44, 18], [45, 17], [40, 14], [43, 14], [45, 18]]
+  for (const [i, j] of embers) foe('ground', i, j, box1, 'ember')
+  const drones: Array<[number, number]> = [[41, 13], [43, 13], [45, 16], [42, 16], [40, 18], [44, 17], [43, 16], [41, 17]]
+  for (const [i, j] of drones) foe('flyer', i, j, box1, 'heli', [TOP + 1.4, TOP + 3])
+  p.guards.push(h1)
+  lane(42, 19, 0, 1, 2, TOP)
+
+  // ── H2 Cinder shelf ───────────────────────────────────────────────────────
+  const h2 = makeRoom(34, 21, 12, 6, TOP, 'lava')
+  door(42, 20, 'z', 1, h1, h2)
+  pit(34, 21, 45, 26)
+  floor(42, 21, 44, 22, TOP)
+  floor(41, 22, 41, 22, TOP)
+  // The tower (3 m) against the north wall, and the shelf along it: a gap one
+  // dash-leap wide, then a drop onto the exit platform.
+  floor(40, 21, 41, 21, TOP + 3)
+  floor(38, 21, 39, 21, TOP + 3)
+  floor(34, 21, 36, 21, TOP + 3)
+  p.link([38, Z(21)], [36, Z(21)], 'leap')
+  const idT = kick(41, 22, 0, -1, TOP, TOP + 3)
+  bolts(40, 21, TOP + 3, h2)
+  floor(34, 22, 35, 24, TOP)
+  lane(33, 23, -1, 0, 2, TOP)
+
+  // ── H3 Hammer gallery ─────────────────────────────────────────────────────
+  const h3 = makeRoom(25, 21, 7, 5, TOP, 'hammer')
+  door(32, 23, 'x', -1, h2, h3)
+  pit(25, 21, 31, 25)
+  floor(31, 21, 31, 24, TOP)
+  floor(26, 23, 30, 23, L3)
+  floor(27, 24, 27, 25, L3)
+  floor(25, 22, 25, 24, L3 - 3)
+  const swing = 2.6 + rng() * 0.4
+  for (const [n, i] of [30, 28, 26].entries()) p.crushers.push({ i, j: Z(23), y: L3, period: swing, phase: (n * 0.37 + rng() * 0.1) * swing, room: h3 })
+  p.levers.push({ i: 31, j: Z(21), side: 'n', room: h3, hold: HAMMER_HOLD })
+  p.levers.push({ i: 27, j: Z(25), side: 's', room: h3, hold: HAMMER_HOLD })
+  p.rewards.push({ x: cellCenter(25), z: cellCenter(Z(22)), y: L3 - 3, room: h3, kind: 'bolts' })
+  p.rewards.push({ x: cellCenter(25), z: cellCenter(Z(24)), y: L3 - 3, room: h3, kind: 'hp' })
+  // The ledge: a one-cell room of its own past a doorway on the platform's
+  // west, a storey over the challenge room's floor, no wall between them (the
+  // drop is the way on). Not the challenge room's: its door stays the only one.
+  lane(24, 23, -1, 0, 1, L3 - 3)
+  const ledge = makeRoom(23, 23, 1, 1, L3 - 3, 'hall')
+  door(24, 23, 'x', -1, h3, ledge)
+
+  const spot = (room: number, tier: number, cells: Array<[number, number]>, id: number, top: [number, number], y: number): ClimbSpot => ({
+    room, tier, cells: cells.map(([i, j]) => k(i, j)), ladders: [id], reward: 'bolts', top: { i: top[0], j: Z(top[1]), y }, extra: true
+  })
+  return [
+    spot(ham, 0, [[35, 12], [34, 12]], idA, [35, 12], L3 + RAISE),
+    spot(ham, 1, [[37, 11], [37, 12]], idB, [37, 12], TOP),
+    spot(h2, 1, [[41, 21], [40, 21]], idT, [40, 21], TOP + 3)
+  ]
 }
 
 /** Build the stack for `seed`. Floor levels L0..L7 = 0, 3, … 21. */
@@ -339,6 +496,10 @@ export const generateMeltdown = (seed: number): MapData => {
   // (the lane's one cell wide: it has to be fought, not passed).
   floor(36, 11, 37, 12, L(3))
   floor(29, 12, 35, 12, L(3))
+  // #219: the golem's walk is a raised platform now (RAISE m up): the way up is a
+  // wall-kick off the entry platform's south end (`hiddenRun`), the way down a
+  // plain drop off its west end.
+  b.level(30, 12, 35, 12, L(3) + RAISE)
   // Two hammers (#177 took out the middle one), the ledge's chest between them.
   rng()
   const hammers = [34, 30]
@@ -441,10 +602,14 @@ export const generateMeltdown = (seed: number): MapData => {
   // ledge; the challenge door in the shaft's south wall faces Flux as he
   // lands, the way on (west, to the lift) never passes it.
   p.challengeRoom(6 + RIDE_ROOMS, { mouth: { i: 20, j: 15 + LEAD_ROWS, di: 0, dj: 1 } })
+  // The hidden run (#219): built before the climbs so they keep off it, its
+  // towers recorded after them so the plan's own come first.
+  const hidden = hiddenRun(p, seed)
   // The wall climbs (`world/climbFeature.ts`), last: nothing above moves. The
   // plan's second (#218): a tower in the Furnace floor (the elite Guardroid's
   // room, the stack's fifth) with a silver chest on its ledge.
   placeClimbs(p, 'blaze', seed, { 1: RIDE_ROOMS + 4 })
+  p.climbs.push(...hidden)
   const map = finish(p, start, seed)
   return rng() < 0.5 ? mirrorX(map) : map
 }

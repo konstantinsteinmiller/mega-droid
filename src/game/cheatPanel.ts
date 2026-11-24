@@ -183,7 +183,8 @@ export const climbWarps = (map: MapData, nav: Nav): ClimbWarp[] => {
     const l = t!.ladders[c.ladders[0]!]
     if (!l) continue
     const h = Math.round((c.top.y - l.y0) * 10) / 10
-    const kind: ClimbWarpKind = c.shortcut ? 'shortcut' : c.tier === 0 ? 'practice' : 'climb'
+    // (A stage author's own tower, `extra`, is a climb even at one kick: the practice wall is the plan's.)
+    const kind: ClimbWarpKind = c.shortcut ? 'shortcut' : c.tier === 0 && !c.extra ? 'practice' : 'climb'
     out.push({ kind, n: kind === 'climb' ? ++n : 0, h, spot: ladderFoot(nav, l) })
     const d = c.shortcut && map.doors[c.shortcut.doorIn]
     if (d) {

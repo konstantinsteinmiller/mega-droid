@@ -34,7 +34,8 @@ describe('wall climbs in every story stage', () => {
   it('every story stage has one or two (the practice wall and a shortcut besides); the tutorial none', () => {
     for (const s of STAGES) {
       for (const seed of SEEDS) {
-        const cl = generateStage(s, seed).terrain!.climbs ?? []
+        // (Blaze's hidden run's towers, `extra`, are the stage author's own: tests/game/meltdown.test.ts)
+        const cl = (generateStage(s, seed).terrain!.climbs ?? []).filter(c => !c.extra)
         const real = cl.filter(c => c.tier > 0 && c.reward !== 'shortcut')
         expect(real.length, `${s} #${seed}`).toBeGreaterThanOrEqual(1)
         expect(real.length, `${s} #${seed}`).toBeLessThanOrEqual(2)

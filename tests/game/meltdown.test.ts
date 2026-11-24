@@ -31,12 +31,15 @@ import { THEMES } from '@/game/world/themes'
 import { SECTOR_BY_ID } from '@/game/data/regions'
 import { ClimbRun, type ClimbBody, type ClimbHost } from '@/game/sim/climb'
 import { buildStageFeatures } from '@/game/sim/stageFeatures'
+import { LeverFeature } from '@/game/sim/stages/levers'
 import { VentFeature, FIRE_STYLE, VENT_WARN, inJet, ventStage } from '@/game/sim/stages/vents'
 import { meltdownCues } from '@/game/sim/stages/meltdown'
 import type { AtlasLine } from '@/game/sim/atlas'
 
 const SEEDS = Array.from({ length: 48 }, (_, i) => (i * 2654435761 + 1013904223) >>> 0)
 const DIRS = [[1, 0], [-1, 0], [0, 1], [0, -1]] as const
+/** The hidden run's rooms (#219), after the challenge room: Ember run, Cinder shelf, Hammer gallery, the ledge. */
+const HIDDEN_ROOMS = 4
 const DT = 1 / 60
 
 const idx = (m: MapData, x: number, z: number) => Math.floor(z / CELL) * m.w + Math.floor(x / CELL)
@@ -61,11 +64,12 @@ const besideStop = (m: MapData, x: number, y: number, z: number): number[] => {
  * two equal floors in a straight line), so a link cannot paper over a gap
  * the slide would not carry.
  */
-const reach = (m: MapData, leaps = true): Set<number> => {
+const reach = (m: MapData, leaps = true, kicks = true): Set<number> => {
   const t = m.terrain!
   const hops = new Map<number, number[]>()
   const hop = (a: number, b: number) => { hops.set(a, [...(hops.get(a) ?? []), b]) }
   for (const L of t.ladders) {
+    if (!kicks && L.kick) continue
     const foot = L.j * m.w + L.i
     const top = (L.j + L.dj) * m.w + L.i + L.di
     hop(foot, top)
@@ -154,12 +158,12 @@ describe('generateMeltdown', () => {
       const m = generateMeltdown(seed)
       const t = m.terrain!
       // (The beam-in room, off the chain, comes last.)
-      expect(t.sections.slice(0, (m.beam ? -1 : 0) + (m.exit ? -1 : 0) + (m.challenge ? -1 : 0) || undefined)).toEqual(['hall', 'rail', 'rail', 'cart', 'hall', 'hall', 'lava', 'vents', 'rolling', 'hall', 'hammer', 'drop', 'lift', 'arena'])
+      expect(t.sections.slice(0, (m.beam ? -1 : 0) + (m.exit ? -1 : 0) + (m.challenge ? -1 : 0) - HIDDEN_ROOMS)).toEqual(['hall', 'rail', 'rail', 'cart', 'hall', 'hall', 'lava', 'vents', 'rolling', 'hall', 'hammer', 'drop', 'lift', 'arena'])
       expect(m.w).toBeLessThanOrEqual(48)
       expect(m.h).toBeLessThanOrEqual(40)
       mirrored.add(m.start.x > m.w * CELL / 2)
-      // Two hammers, the middle one gone (#177).
-      expect(t.crushers.length).toBe(2)
+      // Two hammers, the middle one gone (#177), and the hidden gallery's three (#219).
+      expect(t.crushers.length).toBe(2 + 3)
       barrelSide.add(t.lanes[0]!.dz)
     }
     expect(mirrored.size).toBe(2)
@@ -254,7 +258,8 @@ describe('generateMeltdown', () => {
       for (const r of m.rooms) {
         // (The challenge room is off the route: a fall there has nowhere to go.)
         // (The ride's two hills share the depot's checkpoint: a fall on the lorry goes back to it.)
-        if (t.sections[r.id] === 'arena' || t.sections[r.id] === 'rail' || r.role === 'challenge') continue
+        // (The hidden run's rooms come after it: no checkpoint there, a fall comes back to the hammer room's.)
+        if (t.sections[r.id] === 'arena' || t.sections[r.id] === 'rail' || r.role === 'challenge' || r.id > m.challenge!.room) continue
         expect(t.checkpoints.some(c => c.room === r.id), `room ${r.id}`).toBe(true)
       }
       // (The beam-in room's checkpoint leads the list; it is off the chain.)
@@ -352,10 +357,15 @@ describe('generateMeltdown', () => {
       const golems = foes.filter(f => f.kind === 'golem')
       expect(golems).toHaveLength(1)
       const g = idx(m, golems[0]!.x, golems[0]!.z)
-      // Walk the room on its own floor, never under a hammer and never a
-      // leap: from the entry checkpoint to the exit corridor's door cell.
+      // Walk the room, never under a hammer and never a leap: from the entry
+      // checkpoint to the far platform. The south walk is a raised platform
+      // (#219): up it by the wall-kick off the entry platform's south end,
+      // down it by a drop (a step down is free, a step up is not).
       const hammers = new Set(t.crushers.map(c => c.j * m.w + c.i))
       const cp = t.checkpoints.find(c => c.room === room)!
+      const kicks = t.ladders.filter(l => l.kick && m.room[l.j * m.w + l.i] === room && l.y1 - l.y0 < 2)
+      expect(kicks, `seed ${seed}: the raised walk's one kick`).toHaveLength(1)
+      const hop = new Map<number, number>([[kicks[0]!.j * m.w + kicks[0]!.i, (kicks[0]!.j + kicks[0]!.dj) * m.w + kicks[0]!.i + kicks[0]!.di]])
       const flood = (block: Set<number>): Set<number> => {
         const seen = new Set<number>()
         const stack = [idx(m, cp.x, cp.z)]
@@ -363,6 +373,8 @@ describe('generateMeltdown', () => {
           const k = stack.pop()!
           if (seen.has(k) || block.has(k)) continue
           seen.add(k)
+          const up = hop.get(k)
+          if (up !== undefined) stack.push(up)
           const i = k % m.w
           const j = (k - i) / m.w
           for (const [di, dj] of DIRS) {
@@ -370,7 +382,7 @@ describe('generateMeltdown', () => {
             const nj = j + dj
             if (ni < r.x0 || ni >= r.x0 + r.w || nj < r.z0 || nj >= r.z0 + r.h) continue
             const nk = nj * m.w + ni
-            if (standable(m, nk) && t.floor[nk] === t.floor[k]) stack.push(nk)
+            if (standable(m, nk) && t.floor[nk]! <= t.floor[k]! + STEP_UP) stack.push(nk)
           }
         }
         return seen
@@ -491,7 +503,8 @@ describe('generateMeltdown', () => {
     // Vents, Atlas's tips, the secret rooms' puzzles, the catwalk's
     // crumbling slabs, the lorry and its drones (#212, last: older saves
     // keep their slots).
-    expect(feats).toHaveLength(6)
+    // …and the hammer gallery's levers (#219, after them all).
+    expect(feats).toHaveLength(7)
     // A Tower Run in the same sector builds neither: only its secret and its
     // crumbling path.
     expect(buildStageFeatures(host, generateClimb(7).terrain!, run)).toHaveLength(2)
@@ -512,10 +525,10 @@ describe('generateMeltdown', () => {
     const m = generateMeltdown(11)
     const run = new ClimbRun(hostFor(m), 3)
     // Vents, Atlas's tips, the secret rooms' puzzles, the crumbling slabs, the lorry and its drones.
-    expect(run.features).toHaveLength(6)
+    expect(run.features).toHaveLength(7)
     const p = body(m.start.x, m.start.z, 21)
     for (let n = 0; n < 30; n++) run.update(DT, n * DT, p, true)
-    expect(run.save().feat).toHaveLength(6)
+    expect(run.save().feat).toHaveLength(7)
   })
 })
 
@@ -688,5 +701,157 @@ describe('flame vents', () => {
     const p = body(cellCenter(4), cellCenter(1), 0)
     for (let n = 0; n * DT < 6; n++) f.update(DT, n * DT, p, true)
     expect(hits).toEqual([])
+  })
+})
+
+// ─── The hidden run (#219) ───────────────────────────────────────────────────
+
+describe('the hidden run (#219)', () => {
+  const room = (m: MapData, section: string, nth = 0) => m.terrain!.sections.map((x, id) => (x === section ? id : -1)).filter(id => id >= 0)[nth]!
+  const hidden = (m: MapData) => {
+    const ids = m.terrain!.sections.map((_, id) => id).filter(id => id > m.challenge!.room)
+    expect(ids).toHaveLength(HIDDEN_ROOMS)
+    return ids as [number, number, number, number]
+  }
+  const hands = (seed: number) => [generateMeltdown(seed), mirrorX(generateMeltdown(seed))]
+
+  it('four rooms off the route after the challenge room: a swarm of twenty, a platforming shelf, a hammer gallery, a ledge', () => {
+    for (const seed of SEEDS.slice(0, 12)) {
+      for (const m of hands(seed)) {
+        const t = m.terrain!
+        const [h1, h2, h3, ledge] = hidden(m)
+        expect([t.sections[h1], t.sections[h2], t.sections[h3], t.sections[ledge]]).toEqual(['vents', 'lava', 'hammer', 'hall'])
+        expect(t.pitKind![h1]).toBe('lava')
+        // Twenty small machines: a dozen Ember Sprites and eight red Rotor Drones, every one weak.
+        const foes = t.foes.filter(f => f.room === h1)
+        expect(foes).toHaveLength(20)
+        expect(foes.filter(f => f.kind === 'ember' && f.role === 'ground')).toHaveLength(12)
+        expect(foes.filter(f => f.kind === 'heli' && f.role === 'flyer')).toHaveLength(8)
+        expect(foes.every(f => f.weak === true && !f.elite)).toBe(true)
+        for (const f of foes) { if (f.role === 'ground') { expect(standable(m, idx(m, f.x, f.z))).toBe(true); expect(groundAt(m, f.x, f.z)).toBe(f.y) } }
+        // Fire hoses (wall jets) and traps (floor columns) over lava cliffs.
+        const vents = (t.vents ?? []).filter(v => v.room === h1)
+        expect(vents.some(v => v.dx !== 0 || v.dz !== 0)).toBe(true)
+        expect(vents.some(v => v.dx === 0 && v.dz === 0)).toBe(true)
+        expect(vents.every(v => v.kind === 'fire')).toBe(true)
+        expect(Array.from({ length: m.w * m.h }, (_, k) => k).filter(k => m.room[k] === h1 && t.pit[k]).length).toBeGreaterThanOrEqual(5)
+        // The way on stays shut until they are all down.
+        expect(t.guards).toContain(h1)
+        expect(m.doors.some(d => d.from === h1 && !d.boss)).toBe(true)
+        // Nothing but the gallery's own hammers and levers.
+        expect(t.crushers.filter(c => c.room === h3)).toHaveLength(3)
+        expect((t.levers ?? []).filter(l => l.room === h3)).toHaveLength(2)
+        expect(t.levers).toHaveLength(2)
+        // The rooms' foes of the rest of the level are untouched: still no weak one anywhere else.
+        expect(t.foes.filter(f => f.weak).length).toBe(20)
+      }
+    }
+  })
+
+  it('only a climber gets there: the towers and the leap are the way, and every room is reached with them', () => {
+    for (const seed of SEEDS.slice(0, 12)) {
+      for (const m of hands(seed)) {
+        const t = m.terrain!
+        const [h1, h2, h3, h4] = hidden(m)
+        const has = (got: Set<number>, r: number) => { const R = m.rooms[r]!; for (let j = R.z0; j < R.z0 + R.h; j++) for (let i = R.x0; i < R.x0 + R.w; i++) if (got.has(j * m.w + i)) return true; return false }
+        // Without the wall-kicks: none of the three rooms is ever reached.
+        const walk = reach(m, true, false)
+        for (const r of [h1, h2, h3, h4]) expect(has(walk, r), `seed ${seed}: room ${r} without kicks`).toBe(false)
+        // With them: all three, and the ledge over the challenge room too.
+        const all = reach(m)
+        for (const r of [h1, h2, h3, h4]) expect(has(all, r), `seed ${seed}: room ${r}`).toBe(true)
+        // The exit platform of the shelf room is no walk and no leap from its entry: only the shelf (kick, leap, drop).
+        const exit = t.rewards.find(r => r.room === h3 && r.kind === 'hp')!
+        expect(all.has(idx(m, exit.x, exit.z))).toBe(true)
+        const noLeap = reach(m, false)
+        expect(has(noLeap, h3), `seed ${seed}: the gallery needs the leap`).toBe(false)
+        // Three kicks in all in the hammer room and the shelf room, beside the plan's two.
+        expect(t.climbs!.filter(c => c.extra)).toHaveLength(3)
+        expect(t.climbs!.filter(c => c.extra).map(c => c.tier).sort()).toEqual([0, 1, 1])
+        // The plan's own come first: the practice wall stays the first climb.
+        expect(t.climbs![0]!.extra).toBeFalsy()
+      }
+    }
+  })
+
+  it('the way on ends on a ledge a storey over the challenge room: the drop is the way on, no walk back up', () => {
+    for (const seed of SEEDS.slice(0, 12)) {
+      for (const m of hands(seed)) {
+        const t = m.terrain!
+        const cr = m.rooms[m.challenge!.room]!
+        const [, , h3, h4] = hidden(m)
+        // The ledge's cell that opens onto the room: its own room's, one storey up.
+        let found = 0
+        for (let j = cr.z0; j < cr.z0 + cr.h; j++) {
+          for (let i = cr.x0 - 1; i <= cr.x0 + cr.w; i++) {
+            const k = j * m.w + i
+            if (m.room[k] !== h4) continue
+            for (const [di, dj] of DIRS) {
+              const nk = (j + dj) * m.w + i + di
+              if (m.room[nk] !== m.challenge!.room) continue
+              found++
+              expect(t.floor[k]! - t.floor[nk]!, `seed ${seed}: the ledge`).toBe(3)
+              // Down is a step, up is no walk.
+              expect(edgeHeight(m, i + di, j + dj, -di, -dj) - edgeHeight(m, i, j, di, dj)).toBeLessThanOrEqual(STEP_UP)
+              expect(edgeHeight(m, i, j, di, dj) - edgeHeight(m, i + di, j + dj, -di, -dj)).toBeGreaterThan(STEP_UP)
+              // …and the platform behind it is the gallery's.
+              // …and behind it the doorway from the gallery.
+              expect(m.cell[(j - dj) * m.w + i - di]).toBe(Cell.Corridor)
+              expect(m.doors.some(d => d.from === h3 && d.to === h4)).toBe(true)
+            }
+          }
+        }
+        expect(found, `seed ${seed}`).toBe(1)
+        // The challenge room keeps its one door, off the big drop's ledge.
+        expect(m.doors.filter(d => d.to === m.challenge!.room)).toHaveLength(1)
+        expect(m.doors[m.challenge!.door]!.challenge).toBe(true)
+      }
+    }
+  })
+
+  it('the golem walk is a raised platform: the way up a wall-kick, the way down a drop', () => {
+    for (const seed of SEEDS.slice(0, 12)) {
+      for (const m of hands(seed)) {
+        const t = m.terrain!
+        const ham = t.sections.indexOf('hammer')
+        const golem = t.foes.find(f => f.room === ham && f.kind === 'golem')!
+        expect(golem.y).toBe(9 + 1.5)
+        const a = t.climbs!.find(c => c.extra && c.room === ham && c.tier === 0)!
+        const L = t.ladders[a.ladders[0]!]!
+        expect(L.kick).toBe(true)
+        expect(L.y1 - L.y0).toBe(1.5)
+        expect(t.floor[(L.j + L.dj) * m.w + L.i + L.di]).toBe(10.5)
+      }
+    }
+  })
+
+  it('the gallery\'s levers hold its hammers up, then the cycle starts again at a warning', () => {
+    const m = generateMeltdown(5)
+    const t = m.terrain!
+    const [, , h3] = hidden(m)
+    const run = new ClimbRun(hostFor(m), 3)
+    const hammers = (run as unknown as { crushers: Array<{ def: { room: number }; head: number; held: boolean; warned: number; slab: { active: boolean } }> }).crushers.filter(c => c.def.room === h3)
+    expect(hammers).toHaveLength(3)
+    const lever = run.features.find((f): f is LeverFeature => f instanceof LeverFeature)!
+    expect(lever.levers).toHaveLength(2)
+    const p = body(m.start.x, m.start.z, 21)
+    // A shot at the first lever, from the room side of its wall.
+    const l = lever.levers[0]!
+    const shot = { px: l.x + l.nx * 1.5, py: l.y, pz: l.z + l.nz * 1.5, x: l.x + l.nx * 0.1, y: l.y, z: l.z + l.nz * 0.1, radius: 0.1 } as never
+    run.update(DT, 10, p, true)
+    expect(run.crushersHeld(h3, 10)).toBe(false)
+    expect(lever.shot(shot)).toBe(true)
+    run.update(DT, 10.1, p, true)
+    expect(run.crushersHeld(h3, 10.1)).toBe(true)
+    for (const h of hammers) { expect(h.held).toBe(true); expect(h.slab.active).toBe(false) }
+    // The hold is the lever's (4.5 s): held at 14, let go at 15.
+    run.update(DT, 14, p, true)
+    for (const h of hammers) expect(h.held).toBe(true)
+    run.update(DT, 15, p, true)
+    for (const h of hammers) { expect(h.held).toBe(false); expect(h.warned).toBeGreaterThanOrEqual(0) }
+    expect(t.levers![0]!.hold).toBe(4.5)
+    // A shot from behind the wall hits nothing.
+    const behind = { ...(shot as object), px: l.x - l.nx * 1.5, pz: l.z - l.nz * 1.5, x: l.x - l.nx * 0.1, z: l.z - l.nz * 0.1 } as never
+    expect(lever.shot(behind)).toBe(false)
   })
 })

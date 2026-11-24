@@ -262,6 +262,7 @@ const busyCells = (b: Builder): Set<number> => {
   for (const m of b.magnets) { rect(m.i0, m.j0, m.i1, m.j1); if (m.panel) ij(m.panel.i, m.panel.j, 1) }
   for (const n of b.neon) rect(n.i, n.j, n.i + n.w - 1, n.j + n.d - 1)
   for (const s of b.neonSwitches) ij(s.i, s.j, 1)
+  for (const s of b.levers) ij(s.i, s.j, 1)
   for (const r of b.rails) { for (const p of r.points) xz(p.x, p.z, 1); ij(r.boardAt.i, r.boardAt.j, 1); ij(r.exitAt.i, r.exitAt.j, 1) }
   for (const w of b.waves) if (w.trigger !== 'rail') ij(w.trigger.i, w.trigger.j, 1)
   for (const v of b.vents) for (let s = 0; s <= 3; s++) ij(v.i + Math.round(v.dx) * s, v.j + Math.round(v.dz) * s, 1)

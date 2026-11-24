@@ -253,6 +253,9 @@ interface CrusherRt {
   warned: number
   hitCyc: number
   landed: number
+  /** A lever holds it up (#219); and the shift that restarts its cycle at its warning when it lets go. */
+  held: boolean
+  off: number
 }
 
 interface LaneRt {
@@ -427,7 +430,7 @@ export class ClimbRun {
       const mesh = buildCrusher(th, CR_SIZE, CR_BEAM)
       mesh.root.position.set(x, cr.y, z)
       host.propParent(x, z).add(mesh.root)
-      this.crushers.push({ def: cr, x, z, slab, mesh, head: CR_REST, warned: -1, hitCyc: -1, landed: -1 })
+      this.crushers.push({ def: cr, x, z, slab, mesh, head: CR_REST, warned: -1, hitCyc: -1, landed: -1, held: false, off: 0 })
     }
     for (const ln of t.lanes) {
       const lamp = buildLaneLamp()
@@ -674,10 +677,42 @@ export class ClimbRun {
     lf.mesh.lampMat.color.copy(lf.moving ? (blink ? LAMP.move : LAMP.moveDim) : LAMP.rest)
   }
 
+  /** A lever (#219) stops every crusher of `room` until the mission clock reads `until`. */
+  holdCrushers(room: number, until: number): void {
+    this.crusherHold.set(room, until)
+  }
+
+  /** Whether `room`'s crushers are held at `time` (a lever's lamp reads it). */
+  crushersHeld(room: number, time: number): boolean {
+    return time < (this.crusherHold.get(room) ?? -1)
+  }
+
+  private readonly crusherHold = new Map<number, number>()
+
   private stepCrusher(cr: CrusherRt, time: number, p: ClimbBody, playing: boolean): void {
     const d = cr.def
     const period = Math.max(d.period, CR_WARN + CR_SLAM + CR_HOLD + CR_RISE + 0.1)
-    const clock = time + d.phase
+    if (this.crushersHeld(d.room, time)) {
+      // Held up by a lever: the head rests at the top, the lamp is green, the
+      // walkway is safe. (An unheld head that was mid-slam never freezes in
+      // the air: it just goes up.)
+      cr.held = true
+      cr.head = CR_REST
+      cr.mesh.head.position.y = CR_REST
+      cr.mesh.rod.position.y = CR_REST + 1.3
+      cr.mesh.rod.scale.y = Math.max(0.05, CR_BEAM - CR_REST - 1.3)
+      cr.slab.active = false
+      cr.mesh.lampMat.color.copy(LAMP.rest)
+      return
+    }
+    if (cr.held) {
+      // Let go: the cycle starts over at its warning, so the first slam after
+      // a lever is announced like any other.
+      cr.held = false
+      cr.off = -((((time + d.phase) % period) + period) % period)
+      cr.warned = cr.hitCyc = cr.landed = -1
+    }
+    const clock = time + d.phase + cr.off
     const cyc = Math.floor(clock / period)
     const u = clock - cyc * period
     const tSlam = CR_WARN

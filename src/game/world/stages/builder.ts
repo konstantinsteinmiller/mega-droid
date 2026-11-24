@@ -2,7 +2,7 @@ import {
   CELL, Cell, Ramp, cellCenter, type MapData, type Room, type RoomRole, type Door, type Terrain, type SectionKind,
   type Ladder, type Lift, type Crusher, type RollerLane, type Checkpoint, type RewardSpot, type FoePost,
   type ChestSpot, type SecretSpec, type PitKind, type WindZone, type RailSpec, type WaveSpec, type VentSpec, type NavLink,
-  type IcePillar, type IcicleSpec, type CrumbleSpec, type DrawbridgeSpec, type MagnetRail, type WaterZone, type NeonBridge, type NeonSwitch, type BlackoutSpec, type ChestLoot,
+  type IcePillar, type IcicleSpec, type CrumbleSpec, type DrawbridgeSpec, type MagnetRail, type WaterZone, type NeonBridge, type NeonSwitch, type LeverSpec, type BlackoutSpec, type ChestLoot,
   type Pillar, type ClimbSpot, challengeSpot
 } from '../levelGen'
 
@@ -85,6 +85,8 @@ export class Builder {
   /** The final boss's stage rooms (`Terrain.bossStages`). */
   bossStages: number[] = []
   neonSwitches: NeonSwitch[] = []
+  /** Levers that stop a room's crushers (`Terrain.levers`). */
+  levers: LeverSpec[] = []
   /** Rooms whose way out stays shut until their machines are down. */
   guards: number[] = []
   rails: RailSpec[] = []
@@ -504,7 +506,7 @@ export class Builder {
     if (o.W !== this.W || o.H + dj > this.H || dj < 0) throw new Error(`[builder] absorb: a ${o.W}×${o.H} layout does not fit ${dj} rows down in ${this.W}×${this.H}`)
     const lonely: Array<[string, number]> = [
       ['ladders', o.ladders.length], ['wind', o.wind.length], ['magnets', o.magnets.length], ['water', o.water.length], ['neon', o.neon.length],
-      ['neonSwitches', o.neonSwitches.length], ['rails', o.rails.length], ['waves', o.waves.length], ['icePillars', o.icePillars.length],
+      ['neonSwitches', o.neonSwitches.length], ['levers', o.levers.length], ['rails', o.rails.length], ['waves', o.waves.length], ['icePillars', o.icePillars.length],
       ['icicles', o.icicles.length], ['climbs', o.climbs.length], ['bossStages', o.bossStages.length], ['iceMask', o.iceMask ? 1 : 0],
       ['beam', o.beam ? 1 : 0], ['exit', o.exit ? 1 : 0], ['challenge', o.challenge ? 1 : 0], ['blackout', o.blackout ? 1 : 0]
     ]
@@ -747,6 +749,7 @@ export const finish = (b: Builder, start: { x: number; z: number; yaw: number },
   if (b.guards.length) terrain.guards = b.guards
   if (b.neon.length) terrain.neon = b.neon
   if (b.neonSwitches.length) terrain.neonSwitches = b.neonSwitches
+  if (b.levers.length) terrain.levers = b.levers
   if (b.blackout) terrain.blackout = b.blackout
   if (b.bossStages.length) terrain.bossStages = b.bossStages
   if (b.rails.length) terrain.rails = b.rails
@@ -848,6 +851,10 @@ export const mirrorX = (m: MapData): MapData => {
   if (t.neonSwitches) {
     const side = { n: 'n', s: 's', e: 'w', w: 'e' } as const
     terrain.neonSwitches = t.neonSwitches.map(s => ({ ...s, i: mi(s.i), side: side[s.side] }))
+  }
+  if (t.levers) {
+    const side = { n: 'n', s: 's', e: 'w', w: 'e' } as const
+    terrain.levers = t.levers.map(s => ({ ...s, i: mi(s.i), side: side[s.side] }))
   }
   if (t.rails) {
     terrain.rails = t.rails.map(r => ({

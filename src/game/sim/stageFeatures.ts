@@ -19,6 +19,7 @@ import { MagnetFeature, polarityCues } from './stages/magnet'
 import { WaterFeature } from './stages/water'
 import { NeonFeature } from './stages/neon'
 import { DrawbridgeFeature } from './stages/drawbridge'
+import { LeverFeature } from './stages/levers'
 
 /**
  * ─── Stage features: the platform stages' mechanics, one file each ───────────
@@ -86,7 +87,7 @@ export interface MoveMod {
 }
 
 /** What of the climb's run a feature may drive (a secret's false wall). */
-export type StageRun = Pick<ClimbRun, 'openSecret' | 'secretOpen'>
+export type StageRun = Pick<ClimbRun, 'openSecret' | 'secretOpen' | 'holdCrushers' | 'crushersHeld'>
 
 /**
  * The features a terrain needs, in a fixed order (the snapshot's indices).
@@ -151,6 +152,9 @@ export const buildStageFeatures = (host: ClimbHost, t: Terrain, run: StageRun): 
 
   // ── the Wake-Up Call's cliff hall: drawbridges lowered by a drone (#215), last ──
   if (t.drawbridges?.length) out.push(new DrawbridgeFeature(host, t))
+
+  // ── blaze (Meltdown Descent): the hidden run's levers that stop the hammers (#219), last ──
+  if (t.levers?.length) out.push(new LeverFeature(host, t, run))
 
   return out
 }

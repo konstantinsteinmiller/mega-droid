@@ -248,6 +248,8 @@ export interface FoePost {
   echo?: string
   /** A tougher machine of its kind (`createEnemy`'s elite: more armour, harder hits). */
   elite?: boolean
+  /** A swarm machine (#219): smaller, and put out by one or two shots (`createEnemy`'s weak). */
+  weak?: boolean
   x: number
   z: number
   y: number
@@ -439,6 +441,16 @@ export interface NeonSwitch {
   room: number
 }
 
+/** A lever on a wall of cell (i, j)'s `side` (#219, the Meltdown's hammer gallery):
+ *  shot, it stops every crusher of its room for `hold` seconds. */
+export interface LeverSpec {
+  i: number
+  j: number
+  side: 'n' | 's' | 'e' | 'w'
+  room: number
+  hold: number
+}
+
 /** A maglev rail a cart rides along: its polyline (the cart's floor at each
  *  point), speed (m/s), and the cells it is boarded at and left at. */
 export interface RailSpec {
@@ -577,6 +589,9 @@ export interface ClimbSpot {
   /** Its shafts (indices into `Terrain.ladders`), bottom pitch first. */
   ladders: number[]
   reward: 'bolts' | 'weapon' | 'tank' | 'chest' | 'shortcut'
+  /** A tower the stage's author put on the grid itself (#219), beside the
+   *  plan's: the plan's own counts and its order leave it out. */
+  extra?: true
   /** The top ledge's prize cell and its floor (m). */
   top: { i: number; j: number; y: number }
   /** A shortcut's battle room, its doors in and out, the route room it
@@ -631,6 +646,8 @@ export interface Terrain {
   /** Bridges of light and their switches (the Blackout Boulevard). */
   neon?: NeonBridge[]
   neonSwitches?: NeonSwitch[]
+  /** Levers that stop a room's crushers for a while (#219). */
+  levers?: LeverSpec[]
   /** The stage's lights go out on this clock (the Blackout Boulevard). */
   blackout?: BlackoutSpec
   /** The final boss's stages, in order (room ids): the Fortress's Core

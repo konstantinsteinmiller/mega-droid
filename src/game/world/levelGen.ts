@@ -454,6 +454,16 @@ export interface LeverSpec {
   hold: number
 }
 
+/** A window in a wall of cell (i, j)'s `side` (#221): the wall is open between a
+ *  sill and a lintel, framed; what lies beyond is the stage's own (`WindowShow`). A
+ *  window of several cells is one entry per cell; only a north or south wall takes one. */
+export interface WindowSpec {
+  i: number
+  j: number
+  side: 'n' | 's' | 'e' | 'w'
+  room: number
+}
+
 /** A maglev rail a cart rides along: its polyline (the cart's floor at each
  *  point), speed (m/s), and the cells it is boarded at and left at. */
 export interface RailSpec {
@@ -651,6 +661,8 @@ export interface Terrain {
   neonSwitches?: NeonSwitch[]
   /** Levers that stop a room's crushers for a while (#219). */
   levers?: LeverSpec[]
+  /** Windows onto a show (#221: the tutorial's second room). */
+  windows?: WindowSpec[]
   /** Rooms a row of cranes hangs over, each holding a crate a charged shot breaks (#220). */
   craneRooms?: number[]
   /** Blue Rotor Drones held where they hover, harmless (#220): a target, nothing else. */

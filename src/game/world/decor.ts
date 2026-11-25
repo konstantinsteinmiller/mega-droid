@@ -155,6 +155,7 @@ export const reservedCells = (map: MapData, spotsFree: readonly number[] = []): 
   for (const n of t.neon ?? []) box(n.i, n.j, n.i + n.w - 1, n.j + n.d - 1, 1)
   for (const s of t.neonSwitches ?? []) ij(s.i, s.j)
   for (const s of t.levers ?? []) ij(s.i, s.j)
+  for (const s of t.windows ?? []) ij(s.i, s.j)
   for (const r of t.rails ?? []) {
     for (let n = 1; n < r.points.length; n++) seg(r.points[n - 1]!.x, r.points[n - 1]!.z, r.points[n]!.x, r.points[n]!.z)
     box(r.boardAt.i, r.boardAt.j, r.boardAt.i, r.boardAt.j, 1)
@@ -210,6 +211,7 @@ export const wallThingFaces = (t: Terrain, W: number): Set<string> => {
   const side = (i: number, j: number, s: string): void => { const d = SIDE[s]!; out.add(`${j * W + i}:${d[0]},${d[1]}`) }
   for (const s of t.neonSwitches ?? []) side(s.i, s.j, s.side)
   for (const s of t.levers ?? []) side(s.i, s.j, s.side)
+  for (const s of t.windows ?? []) side(s.i, s.j, s.side)
   for (const w of t.water ?? []) if (w.valve) side(w.valve.i, w.valve.j, w.valve.side)
   // A flood's inlets stand on the walls by its lowest floor (`sim/stages/water.ts`).
   for (const w of t.water ?? []) {

@@ -2,7 +2,7 @@ import {
   CELL, Cell, Ramp, cellCenter, type MapData, type Room, type RoomRole, type Door, type Terrain, type SectionKind,
   type Ladder, type Lift, type Crusher, type RollerLane, type Checkpoint, type RewardSpot, type FoePost,
   type ChestSpot, type SecretSpec, type PitKind, type WindZone, type RailSpec, type WaveSpec, type VentSpec, type NavLink,
-  type IcePillar, type IcicleSpec, type CrumbleSpec, type DrawbridgeSpec, type MagnetRail, type WaterZone, type NeonBridge, type NeonSwitch, type LeverSpec, type BlackoutSpec, type ChestLoot,
+  type IcePillar, type IcicleSpec, type CrumbleSpec, type DrawbridgeSpec, type MagnetRail, type WaterZone, type NeonBridge, type NeonSwitch, type LeverSpec, type WindowSpec, type BlackoutSpec, type ChestLoot,
   type Pillar, type ClimbSpot, challengeSpot
 } from '../levelGen'
 
@@ -87,6 +87,8 @@ export class Builder {
   neonSwitches: NeonSwitch[] = []
   /** Levers that stop a room's crushers (`Terrain.levers`). */
   levers: LeverSpec[] = []
+  /** Windows onto a show (`Terrain.windows`). */
+  windows: WindowSpec[] = []
   /** Rooms with a row of cranes over them (`Terrain.craneRooms`). */
   craneRooms: number[] = []
   /** Blue Rotor Drones held in the air, harmless (`Terrain.dummyDrones`). */
@@ -774,6 +776,7 @@ export const finish = (b: Builder, start: { x: number; z: number; yaw: number },
   if (b.neon.length) terrain.neon = b.neon
   if (b.neonSwitches.length) terrain.neonSwitches = b.neonSwitches
   if (b.levers.length) terrain.levers = b.levers
+  if (b.windows.length) terrain.windows = b.windows
   if (b.craneRooms.length) terrain.craneRooms = b.craneRooms
   if (b.dummyDrones.length) terrain.dummyDrones = b.dummyDrones
   if (b.blackout) terrain.blackout = b.blackout
@@ -877,6 +880,10 @@ export const mirrorX = (m: MapData): MapData => {
   if (t.neonSwitches) {
     const side = { n: 'n', s: 's', e: 'w', w: 'e' } as const
     terrain.neonSwitches = t.neonSwitches.map(s => ({ ...s, i: mi(s.i), side: side[s.side] }))
+  }
+  if (t.windows) {
+    const side = { n: 'n', s: 's', e: 'w', w: 'e' } as const
+    terrain.windows = t.windows.map(s => ({ ...s, i: mi(s.i), side: side[s.side] }))
   }
   if (t.dummyDrones) terrain.dummyDrones = t.dummyDrones.map(d => ({ ...d, x: X - d.x }))
   if (t.levers) {

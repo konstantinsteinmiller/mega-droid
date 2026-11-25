@@ -21,6 +21,7 @@ import { NeonFeature } from './stages/neon'
 import { DrawbridgeFeature } from './stages/drawbridge'
 import { LeverFeature } from './stages/levers'
 import { DummyDrones } from './stages/dummyDrones'
+import { WindowShow } from './stages/windowShow'
 
 /**
  * ─── Stage features: the platform stages' mechanics, one file each ───────────
@@ -159,6 +160,9 @@ export const buildStageFeatures = (host: ClimbHost, t: Terrain, run: StageRun): 
 
   // ── the Wake-Up Call's hidden way: blue drones held in the supply corridor (#220), after that ──
   if (t.dummyDrones?.length) out.push(new DummyDrones(host, t))
+
+  // ── the Wake-Up Call's second room: a window onto a fight (#221), after that ──
+  if (t.windows?.length) out.push(new WindowShow(host, t))
 
   return out
 }

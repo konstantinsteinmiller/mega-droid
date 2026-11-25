@@ -49,6 +49,9 @@ const STEPS = 5
 const ISLAND_SLAB = 1.6
 /** Tall walls are built in bands of about a labyrinth wall, so the wall
  *  texture repeats instead of stretching (and each band reads as a storey). */
+/** A window's sill and lintel over the floor (m, #221). */
+export const WIN_SILL = 0.95
+export const WIN_TOP = 3.05
 const BAND = WALL_H
 
 type V3 = [number, number, number]
@@ -98,6 +101,12 @@ export const buildClimbLevel = async (
   // drawn over them (a Sky Docks pipe hid a blue button, a Polarity Works
   // pipe ran across a polarity panel).
   const busy = wallThingFaces(t, W)
+  // Windows (#221): a wall face with an opening between a sill and a lintel.
+  const windowFaces = new Set<string>()
+  for (const w of t.windows ?? []) {
+    const d = { n: [0, -1], s: [0, 1], e: [1, 0], w: [-1, 0] }[w.side]
+    windowFaces.add(`${K(w.i, w.j)}:${d[0]},${d[1]}`)
+  }
   // The level's set dressing (#114): its wall props' faces get no pipe or
   // light strip of their own; the props join each room's decor below.
   const dressing = planDecor(map, theme.id)
@@ -402,10 +411,15 @@ export const buildClimbLevel = async (
             // A wall to the room's top, from the lowest floor at its foot.
             const topY = wallTopOf(k)
             const look = lookOf(k)
-            if (mine) face(b, k, ax, az, bx, bz, e.n, low, () => topY, 1, look?.low ?? cWallLow, look?.high ?? cWall)
+            const win = alongX && windowFaces.has(`${k}:${e.di},${e.dj}`)
+            if (mine && win) {
+              // Under the sill and over the lintel; the opening between is empty.
+              face(b, k, ax, az, bx, bz, e.n, low, () => low + WIN_SILL, 1, look?.low ?? cWallLow, look?.high ?? cWall)
+              face(b, k, ax, az, bx, bz, e.n, low + WIN_TOP, () => topY, 1, look?.low ?? cWallLow, look?.high ?? cWall)
+            } else if (mine) face(b, k, ax, az, bx, bz, e.n, low, () => topY, 1, look?.low ?? cWallLow, look?.high ?? cWall)
             // Its outside: seen from a lower room over its own walls, from
             // across a gap, from a lift (playtest 2026-10-12).
-            if (mine && !rim) {
+            if (mine && !rim && !win) {
               outerWall(b, ax, az, bx, bz, [-e.n[0], 0, -e.n[2]], t.clouds ? low - ISLAND_SLAB : Math.min(low, ground), topY,
                 outerEnd(walled, walkable, i, j, e.di, e.dj, ax, az), outerEnd(walled, walkable, i, j, e.di, e.dj, bx, bz),
                 look?.low ?? cWallLow, look?.high ?? cWall, !!t.clouds)
@@ -413,6 +427,20 @@ export const buildClimbLevel = async (
             addCorner(ax, az, o, low, topY, alongX, c !== Cell.Corridor)
             addCorner(bx, bz, o, low, topY, alongX, c !== Cell.Corridor)
             const bands = Math.max(1, Math.ceil((topY - low) / BAND - 0.05))
+            if (mine && win) {
+              // The frame: a lintel bar, a sill, an upright at each end (the next cell's is its neighbour's).
+              const wx = mx + e.n[0] * 0.09
+              const wz = mz + e.n[2] * 0.09
+              const top = low + WIN_TOP
+              const sill = low + WIN_SILL
+              decor[o]!.push(xform(piece('winLintel', () => paint(rbox(CELL, 0.2, 0.28, 0.4), theme.trim)), [wx, top + 0.1, wz]))
+              decor[o]!.push(xform(piece('winSill', () => paint(rbox(CELL + 0.1, 0.14, 0.44, 0.4), theme.trim)), [wx + e.n[0] * 0.07, sill - 0.07, wz + e.n[2] * 0.07]))
+              for (const sx of [-1, 1]) {
+                // (A window of several cells has uprights at its ends only.)
+                if (windowFaces.has(`${K(i + sx, j)}:${e.di},${e.dj}`)) continue
+                decor[o]!.push(xform(piece('winPost', () => paint(rbox(0.18, WIN_TOP - WIN_SILL, 0.28, 0.4), theme.trim)), [wx + sx * (CELL / 2 - 0.09), (top + sill) / 2, wz]))
+              }
+            }
             if (mine) {
               decor[o]!.push(xform(piece('capTop', () => paint(cap(0.2, CELL - 0.4, 10, 3), theme.trim)), [mx, topY, mz], rotAlong))
               if (snowy) decor[o]!.push(xform(piece('snowTop', () => paint(rbox(0.62, 0.26, CELL + 0.1, 0.45, 8, 4), '#f7fcff')), [mx, topY + 0.2, mz], alongX ? [0, Math.PI / 2, 0] : [0, 0, 0]))

@@ -2,6 +2,7 @@ import { CELL, Cell, type DrawbridgeSpec, type Terrain } from '../../world/level
 import { floorAt, type Plat } from '../../world/nav'
 import { buildDrawbridge, LAMP_OFF, LAMP_ON, type DrawbridgeMesh } from '../../models/stageProps/drawbridge'
 import { TRAINING_DRONE } from '../../models/props'
+import { TargetArrow } from '../../fx/lessonHologram'
 import type { ClimbBody, ClimbHost } from '../climb'
 import { createEnemy } from '../enemies'
 import type { Enemy } from '../world'
@@ -15,6 +16,8 @@ import { AtlasCue, type StageFeature } from '../stageFeatures'
  * down and the decks slide out (OUT_TIME s, the farthest section first), lock,
  * and are floor from then on (`nav.plats`, like a neon bridge). Bridges that
  * share a drone come out together. The towers need the wall-kick to climb.
+ * The lessons' big yellow arrow hangs over the drone until it is shot, so
+ * it reads as the thing that works the bridge.
  *
  * The drone is spawned when play begins; a resumed stage that had the bridge
  * out has it out again at once (the save is one flag per drone).
@@ -26,6 +29,8 @@ export const OUT_TIME = 2.4
 const DRONE_HP = 1
 /** The drone hovers this much over its usual height (m). */
 const HOVER_UP = 1.1
+/** The arrow over it: big, it is read from across the pit. */
+const ARROW_SIZE = 1.7
 
 interface BridgeRt {
   def: DrawbridgeSpec
@@ -46,6 +51,9 @@ interface DroneRt {
   e: Enemy | null
   /** Shot down: its bridges come out. */
   down: boolean
+  /** The yellow arrow over it, and the drone's top it hangs from (m). */
+  arrow: TargetArrow
+  top: number
 }
 
 export class DrawbridgeFeature implements StageFeature {
@@ -63,7 +71,9 @@ export class DrawbridgeFeature implements StageFeature {
       let group = this.drones.findIndex(q => Math.abs(q.x - d.drone.x) < 0.01 && Math.abs(q.z - d.drone.z) < 0.01)
       if (group < 0) {
         group = this.drones.length
-        this.drones.push({ x: d.drone.x, y: d.drone.y, z: d.drone.z, room: d.room, e: null, down: false })
+        const arrow = new TargetArrow(ARROW_SIZE)
+        host.propParent(d.drone.x, d.drone.z).add(arrow.root)
+        this.drones.push({ x: d.drone.x, y: d.drone.y, z: d.drone.z, room: d.room, e: null, down: false, arrow, top: 0 })
       }
       // The deck's footprint: its cells along (di, dj), one wide.
       const x0 = Math.min(d.i, d.i + d.di * (d.n - 1)) * CELL
@@ -99,6 +109,7 @@ export class DrawbridgeFeature implements StageFeature {
   update(dt: number, _time: number, p: ClimbBody, playing: boolean): void {
     if (!this.spawned && playing) this.spawn()
     for (const d of this.drones) if (!d.down && d.e && d.e.state === 'dead') this.shotDown(d)
+    for (const d of this.drones) this.point(d, dt)
     for (const b of this.bridges) {
       const open = this.drones[b.group]!.down
       const to = open ? 1 : 0
@@ -136,10 +147,21 @@ export class DrawbridgeFeature implements StageFeature {
     }
   }
 
+  /** The arrow over a drone still up; it fades where the drone was shot. */
+  private point(d: DroneRt, dt: number): void {
+    const e = d.down ? null : d.e
+    if (e) d.top = e.y + (e.floor ?? 0) + e.def.aimY + e.def.hitR
+    d.arrow.update(dt, !!e, e ? e.x : d.x, d.top, e ? e.z : d.z)
+  }
+
   /** The drone fell: its bridges start to come out. */
   private shotDown(d: DroneRt): void {
     d.down = true
     this.host.sfx('energy', d.x, d.z)
+  }
+
+  dispose(): void {
+    for (const d of this.drones) d.arrow.dispose()
   }
 
   save(): unknown {

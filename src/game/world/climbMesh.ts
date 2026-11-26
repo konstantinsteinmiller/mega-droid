@@ -50,8 +50,8 @@ const ISLAND_SLAB = 1.6
 /** Tall walls are built in bands of about a labyrinth wall, so the wall
  *  texture repeats instead of stretching (and each band reads as a storey). */
 /** A window's sill and lintel over the floor (m, #221). */
-export const WIN_SILL = 0.95
-export const WIN_TOP = 3.05
+export const WIN_SILL = 0.68
+export const WIN_TOP = 3.65
 const BAND = WALL_H
 
 type V3 = [number, number, number]
@@ -424,8 +424,10 @@ export const buildClimbLevel = async (
                 outerEnd(walled, walkable, i, j, e.di, e.dj, ax, az), outerEnd(walled, walkable, i, j, e.di, e.dj, bx, bz),
                 look?.low ?? cWallLow, look?.high ?? cWall, !!t.clouds)
             }
-            addCorner(ax, az, o, low, topY, alongX, c !== Cell.Corridor)
-            addCorner(bx, bz, o, low, topY, alongX, c !== Cell.Corridor)
+            // No pilaster stands where two cells of one window meet: it would cross the view.
+            const through = (x: number): boolean => win && windowFaces.has(`${K(i + Math.sign(x - mx), j)}:${e.di},${e.dj}`)
+            if (!through(ax)) addCorner(ax, az, o, low, topY, alongX, c !== Cell.Corridor)
+            if (!through(bx)) addCorner(bx, bz, o, low, topY, alongX, c !== Cell.Corridor)
             const bands = Math.max(1, Math.ceil((topY - low) / BAND - 0.05))
             if (mine && win) {
               // The frame: a lintel bar, a sill, an upright at each end (the next cell's is its neighbour's).
@@ -447,6 +449,8 @@ export const buildClimbLevel = async (
               // A trim line at every band joint: storeys you can count.
               for (let m = 1; m < bands; m++) {
                 const yb = low + (topY - low) * m / bands
+                // (None across a window's opening.)
+                if (win && yb > low + WIN_SILL - 0.15 && yb < low + WIN_TOP + 0.25) continue
                 decor[o]!.push(xform(piece('band', () => paint(cap(0.1, CELL - 0.3, 8, 2), theme.pilaster)), [mx + e.n[0] * 0.08, yb, mz + e.n[2] * 0.08], rotAlong))
               }
             }

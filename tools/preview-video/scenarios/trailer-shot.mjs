@@ -7,6 +7,23 @@
 import { SHOTS } from './_shots.mjs'
 import { play, startAudioLog } from './_drive.mjs'
 
+/**
+ * Portrait takes (the Shorts cut) get a longer lens: the game widens a phone's
+ * view to 96° so a player sees to the sides, which leaves every subject tiny
+ * on camera. An optical change in the renderer, not a crop: still native sharp.
+ * The arm cannon has its own camera and keeps its size.
+ */
+const PORTRAIT_LENS = 76
+const lens = (ctx) => ctx.evaluate((fov) => {
+  const m = window.__trailer.m()
+  const cam = m?.camera
+  if (!cam || cam.aspect >= 1) return
+  cam.fov = fov
+  cam.updateProjectionMatrix()
+  // Particles are sized in pixels from the lens.
+  m.fx?.setScale(window.innerHeight * Math.min(2, window.devicePixelRatio), fov)
+}, PORTRAIT_LENS)
+
 const shotFor = () => {
   const id = process.env.TRAILER_SHOT
   const shot = SHOTS[id]
@@ -26,6 +43,7 @@ export default {
 
   async record(ctx) {
     const shot = shotFor()
+    await lens(ctx)
     await startAudioLog(ctx)
     await shot.play?.(ctx)
     // Whatever is left of the shot plays on; the recorder stops at --duration.

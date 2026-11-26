@@ -36,14 +36,18 @@ const PILOT = { fire: 'mix', chargeS: 0.9, strafe: 0.55, strafePeriod: 2.6, clos
  * the Master's health is set to `hp` (below half = its phase-2 moves), and
  * the take starts on the wind-up with Flux `dist` m from it.
  */
-const masterShot = (sector, { attacks, hp = 0.45, weapons = ['iceLance', 'neonBlade'], pilot = {}, dist = 5, killAt = 0 }) => ({
+const masterShot = (sector, { attacks, hp = 0.45, weapons = ['iceLance', 'neonBlade'], pilot = {}, dist = 5, killAt = 0, sustain = false }) => ({
   async stage(ctx) {
     await enterMaster(ctx, sector, weapons)
     await T(ctx, (f) => window.__trailer.bossHp(f), hp)
     await T(ctx, (p) => window.__trailer.auto(p), { ...PILOT, weapon: 4, weaponEvery: 1.1, ...pilot })
     await settle(ctx, 2500)
     await T(ctx, () => window.__trailer.clearAdds())
+    // `sustain`: held at its health while the wind-up is waited for, or the
+    // autopilot can finish it off before the move ever comes.
+    if (sustain) await T(ctx, (f) => { window.__sustain = setInterval(() => window.__trailer.bossHp(f), 150) }, hp)
     await until(ctx, (a) => window.__trailer.bossDoing(a, ['tele']), attacks, 45_000)
+    if (sustain) await T(ctx, () => clearInterval(window.__sustain))
     // On the open side of the Master: the bearing from it to its room's middle, no wall at his back.
     await T(ctx, (d) => {
       const t = window.__trailer
@@ -524,7 +528,10 @@ export const SHOTS = {
   },
 
   blaze: masterShot('blaze', { attacks: ['fireWave', 'flameRing', 'leapSlam'], hp: 0.5, killAt: 3200, dist: 7 }),
-  volt: masterShot('volt', { attacks: ['chainBolt', 'orbStorm', 'voltRing'], weapons: ['iceLance', 'droneSwarm'] }),
+  /** The Blaze Master mid-fight with no kill in it (the Shorts cut gives it two
+   *  bars). No leap slam: he comes down on the camera and fills the frame. */
+  blazefight: masterShot('blaze', { attacks: ['fireWave', 'flameRing'], hp: 0.5, dist: 7, sustain: true, weapons: ['neonBlade', 'droneSwarm'], pilot: { strafe: 0.12 } }),
+  volt: masterShot('volt', { attacks: ['chainBolt', 'orbStorm', 'voltRing'], weapons: ['iceLance', 'droneSwarm'], sustain: true }),
   neonboss: masterShot('neon', { attacks: ['laserGrid', 'bladeBoomerang'], weapons: ['bubbleLance', 'neonBlade'], pilot: { shield: true }, dist: 6 }),
   rotorboss: masterShot('rotor', { attacks: ['droneSwarm', 'rotorStorm', 'dive'], weapons: ['neonBlade', 'droneSwarm'] }),
 

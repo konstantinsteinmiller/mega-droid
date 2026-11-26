@@ -944,7 +944,8 @@ export class TargetArrow {
   private clock = Math.random() * 3
   private shown = 0
 
-  constructor() {
+  /** `size`: bigger for a target read from far off (the cliff hall's drone). */
+  constructor(private readonly size = 1) {
     // Point down: a cone head under a short shaft, with a soft halo.
     const head = new Mesh(new ConeGeometry(0.42, 0.62, 20), this.mat)
     head.rotation.x = Math.PI
@@ -969,7 +970,7 @@ export class TargetArrow {
     this.clock += dt
     this.root.position.set(x, y + 0.35 + Math.abs(Math.sin(this.clock * 3.2)) * 0.35, z)
     this.root.rotation.y = this.clock * 1.6
-    this.root.scale.setScalar(0.4 + 0.6 * this.shown)
+    this.root.scale.setScalar(this.size * (0.4 + 0.6 * this.shown))
     this.mat.opacity = 0.95 * this.shown
     this.glow.opacity = (0.25 + 0.15 * Math.sin(this.clock * 6)) * this.shown
   }

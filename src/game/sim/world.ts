@@ -43,6 +43,11 @@ export interface Enemy {
   awake: boolean
   /** A lesson's machine: stays asleep whatever it sees until it is hurt. */
   hold?: boolean
+  /** The slide lesson's Stomper (`enemies.pounce`): it stands its ground, no
+   *  hops and no attacks of its own, until the lesson sends it at Flux. */
+  pounce?: boolean
+  /** A leap's arc top (m) in place of its own, until it lands. */
+  leapApex?: number
   /** A boss before its entrance: not in the arena yet, so it is not drawn,
    *  hit, aimed at, woken or bumped into. Its intro drops it in. */
   offstage?: boolean

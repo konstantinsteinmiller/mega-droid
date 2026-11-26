@@ -483,6 +483,9 @@ export interface WaveSpec {
   count: number
   every: number
   total: number
+  /** Rail only (the Meltdown's lorry): no timing, the whole run (`count` x
+   *  `total`) already hangs along the room as the cart comes into it. */
+  atOnce?: boolean
 }
 
 /** A wall vent that breathes fire (or frost) across the cell in front of it

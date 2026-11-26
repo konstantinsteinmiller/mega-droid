@@ -23,17 +23,18 @@ const rig = () => {
   const nav = createNav(map)
   const spawned: Enemy[] = []
   const said: string[] = []
+  const props = new Group()
   const host = {
     nav, map, theme: THEMES.scrapyard, enemyLevel: 1,
     fx: { riseRing: vi.fn(), sparks: vi.fn(), emit: vi.fn() },
-    sfx: vi.fn(), shake: vi.fn(), propParent: () => new Group(),
+    sfx: vi.fn(), shake: vi.fn(), propParent: () => props,
     addEnemy: (e: Enemy) => { spawned.push(e) },
     say: (l: string) => { said.push(l) }
   } as unknown as ClimbHost
   const feat = new DrawbridgeFeature(host, map.terrain!)
   const body = { x: 0, y: 0, z: 0 } as unknown as ClimbBody
   const run = (seconds: number, playing = true) => { for (let t = 0; t < seconds; t += 0.05) feat.update(0.05, t, body, playing) }
-  return { map, nav, feat, spawned, said, host, body, run }
+  return { map, nav, feat, spawned, said, host, body, run, props }
 }
 
 describe('the drawbridges', () => {
@@ -69,6 +70,32 @@ describe('the drawbridges', () => {
       expect(b.p).toBe(1)
       for (let n = 0; n < b.def.n; n++) expect(floorAt(r.nav, (b.def.i + n + 0.5) * CELL, (b.def.j + 0.5) * CELL)).toBeCloseTo(b.def.y, 5)
     }
+  })
+
+  it('a yellow arrow hangs over the drone until it is shot', () => {
+    const r = rig()
+    const { arrow } = r.feat.drones[0]!
+    expect(r.props.children).toContain(arrow.root)
+    r.run(1)
+    const d = r.spawned[0]!
+    expect(arrow.root.visible).toBe(true)
+    expect([arrow.root.position.x, arrow.root.position.z]).toEqual([d.x, d.z])
+    // Clear above the drone's top.
+    expect(arrow.root.position.y).toBeGreaterThan(d.y + (d.floor ?? 0) + d.def.aimY + d.def.hitR)
+    d.state = 'dead'
+    r.run(1)
+    expect(arrow.root.visible).toBe(false)
+  })
+
+  it('no arrow on a resumed stage that has the bridges out', () => {
+    const a = rig()
+    a.run(0.5)
+    a.spawned[0]!.state = 'dead'
+    a.run(OUT_TIME + 0.5)
+    const b = rig()
+    b.feat.restore(JSON.parse(JSON.stringify(a.feat.save())))
+    b.run(1)
+    expect(b.feat.drones[0]!.arrow.root.visible).toBe(false)
   })
 
   it('a quick shot takes the drone (one hit)', () => {

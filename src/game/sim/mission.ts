@@ -55,7 +55,7 @@ import { hud, hudLive, tickHud, pushHud } from '../state/hud'
 import { feedDamage } from '../state/damageFeed'
 import type { CombatPlayer, Enemy, PickupKind, Shot } from './world'
 import { CombatSystem, blockCut, type CombatHost } from './combat'
-import { updateEnemy, syncEnemyVisual, parryWindow, wake, wakeGolem, createEnemy, frozenDt, settle, shove, keepClear, spotWarning, drowse, keepBigOffPlayer, markerOwnerGone, hopperLeapTime } from './enemies'
+import { updateEnemy, syncEnemyVisual, parryWindow, wake, wakeGolem, createEnemy, frozenDt, settle, shove, keepClear, spotWarning, drowse, keepBigOffPlayer, markerOwnerGone, hopperLeapTime, pounce } from './enemies'
 import { spawnEncounters, spawnTutorial, type EncounterTable } from './spawn'
 import { baseStats, chargeInfo, type ChargeInfo, type PlayerStats } from './stats'
 import { ChargeShow, showHoldFor } from './chargeShow'
@@ -191,6 +191,12 @@ const SLIDE_MISS_AFTER = 0.8
  *  single leap: its shield lifts (`stepSlideCue`). A first leap comes within
  *  ~3 s of the wake. */
 const SLIDE_WAIT_MAX = 8
+/** The slide lesson's Stomper pounces as soon as it sees Flux in its room or
+ *  this many cells out from its doorway along the way in (the corridor). */
+const POUNCE_WAY = 1
+/** Flux in the room this long (s) with no line for a pounce: it fights on its
+ *  own instead of standing about. */
+const POUNCE_BLIND_MAX = 2.5
 /** The block lesson holds the Trooper's first shot this far (s) from Flux:
  *  inside the parry window (`parryWindow`), so the block it waits for parries. */
 const BLOCK_CUE_ETA = 0.2
@@ -670,6 +676,10 @@ export class Mission implements GameMode, CombatHost, ObjectiveHost, ExitHost, T
   private slideCue: Enemy | null = null
   /** The held leap has been answered once: from then a slide counts. */
   private slideCueDone = false
+  /** The slide lesson's Stomper in the pounce the lesson sent it on. */
+  private slidePouncing: Enemy | null = null
+  /** Since when Flux has been in its room with no pounce possible (-1: not). */
+  private slideBlindAt = -1
   private slideCued: Enemy | null = null
   /** The slide lesson's Stomper fell before its leap was held — shot down
    *  before it ever came close (the lesson was a dead end): since when (-1:
@@ -3609,6 +3619,11 @@ export class Mission implements GameMode, CombatHost, ObjectiveHost, ExitHost, T
         // The slide must happen: no cooldown or empty power can eat it.
         this.combat.slideCd = 0
         this.combat.power = this.combat.maxPower
+        // The dodge asked for always works: nothing of this landing touches
+        // him, even hopping back toward where it was aimed.
+        const e = this.slideCue
+        const air = hopperLeapTime(Math.hypot(e.tx - e.sx, e.tz - e.sz))
+        this.combat.iframes = Math.max(this.combat.iframes, air - e.st + 0.25)
         this.slideCue = null
         this.slideCueDone = true
         hud.slideCue = false
@@ -3770,6 +3785,67 @@ export class Mission implements GameMode, CombatHost, ObjectiveHost, ExitHost, T
       kind: 'lesson', dur: Infinity, frame: 'fp', skippable: false, fx: '',
       tx: e.x, ty: e.y + (e.floor ?? 0) + e.def.aimY, tz: e.z
     })
+  }
+
+  /**
+   * The slide lesson's Stomper waits for Flux and goes for him the moment it
+   * sees him on the way in: one long leap, so the held leap (and the slide it
+   * asks for) comes every time, before he can shoot at it or walk off. True
+   * while that pounce is under way.
+   */
+  private stepSlidePounce(room: number, inRoom: boolean): boolean {
+    if (this.slidePouncing && this.slidePouncing.state !== 'tele' && this.slidePouncing.state !== 'act') this.slidePouncing = null
+    if (this.slidePouncing) return true
+    const e = this.walk?.teacher()
+    if (!e || e.kind !== 'hopper') return false
+    // Learned (or its leap already held once): an ordinary Stomper from here.
+    if (this.slideCueDone || this.training.done.has('slide')) {
+      e.pounce = false
+      return false
+    }
+    // Its own wait is over for good once it has been told to fight on.
+    if (e.pounce === false) return false
+    e.pounce = true
+    const p = this.player
+    if (!inRoom && !this.onWayInto(room, p.x, p.z)) {
+      this.slideBlindAt = -1
+      return false
+    }
+    // In the narrow way in it comes down the middle of it: aimed at a Flux by
+    // one wall, its body found no room there and the leap fell metres short.
+    let ax = p.x
+    let az = p.z
+    if (!inRoom) {
+      const d = this.map.doors[this.map.rooms[room]!.door]!
+      if (d.axis === 'x') az = cellCenter(d.j)
+      else ax = cellCenter(d.i)
+    }
+    if (hasLineOfSight(this.nav, e.x, e.z, p.x, p.z) && pounce(this, e, ax, az)) {
+      this.slidePouncing = e
+      this.slideBlindAt = -1
+      return true
+    }
+    if (inRoom) {
+      if (this.slideBlindAt < 0) this.slideBlindAt = this.time
+      else if (this.time - this.slideBlindAt >= POUNCE_BLIND_MAX) {
+        e.pounce = false
+        wake(this, e)
+      }
+    }
+    return false
+  }
+
+  /** (x, z) is in `room`'s doorway or up to POUNCE_WAY cells out from it. */
+  private onWayInto(room: number, x: number, z: number): boolean {
+    const r = this.map.rooms[room]
+    const d = r && r.door >= 0 ? this.map.doors[r.door] : undefined
+    if (!d) return false
+    const i = Math.floor(x / CELL)
+    const j = Math.floor(z / CELL)
+    for (let n = 0; n <= POUNCE_WAY; n++) {
+      if (i === d.i - (d.axis === 'x' ? d.dir * n : 0) && j === d.j - (d.axis === 'z' ? d.dir * n : 0)) return true
+    }
+    return false
   }
 
   /**
@@ -4513,7 +4589,10 @@ export class Mission implements GameMode, CombatHost, ObjectiveHost, ExitHost, T
     const g = walk.current
     const here = roomAt(this.map, p.x, p.z)
     let id: TrainId | null = null
-    if (g && here === g.room) {
+    // The slide lesson starts with its Stomper's pounce, which may catch Flux
+    // still out in the corridor.
+    const pouncing = !!g && g.steps.includes('slide') && this.stepSlidePounce(g.room, here === g.room)
+    if (g && (here === g.room || pouncing)) {
       for (const st of g.steps) {
         const t = TRAIN_OF[st]
         if (t) { id = t; break }

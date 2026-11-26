@@ -18,7 +18,7 @@ vi.mock('@/use/useCrazyGames', () => ({ triggerHappytime: () => {} }))
 vi.mock('@/game/engine/app', () => ({ app: { setMode: () => {}, setWanted: () => {} } }))
 vi.mock('@/game/fx/markers', async () => {
   const { Mesh } = await import('three')
-  return { makeBlobShadow: () => new Mesh() }
+  return { makeBlobShadow: () => new Mesh(), makeTeleRing: () => new Mesh() }
 })
 
 import { Group, Scene } from 'three'
@@ -32,6 +32,9 @@ import { SECTOR_BY_ID } from '@/game/data/regions'
 import { ClimbRun, type ClimbBody, type ClimbHost } from '@/game/sim/climb'
 import { buildStageFeatures } from '@/game/sim/stageFeatures'
 import { LeverFeature } from '@/game/sim/stages/levers'
+import { RailFeature } from '@/game/sim/stages/rail'
+import { WaveFeature } from '@/game/sim/stages/waves'
+import type { Enemy } from '@/game/sim/world'
 import { VentFeature, FIRE_STYLE, VENT_WARN, inJet, ventStage } from '@/game/sim/stages/vents'
 import { meltdownCues } from '@/game/sim/stages/meltdown'
 import type { AtlasLine } from '@/game/sim/atlas'
@@ -504,7 +507,8 @@ describe('generateMeltdown', () => {
     // crumbling slabs, the lorry and its drones (#212, last: older saves
     // keep their slots).
     // …and the hammer gallery's levers (#219, after them all).
-    expect(feats).toHaveLength(7)
+    // …then the blue drone over the hidden path's tower.
+    expect(feats).toHaveLength(8)
     // A Tower Run in the same sector builds neither: only its secret and its
     // crumbling path.
     expect(buildStageFeatures(host, generateClimb(7).terrain!, run)).toHaveLength(2)
@@ -525,10 +529,10 @@ describe('generateMeltdown', () => {
     const m = generateMeltdown(11)
     const run = new ClimbRun(hostFor(m), 3)
     // Vents, Atlas's tips, the secret rooms' puzzles, the crumbling slabs, the lorry and its drones.
-    expect(run.features).toHaveLength(7)
+    expect(run.features).toHaveLength(8)
     const p = body(m.start.x, m.start.z, 21)
     for (let n = 0; n < 30; n++) run.update(DT, n * DT, p, true)
-    expect(run.save().feat).toHaveLength(7)
+    expect(run.save().feat).toHaveLength(8)
   })
 })
 
@@ -599,6 +603,44 @@ describe('the lorry ride (#212)', () => {
       expect(t.guards).toContain(3)
       const hat = t.foes.filter(f => f.room === 4)
       expect(hat.map(f => f.kind)).toEqual(['hardhat'])
+    }
+  })
+
+  it('both hills hold all their drones before the lorry is inside, and they stay ahead of it', () => {
+    for (const seed of SEEDS.slice(0, 8)) {
+      const m = generateMeltdown(seed)
+      const added: Enemy[] = []
+      const host = { ...hostFor(m), addEnemy: (e: Enemy) => { added.push(e) } }
+      host.level = { ...host.level, owner: new Int16Array(m.w * m.h) }
+      const rail = new RailFeature(host, m.terrain!.rails![0]!)
+      const waves = new WaveFeature(host, m.terrain!.waves!, rail)
+      const p = body(cellCenter(rail.def.boardAt.i), cellCenter(rail.def.boardAt.j), 21)
+      const out: [number, number] = [0, 0]
+      const seen = new Map<number, { there: number; ahead: number; inside: number }>()
+      for (let n = 0; n < 60 * 40 && rail.state !== 'done'; n++) {
+        rail.update(DT, n * DT, p, true)
+        if (rail.carry(p, out, DT)) { p.x = out[0]; p.z = out[1] }
+        waves.update(DT, n * DT, p, true)
+        const room = m.room[idx(m, rail.x, rail.z)]!
+        if (room !== 1 && room !== 2) continue
+        const got = seen.get(room)
+        if (got) { got.inside += DT; continue }
+        // The first frame inside: who is there, and how many are still in front.
+        const mine = added.filter(e => e.room === room && e.state !== 'dead')
+        const ahead = mine.filter(e => (e.x - rail.x) * rail.dirX + (e.z - rail.z) * rail.dirZ > 6)
+        seen.set(room, { there: mine.length, ahead: ahead.length, inside: 0 })
+      }
+      expect(rail.state, `seed ${seed}`).toBe('done')
+      for (const room of [1, 2]) {
+        const got = seen.get(room)!
+        expect(got.there, `seed ${seed} room ${room}`).toBe(4)
+        expect(got.ahead, `seed ${seed} room ${room}`).toBe(4)
+        // A few seconds to shoot them in.
+        expect(got.inside).toBeGreaterThan(4)
+      }
+      // Once only: nothing more beams in over the ride.
+      expect(added).toHaveLength(8)
+      expect(waves.sent).toBe(4)
     }
   })
 
@@ -805,6 +847,33 @@ describe('the hidden run (#219)', () => {
         // The challenge room keeps its one door, off the big drop's ledge.
         expect(m.doors.filter(d => d.to === m.challenge!.room)).toHaveLength(1)
         expect(m.doors[m.challenge!.door]!.challenge).toBe(true)
+      }
+    }
+  })
+
+  it('the tower is marked and can be kicked up from the way in or from its side', () => {
+    for (const seed of SEEDS.slice(0, 12)) {
+      for (const m of hands(seed)) {
+        const t = m.terrain!
+        const ham = t.sections.indexOf('hammer')
+        const a = t.climbs!.find(c => c.extra && c.room === ham && c.tier === 1)!
+        const kicks = a.ladders.map(n => t.ladders[n]!)
+        expect(kicks).toHaveLength(2)
+        for (const L of kicks) {
+          expect(L.kick).toBe(true)
+          expect(L.y1 - L.y0).toBe(3)
+          // Both land on the tower.
+          expect(a.cells).toContain((L.j + L.dj) * m.w + L.i + L.di)
+        }
+        // Two faces: one looking north (at the way in), one looking along x.
+        expect(kicks.map(L => `${Math.abs(L.di)},${L.dj}`).sort()).toEqual(['0,1', '1,0'])
+        // The hint on top: a repair and a weapon capsule, a drone over them.
+        const top = t.rewards.filter(r => r.room === ham && r.y === a.top.y)
+        expect(top.map(r => r.kind).sort()).toEqual(['bolts', 'hp', 'we'])
+        for (const r of top) expect(a.cells).toContain(idx(m, r.x, r.z))
+        const drones = (t.dummyDrones ?? []).filter(d => d.room === ham)
+        expect(drones).toHaveLength(1)
+        expect(a.cells).toContain(idx(m, drones[0]!.x, drones[0]!.z))
       }
     }
   })

@@ -13,6 +13,8 @@
 //   pnpm cinematic-trailer --assemble         reuse every recorded shot
 //   pnpm cinematic-trailer --draft            15 fps, 960x540: fast review cut
 //   pnpm cinematic-trailer --draft --shots a --sheet   record only, a contact sheet per shot
+//   pnpm cinematic-trailer --short            the 30 s portrait cut for YouTube Shorts
+//                                             (cut-short.mjs, 720x1280; the options above apply)
 //
 // Output: preview-videos/mega-droid-cinematic-trailer.mp4 (H.264 High 4:2:0,
 // CRF 14, AAC 320k, −14 LUFS). Shot masters (lossless) and stems sit in
@@ -39,18 +41,24 @@ const has = (f) => argv.includes(f)
 const val = (f) => { const i = argv.indexOf(f); return i >= 0 ? argv[i + 1] : null }
 // --v2: the human-style cut (cut-v2.mjs): a narrator and Flux speak, the pilot plays like a player.
 const V2 = has('--v2')
-const { CUT, BAR_S, VOICE_DIR } = await import(V2 ? './cut-v2.mjs' : './cut.mjs')
+// --short: the 30 s portrait cut (cut-short.mjs), on the v2 score and voices.
+const SHORT = has('--short')
+const { CUT, BAR_S, VOICE_DIR } = await import(SHORT ? './cut-short.mjs' : V2 ? './cut-v2.mjs' : './cut.mjs')
 const DRAFT = has('--draft')
 const ASSEMBLE = has('--assemble')
 const SHEET = has('--sheet')
 const ONLY = val('--shots')?.split(/[,+]/).filter(Boolean) ?? null
 const FPS = DRAFT ? 15 : 30
-const W = DRAFT ? 960 : 1920
-const H = DRAFT ? 540 : 1080
-const WORK = join(ROOT, 'preview-videos', (V2 ? 'trailer-v2' : 'trailer') + (DRAFT ? '-draft' : ''))
+const ORIENT = SHORT ? 'portrait' : 'landscape'
+// A draft is half the CSS pixels at dpr 1: the portrait one keeps the final's layout.
+const [W, H] = SHORT ? (DRAFT ? [360, 640] : [720, 1280]) : (DRAFT ? [960, 540] : [1920, 1080])
+const NAME = SHORT ? 'trailer-short' : V2 ? 'trailer-v2' : 'trailer'
+const TAG = SHORT ? '-short-720x1280' : V2 ? '-v2' : ''
+const WORK = join(ROOT, 'preview-videos', NAME + (DRAFT ? '-draft' : ''))
 const FINAL = DRAFT
-  ? join(WORK, `mega-droid-cinematic-trailer${V2 ? '-v2' : ''}-draft.mp4`)
-  : join(ROOT, 'preview-videos', `mega-droid-cinematic-trailer${V2 ? '-v2' : ''}.mp4`)
+  ? join(WORK, `mega-droid-cinematic-trailer${TAG}-draft.mp4`)
+  : join(ROOT, 'preview-videos', `mega-droid-cinematic-trailer${TAG}.mp4`)
+const clipName = `trailer-shot-trailer-${ORIENT}-${W}x${H}.mp4`
 
 const say = (...a) => console.log('[trailer]', ...a)
 const die = (m) => { console.error(`[trailer] ✗ ${m}`); process.exit(1) }
@@ -110,7 +118,7 @@ try {
   await assertOwnServer({ url: server.url, expectTitle: config.title, log: { ok: (m) => say(m), info: () => {}, warn: (m) => say('!', m) } })
   for (const s of timeline) {
     const dir = join(WORK, 'shots', s.id)
-    const clip = join(dir, `trailer-shot-trailer-landscape-${W}x${H}.mp4`)
+    const clip = join(dir, clipName)
     const want = !ASSEMBLE && (!ONLY || ONLY.includes(s.id))
     if (!want && (existsSync(clip) || SHEET)) continue
     if (!want) throw new Error(`shot ${s.id} was never recorded — run without --assemble/--shots`)
@@ -122,7 +130,7 @@ try {
       '--formats', 'trailer', '--scenarios', 'trailer-shot',
       // One extra frame of handle: the cut takes exactly `frames`.
       '--duration', String((s.frames + 1) / FPS),
-      '--fps', String(FPS), '--landscape', `${W}x${H}`, '--dpr', DRAFT ? '1' : '2',
+      '--fps', String(FPS), '--orientations', ORIENT, `--${ORIENT}`, `${W}x${H}`, '--dpr', DRAFT ? '1' : '2',
       '--quality', DRAFT ? 'balanced' : 'lossless', '--no-poster',
       // Our server, by URL: the recorder never starts (or second-guesses) its own.
       '--url', server.url, '--no-serve',
@@ -131,7 +139,7 @@ try {
     if (!existsSync(clip)) throw new Error(`shot ${s.id}: the recorder wrote no clip`)
     if (SHEET) {
       const every = Math.max(1, Math.floor(s.frames / 12))
-      await ff(['-i', clip, '-vf', `select='not(mod(n\,${every}))',scale=480:-1,tile=4x3`, '-frames:v', '1', join(dir, 'sheet.png')])
+      await ff(['-i', clip, '-vf', `select='not(mod(n\,${every}))',scale=${SHORT ? 270 : 480}:-1,tile=${SHORT ? '6x2' : '4x3'}`, '-frames:v', '1', join(dir, 'sheet.png')])
       say(`sheet → ${join(dir, 'sheet.png')}`)
     }
   }
@@ -158,7 +166,8 @@ try {
 // ── 3. Music: the boss theme ("Overload", 140 BPM), from bar 0 ──
 const musicDir = join(WORK, 'music')
 const V2_SCORE = join(ROOT, 'tools/cinematic-trailer/music-v2/trailer140.wav')
-if (V2 && existsSync(V2_SCORE)) { /* the v2 score: ElevenLabs Music, stretched to the bar grid */ }
+const SCORED = (V2 || SHORT) && existsSync(V2_SCORE)
+if (SCORED) { /* the v2 score: ElevenLabs Music, stretched to the bar grid */ }
 else if (!existsSync(join(musicDir, 'boss.wav'))) {
   await run(process.execPath, [join(ROOT, 'tools/music-render.mjs'), '--out', musicDir, '--wav', '--seconds', String(Math.ceil(TOTAL_S + 4)), 'boss'])
 }
@@ -193,8 +202,17 @@ for (const s of [...timeline, { startFrame: frameAt(cardStart), vo: CUT.endCard.
   }
 }
 // The score: render starts its first step 50 ms in; bar 0 lands on frame 0.
-const music = V2 && existsSync(V2_SCORE) ? decode(V2_SCORE) : decode(join(musicDir, 'boss.wav')).subarray(Math.round(0.05 * SR) * 2)
-place(musicBus, music, 0, N)
+const music = SCORED ? decode(V2_SCORE) : decode(join(musicDir, 'boss.wav')).subarray(Math.round(0.05 * SR) * 2)
+// A cut sheet may splice the score (`score`: runs of its bars, end to end;
+// `place` ramps each edge, so a splice on a downbeat does not click).
+let barAt = 0
+for (const part of CUT.score ?? []) {
+  const from = Math.round(part.fromBar * BAR_S * SR)
+  const len = Math.round(part.bars * BAR_S * SR)
+  place(musicBus, music.subarray(from * 2, (from + len) * 2), barAt * BAR_S, len)
+  barAt += part.bars
+}
+if (!CUT.score) place(musicBus, music, 0, N)
 // Duck the score under every line (the game's own −7 dB, 50 ms down, 400 ms back),
 // and fade it out over the end card's last bars.
 const duck = dbGain(-CUT.levels.duckDb)
@@ -229,7 +247,7 @@ say(`mix: music ×${gm.toFixed(2)}, sfx ×${gs.toFixed(2)}, master ×${gMaster.t
 const inputs = []
 const chains = []
 timeline.forEach((s, k) => {
-  inputs.push('-i', join(WORK, 'shots', s.id, `trailer-shot-trailer-landscape-${W}x${H}.mp4`))
+  inputs.push('-i', join(WORK, 'shots', s.id, clipName))
   const flash = s.flash ? `,fade=t=in:st=0:d=${s.flash}:color=white` : ''
   const out = s.whiteOut ? `,fade=t=out:st=${(s.frames / FPS - s.whiteOut).toFixed(3)}:d=${s.whiteOut}:color=white` : ''
   chains.push(`[${k}:v]trim=end_frame=${s.frames},setpts=PTS-STARTPTS,fps=${FPS},format=yuv444p${flash}${out}[v${k}]`)
@@ -237,11 +255,12 @@ timeline.forEach((s, k) => {
 // End card: the boot loader's night blue and grid, the logo fading in.
 const cardS = (cardFrames / FPS).toFixed(4)
 // The lockup is 5:4 (public/images/logo/, store-art/brand/logo.mjs).
-const logoPx = Math.round(560 * H / 1080)
+const logoPx = Math.min(Math.round(560 * H / 1080), Math.round(W * 0.84))
 inputs.push('-f', 'lavfi', '-i', `color=c=0x0b1426:s=${W}x${H}:r=${FPS}:d=${cardS}`)
 inputs.push('-loop', '1', '-framerate', String(FPS), '-t', cardS, '-i', join(ROOT, 'public/images/logo/mega-droid-logo-1024.webp'))
 const ci = timeline.length
-chains.push(`[${ci}:v]drawgrid=w=${Math.round(96 * H / 1080)}:h=${Math.round(96 * H / 1080)}:t=${DRAFT ? 1 : 2}:c=0x22355c@0.55,format=yuv444p[bg]`)
+const grid = Math.round(96 * Math.min(W, H) / 1080)
+chains.push(`[${ci}:v]drawgrid=w=${grid}:h=${grid}:t=${DRAFT ? 1 : 2}:c=0x22355c@0.55,format=yuv444p[bg]`)
 chains.push(`[${ci + 1}:v]scale=${logoPx}:-2,format=rgba,fade=t=in:st=0:d=0.5:alpha=1[logo]`)
 chains.push(`[bg][logo]overlay=(W-w)/2:(H-h)/2:shortest=1,fade=t=in:st=0:d=0.12:color=white,fade=t=out:st=${(cardFrames / FPS - 0.6).toFixed(3)}:d=0.6,format=yuv444p[card]`)
 const vlist = timeline.map((_, k) => `[v${k}]`).join('') + '[card]'

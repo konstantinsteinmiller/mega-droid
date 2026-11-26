@@ -26,7 +26,9 @@ export default {
     port: 2091,
     command: 'pnpm',
     args: ['exec', 'vite', '--port', '{port}', '--strictPort'],
-    env: { VITE_CACHE_DIR: 'node_modules/.vite-preview' },
+    // The leaderboard is blanked: `.env` holds the live board, and a take that
+    // finishes a mission must not post a score to it.
+    env: { VITE_CACHE_DIR: 'node_modules/.vite-preview', VITE_LEADERBOARD_URL: '', VITE_LEADERBOARD_SECRET: '' },
     readyTimeoutMs: 120_000,
     // The recording page never hears hot reload: a file written anywhere in the
     // repo mid-take would reload the page out from under the frame loop.
@@ -59,13 +61,15 @@ export default {
       }
     },
     // One trailer shot. Its length is the shot's, passed as --duration by
-    // make.mjs. 1920x1080 at dpr 2 is a 960x540 CSS desktop: `dprCap()` is 2
-    // on a fine pointer, so the canvas is drawn at the full 1920x1080.
+    // make.mjs (which also picks the one orientation). 1920x1080 at dpr 2 is a
+    // 960x540 CSS desktop: `dprCap()` is 2 on a fine pointer, so the canvas is
+    // drawn at the full 1920x1080. Portrait (the Shorts cut) is a phone.
     trailer: {
       durationMs: 4_000,
       quality: ['lossless', 'high'],
       orientations: {
-        landscape: { width: 1920, height: 1080, dpr: 2, isMobile: false, hasTouch: false }
+        landscape: { width: 1920, height: 1080, dpr: 2, isMobile: false, hasTouch: false },
+        portrait: { width: 720, height: 1280, dpr: 2, isMobile: true, hasTouch: true }
       }
     }
   },

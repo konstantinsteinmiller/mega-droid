@@ -756,6 +756,32 @@ const hopperWindup = (dist: number): number => Math.min(0.45, dist * 0.02)
 /** …and the landing leaves it open a beat longer too (s). */
 const hopperRecover = (dist: number): number => 0.9 + Math.min(HOPPER_LEAP_MAX, dist) * 0.02
 
+/** The slide lesson's pounce: the crouch before it (s), and its flat arc's
+ *  top (m): low enough to come through a doorway under its lintel. */
+export const POUNCE_TELE = 0.2
+export const POUNCE_APEX = 1.6
+
+/**
+ * The slide lesson's Stomper goes for Flux NOW: whatever it was doing (asleep,
+ * waking, standing), a short crouch and one long flat leap to where he is
+ * (or to (px, pz), where the caller can place it better). False while it
+ * cannot (dead, stunned, already leaping, no line there).
+ */
+export const pounce = (w: World, e: Enemy, px = w.player.x, pz = w.player.z): boolean => {
+  if (e.state === 'dead' || e.state === 'stun' || e.state === 'tele' || e.state === 'act') return false
+  const at = hopperLanding(w, e, px, pz, _land)
+  if (!at) return false
+  wake(w, e)
+  e.pounce = false
+  e.leapApex = POUNCE_APEX
+  e.tx = at[0]
+  e.tz = at[1]
+  e.yaw = Math.atan2(e.tx - e.x, e.tz - e.z)
+  startTele(e, 'leap', POUNCE_TELE, true)
+  w.markers.spawn(e.tx, e.tz, HOPPER_LEAP_RING, POUNCE_TELE + hopperLeapTime(Math.hypot(e.tx - e.x, e.tz - e.z)), e)
+  return true
+}
+
 /**
  * Where a leap from the Stomper at (e.x, e.z) toward Flux at (px, pz) can
  * land: his spot clamped to HOPPER_LEAP_MAX, pulled back toward the Stomper
@@ -1639,7 +1665,7 @@ const FALLBACK_DMG = 0.6
 
 /** The fallback's own beats; true when it took this step. */
 const fallbackTick = (w: World, e: Enemy, dt: number, d: number): boolean => {
-  if (!FALLBACK_KINDS.has(e.kind) || e.boss || e.golem) return false
+  if (!FALLBACK_KINDS.has(e.kind) || e.boss || e.golem || e.pounce) return false
   const px = w.player.x
   const pz = w.player.z
   if (e.attack === 'lobFallback') {
@@ -1830,7 +1856,11 @@ const runArchetype = (w: World, e: Enemy, dt: number, d: number): void => {
 
     // ── Stomper: hop closer, crouch (red), leap, shockwave ───────────────
     case 'hopper': {
-      if (e.state === 'engage') {
+      // Waiting to pounce (the slide lesson): it only watches him.
+      if (e.state === 'engage' && e.pounce) {
+        faceTo(e, px, pz, 4, dt)
+        e.b = 1
+      } else if (e.state === 'engage') {
         faceTo(e, px, pz, 4, dt)
         // Small hops toward the player on a rhythm. `e.b` is the hop clock
         // (airborne while < 0.45) and 1 while not hopping; a new run of hops
@@ -1871,9 +1901,10 @@ const runArchetype = (w: World, e: Enemy, dt: number, d: number): void => {
         const nx = e.sx + (e.tx - e.sx) * k
         const nz = e.sz + (e.tz - e.sz) * k
         step(w, e, nx - e.x, nz - e.z)
-        e.y = Math.sin(k * Math.PI) * hopperLeapApex(dist)
+        e.y = Math.sin(k * Math.PI) * (e.leapApex ?? hopperLeapApex(dist))
         if (k >= 1) {
           e.y = 0
+          e.leapApex = undefined
           w.shocks.spawn(e.x, 0.05, e.z, HOPPER_LEAP_RING + 0.2, '#ff5a3a', 0.45)
           w.fx.sparks(e.x, 0.3, e.z, '#ffd9a0', 18, 7, 0.22)
           w.shake(0.45)

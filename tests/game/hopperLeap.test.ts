@@ -20,7 +20,7 @@ vi.mock('@/game/world/textures', async (orig) => {
   return { ...(await orig<object>()), glowTexture: () => new Texture(), ringTexture: () => new Texture() }
 })
 
-import { createEnemy, updateEnemy, hopperLanding, HOPPER_LEAP_MAX, HOPPER_LEAP_R, HOPPER_LEAP_RING } from '@/game/sim/enemies'
+import { createEnemy, updateEnemy, hopperLanding, pounce, HOPPER_LEAP_MAX, HOPPER_LEAP_R, HOPPER_LEAP_RING, POUNCE_APEX, POUNCE_TELE } from '@/game/sim/enemies'
 import { Mission } from '@/game/sim/mission'
 import { Training } from '@/game/sim/training'
 import { createNav } from '@/game/world/nav'
@@ -195,5 +195,54 @@ describe('the slide lesson Stomper (#182)', () => {
     }
     expect(e.state).toBe('act')
     expect(t).toBeLessThan(3)
+  })
+})
+
+describe('the slide lesson\'s pounce', () => {
+  const run = (w: World, e: Enemy, secs: number, each?: () => void) => {
+    for (let t = 0; t < secs; t += DT) {
+      w.time += DT
+      updateEnemy(w, e, DT)
+      each?.()
+    }
+  }
+
+  it('waiting, it neither hops nor leaps on its own, however long Flux is in sight', () => {
+    const { w, spawn } = world()
+    const e = stomper(w, w.player.x - 18, w.player.z)
+    e.pounce = true
+    const x = e.x
+    run(w, e, 12)
+    expect(e.state).toBe('engage')
+    expect(e.x).toBeCloseTo(x, 6)
+    expect(spawn).not.toHaveBeenCalled()
+  })
+
+  it('sent at him it crouches a blink and lands on him in one low leap, even from asleep', () => {
+    const { w, spawn } = world()
+    const e = stomper(w, w.player.x - 22, w.player.z)
+    e.awake = false
+    e.state = 'idle'
+    e.pounce = true
+    expect(pounce(w, e)).toBe(true)
+    expect([e.awake, e.state, e.attack, e.teleDur]).toEqual([true, 'tele', 'leap', POUNCE_TELE])
+    expect(e.pounce).toBe(false)
+    expect(spawn).toHaveBeenCalledTimes(1)
+    // Not twice over.
+    expect(pounce(w, e)).toBe(false)
+    let t = 0
+    let top = 0
+    let landed = -1
+    run(w, e, 3, () => {
+      t += DT
+      top = Math.max(top, e.y)
+      if (landed < 0 && e.state === 'recover') landed = t
+    })
+    expect(landed).toBeGreaterThan(0)
+    expect(landed).toBeLessThan(POUNCE_TELE + 1.6)
+    expect(top).toBeLessThanOrEqual(POUNCE_APEX + 1e-6)
+    expect(Math.hypot(e.tx - w.player.x, e.tz - w.player.z)).toBeLessThan(HOPPER_LEAP_RING)
+    // Its next leap is its own high one again.
+    expect(e.leapApex).toBeUndefined()
   })
 })

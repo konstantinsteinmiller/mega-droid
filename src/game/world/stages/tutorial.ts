@@ -220,9 +220,11 @@ export const generateWakeUpCall = (seed: number): MapData => {
   b.climbs.push({ room: 3, tier: 0, cells: [b.k(33, 3), b.k(33, 4)], ladders: [kickId], reward: 'bolts', top: { i: 33, j: 4, y: Z }, extra: true })
 
   // ── The window (#221): the second room looks onto a fight it may not enter ──
-  // Two cells of its north wall, left open between a sill and a lintel; beyond lies an
-  // arena outside the grid (`WindowShow`).
-  b.windows.push({ i: 11, j: 1, side: 'n', room: 1 }, { i: 12, j: 1, side: 'n', room: 1 })
+  // Four cells of its north wall, left open between a sill and a lintel; beyond lies an
+  // arena outside the grid (`WindowShow`). Behind VITE_APP_FIGHT_SHOW_OFF.
+  if (import.meta.env.VITE_APP_FIGHT_SHOW_OFF === 'true') {
+    for (const i of [10, 11, 12, 13]) b.windows.push({ i, j: 1, side: 'n', room: 1 })
+  }
 
   // Start: on the pad, facing the drones and the (hidden) way on.
   const start = { x: cellCenter(2), z: cellCenter(4), yaw: YAW_PX }

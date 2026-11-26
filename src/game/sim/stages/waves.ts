@@ -21,6 +21,11 @@ import type { RailFeature, RailPoint } from './rail'
  * behind it goes quietly. After the ride nothing new comes, and whoever is
  * still flying stays.
  *
+ * An `atOnce` run (the Meltdown's lorry: its rooms are crossed in a few
+ * seconds, too short for timed waves) has no rhythm: all of it beams in at
+ * once as the cart reaches the room, spread along the room's length, so the
+ * drones are there to be shot from the first moment inside.
+ *
  * Each new ride (after a restart on the boarding platform) runs the waves
  * again from the first; a finished ride keeps them spent.
  */
@@ -32,6 +37,11 @@ const SPREAD = 4
 const SIDE = 4.2
 /** The first wave: this long (s) after the cart enters the room. */
 const FIRST = 1.2
+/** An `atOnce` run beams in with the cart this far (m) short of its room (in
+ *  the corridor before it), spread over this share of the room's rail. */
+const LEAD = 6
+const FROM = 0.18
+const TO = 0.68
 /** Drones left this far behind the cart (m, along its heading) go. */
 const BEHIND = 12
 const GONE = 34
@@ -92,6 +102,13 @@ export class WaveFeature implements StageFeature {
       const j = Math.floor(rail.z / CELL)
       const room = i >= 0 && j >= 0 && i < map.w && j < map.h ? map.room[j * map.w + i]! : -1
       for (const w of this.waves) {
+        if (w.def.atOnce) {
+          if (w.fired < w.def.total && this.roomAt(rail.s + LEAD) === w.def.room) {
+            w.fired = w.def.total
+            this.fill(w.def)
+          }
+          continue
+        }
         if (w.def.room !== room || w.fired >= w.def.total) continue
         if (!w.started) { w.started = true; w.next = FIRST }
         w.next -= dt
@@ -104,52 +121,83 @@ export class WaveFeature implements StageFeature {
     this.tend(dt, p, riding)
   }
 
+  /** The room the rail runs through `s` m along it (-1: none). */
+  private roomAt(s: number): number {
+    const map = this.host.map
+    const q = this.q
+    this.rail!.sample(s, q)
+    const i = Math.floor(q.x / CELL)
+    const j = Math.floor(q.z / CELL)
+    return i >= 0 && j >= 0 && i < map.w && j < map.h ? map.room[j * map.w + i]! : -1
+  }
+
+  private perWave(def: WaveSpec): number {
+    return this.low ? Math.max(1, def.count - 1) : def.count
+  }
+
   /** One wave: `count` drones ahead of the cart, alternating sides. */
   private send(def: WaveSpec): void {
     const rail = this.rail!
-    const host = this.host
-    const map = host.map
-    const q = this.q
-    const count = this.low ? Math.max(1, def.count - 1) : def.count
-    const r = map.rooms[def.room]
+    const count = this.perWave(def)
     let sent = 0
     for (let n = 0; n < count; n++) {
       // The furthest spot ahead still in the wave's room.
       let at = -1
       for (let ahead = AHEAD + n * SPREAD; ahead > 2; ahead -= 3) {
-        rail.sample(rail.s + ahead, q)
-        const i = Math.floor(q.x / CELL)
-        const j = Math.floor(q.z / CELL)
-        if (map.room[j * map.w + i] === def.room) { at = ahead; break }
+        if (this.roomAt(rail.s + ahead) === def.room) { at = ahead; break }
       }
       if (at < 0) continue
-      rail.sample(rail.s + at, q)
-      const side = n % 2 ? SIDE : -SIDE
-      let x = q.x - q.dz * side
-      let z = q.z + q.dx * side
-      if (isSolidAt(host.nav, x, z)) { x = q.x - q.dz * side * 0.4; z = q.z + q.dx * side * 0.4 }
-      if (isSolidAt(host.nav, x, z)) { x = q.x; z = q.z }
-      const e = createEnemy(def.kind, host.enemyLevel, x, z, def.room, { element: host.encounters.element })
-      e.floor = q.y
-      e.hover = [q.y - 4, q.y + 4]
-      const x0 = r ? r.x0 * CELL + 0.75 : x - 10
-      const z0 = r ? r.z0 * CELL + 0.75 : z - 10
-      const x1 = r ? (r.x0 + r.w) * CELL - 0.75 : x + 10
-      const z1 = r ? (r.z0 + r.h) * CELL - 0.75 : z + 10
-      e.leash = [Math.max(x0, x - 10), Math.max(z0, z - 10), Math.min(x1, x + 10), Math.min(z1, z + 10)]
-      // Awake and coming: facing the cart.
-      e.awake = true
-      e.state = 'alert'
-      e.st = 0
-      e.yaw = Math.atan2(rail.x - x, rail.z - z)
-      host.addEnemy(e)
-      this.flyers.push(e)
-      this.zap.push(ZAP_FIRST + n * 0.35)
-      host.fx.riseRing(x, q.y + 1.2, z, '#ffe13d', 0.8, 12)
+      this.beamIn(def, rail.s + at, n)
       sent++
     }
-    if (!sent) return
-    host.sfx('alert', q.x, q.z)
+    if (sent) this.host.sfx('alert', this.q.x, this.q.z)
+  }
+
+  /** A whole `atOnce` run, spread along the rail through its room. */
+  private fill(def: WaveSpec): void {
+    const rail = this.rail!
+    let from = rail.s
+    while (from < rail.length && this.roomAt(from) !== def.room) from += 0.5
+    let to = from
+    while (to < rail.length && this.roomAt(to) === def.room) to += 0.5
+    const count = this.perWave(def) * def.total
+    for (let n = 0; n < count; n++) {
+      const k = count > 1 ? FROM + (TO - FROM) * n / (count - 1) : (FROM + TO) / 2
+      this.beamIn(def, from + (to - from) * k, n)
+    }
+    this.host.sfx('alert', this.q.x, this.q.z)
+  }
+
+  /** One drone beside the rail `s` m along it, the `n`th of its bunch. */
+  private beamIn(def: WaveSpec, s: number, n: number): void {
+    const rail = this.rail!
+    const host = this.host
+    const map = host.map
+    const q = this.q
+    const r = map.rooms[def.room]
+    rail.sample(s, q)
+    const side = n % 2 ? SIDE : -SIDE
+    let x = q.x - q.dz * side
+    let z = q.z + q.dx * side
+    if (isSolidAt(host.nav, x, z)) { x = q.x - q.dz * side * 0.4; z = q.z + q.dx * side * 0.4 }
+    if (isSolidAt(host.nav, x, z)) { x = q.x; z = q.z }
+    const e = createEnemy(def.kind, host.enemyLevel, x, z, def.room, { element: host.encounters.element })
+    e.floor = q.y
+    e.hover = [q.y - 4, q.y + 4]
+    const x0 = r ? r.x0 * CELL + 0.75 : x - 10
+    const z0 = r ? r.z0 * CELL + 0.75 : z - 10
+    const x1 = r ? (r.x0 + r.w) * CELL - 0.75 : x + 10
+    const z1 = r ? (r.z0 + r.h) * CELL - 0.75 : z + 10
+    e.leash = [Math.max(x0, x - 10), Math.max(z0, z - 10), Math.min(x1, x + 10), Math.min(z1, z + 10)]
+    // Awake and coming: facing the cart.
+    e.awake = true
+    e.state = 'alert'
+    e.st = 0
+    e.yaw = Math.atan2(rail.x - x, rail.z - z)
+    host.addEnemy(e)
+    this.flyers.push(e)
+    this.zap.push(ZAP_FIRST + n * 0.35)
+    host.fx.riseRing(x, q.y + 1.2, z, '#ffe13d', 0.8, 12)
   }
 
   /** Zaps on their own rhythm while the ride lasts; the ones left behind

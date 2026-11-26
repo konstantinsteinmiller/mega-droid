@@ -149,7 +149,7 @@ const lorryRide = (p: Builder, rng: () => number): void => {
   band(26, L7 + HILL)
   p.foe('turret', 37, 5, YAW_NX, [37, 5, 37, 5])
   p.foe('turret', 26, 3, YAW_PX, [26, 3, 26, 3])
-  p.waves.push({ room: 1, trigger: 'rail', kind: 'heli', count: 2, every: 5, total: 2 })
+  p.waves.push({ room: 1, trigger: 'rail', kind: 'heli', count: 2, every: 5, total: 2, atOnce: true })
   p.corridor(25, 4, -1, 0, 2, L7 + HILL)
 
   // ── 2 Hill down ───────────────────────────────────────────────────────────
@@ -163,7 +163,7 @@ const lorryRide = (p: Builder, rng: () => number): void => {
   }
   band(12, L7)
   p.foe('turret', 12, 3, YAW_PX, [12, 3, 12, 3])
-  p.waves.push({ room: 2, trigger: 'rail', kind: 'heli', count: 2, every: 4.5, total: 2 })
+  p.waves.push({ room: 2, trigger: 'rail', kind: 'heli', count: 2, every: 4.5, total: 2, atOnce: true })
   p.corridor(11, 4, -1, 0, 2, L7)
 
   // ── 3 Yard ────────────────────────────────────────────────────────────────
@@ -212,7 +212,9 @@ const lorryRide = (p: Builder, rng: () => number): void => {
  * taller tower in the platform's corner opens a hidden way round the level
  * that ends on a ledge over the challenge room, whose only way on is the drop.
  *
- *   tower        two kicks (3 m) up the entry platform's east end; its top
+ *   tower        two kicks (3 m) up the entry platform's east end, from the
+ *                face toward the way in or from its side; a repair and a
+ *                weapon capsule and a blue drone on top mark it. Its top
  *                runs out through the east wall along a corridor
  *   H1 Ember run   a room of fire hoses and traps over lava: twenty small
  *                machines (a dozen Ember Sprites on foot, eight red Rotor
@@ -279,7 +281,16 @@ const hiddenRun = (p: Builder, seed: number): ClimbSpot[] => {
   // ── The hidden run's tower: the entry platform's east end, 3 m up ─────────
   p.level(37, Z(11), 37, Z(12), TOP)
   const idB = kick(36, 11, 1, 0, L3, TOP)
+  // …and the same two kicks on the face turned to the way in: from there the
+  // side one is out of sight round the corner and the tower read as a wall.
+  const idB2 = kick(37, 10, 0, 1, L3, TOP)
   bolts(37, 12, TOP, ham)
+  // The hint to go up, seen from the floor: a repair capsule and a weapon
+  // capsule at the tower's near edge, a blue practice drone over them.
+  for (const [kind, side] of [['hp', -0.7], ['we', 0.7]] as const) {
+    p.rewards.push({ x: cellCenter(37) + side, z: cellCenter(Z(11)) - 0.6, y: TOP, room: ham, kind })
+  }
+  p.dummyDrones.push({ x: cellCenter(37), y: TOP, z: cellCenter(Z(11)), room: ham })
   lane(38, 12, 1, 0, 2, TOP)
 
   // ── H1 Ember run ──────────────────────────────────────────────────────────
@@ -345,12 +356,12 @@ const hiddenRun = (p: Builder, seed: number): ClimbSpot[] => {
   const ledge = makeRoom(23, 23, 1, 1, L3 - 3, 'hall')
   door(24, 23, 'x', -1, h3, ledge)
 
-  const spot = (room: number, tier: number, cells: Array<[number, number]>, id: number, top: [number, number], y: number): ClimbSpot => ({
-    room, tier, cells: cells.map(([i, j]) => k(i, j)), ladders: [id], reward: 'bolts', top: { i: top[0], j: Z(top[1]), y }, extra: true
+  const spot = (room: number, tier: number, cells: Array<[number, number]>, id: number, top: [number, number], y: number, ...also: number[]): ClimbSpot => ({
+    room, tier, cells: cells.map(([i, j]) => k(i, j)), ladders: [id, ...also], reward: 'bolts', top: { i: top[0], j: Z(top[1]), y }, extra: true
   })
   return [
     spot(ham, 0, [[35, 12], [34, 12]], idA, [35, 12], L3 + RAISE),
-    spot(ham, 1, [[37, 11], [37, 12]], idB, [37, 12], TOP),
+    spot(ham, 1, [[37, 11], [37, 12]], idB, [37, 12], TOP, idB2),
     spot(h2, 1, [[41, 21], [40, 21]], idT, [40, 21], TOP + 3)
   ]
 }

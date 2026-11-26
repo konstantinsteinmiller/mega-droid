@@ -198,7 +198,11 @@ export const spawnTutorial = async (
       // screen; at the far exit it was away from the hologram too. The exit
       // spot stays as the fallback.
       const blockTeacher = kind === 'trooper' && !!gate?.steps.includes('block')
-      const at = (blockTeacher ? besideHoloTrooper(nav, map, plan, room) ?? exitSpot(nav, map, room, gate!.door, dx, dz, taken) : null) ?? teachSpot(nav, room, dx, dz, taken)
+      // The slide lesson's Stomper stands far across its room, straight in
+      // from the way in: its pounce comes through the doorway at Flux.
+      const slideTeacher = kind === 'hopper' && !!gate?.steps.includes('slide')
+      const at = (blockTeacher ? besideHoloTrooper(nav, map, plan, room) ?? exitSpot(nav, map, room, gate!.door, dx, dz, taken) : null)
+        ?? (slideTeacher ? pounceSpot(nav, map, room, dx, dz) : null) ?? teachSpot(nav, room, dx, dz, taken)
       if (!at) break
       taken.push(at)
       const e = createEnemy(kind, level, at[0], at[1], room.id)
@@ -232,6 +236,30 @@ const teachSpot = (nav: Nav, room: Room, dx: number, dz: number, taken: Array<[n
     const z = cellCenter(j)
     if (taken.some(([tx, tz]) => Math.hypot(tx - x, tz - z) < 3)) continue
     const score = Math.abs(Math.hypot(x - dx, z - dz) - TEACH_DIST) + (hasLineOfSight(nav, dx, dz, x, z) ? 0 : 6)
+    if (score < bestScore) {
+      best = [x, z]
+      bestScore = score
+    }
+  }
+  return best
+}
+
+/** How far past the doorway the slide lesson's Stomper waits (m). */
+export const POUNCE_DIST = 18
+
+/** A floor cell POUNCE_DIST from the doorway straight in from it (off that
+ *  line counts against it), in sight of it. */
+const pounceSpot = (nav: Nav, map: MapData, room: Room, dx: number, dz: number): [number, number] | null => {
+  const d = room.door >= 0 ? map.doors[room.door] : undefined
+  if (!d) return null
+  let best: [number, number] | null = null
+  let bestScore = Infinity
+  for (const [i, j] of room.spots) {
+    const x = cellCenter(i)
+    const z = cellCenter(j)
+    const off = d.axis === 'x' ? Math.abs(z - dz) : Math.abs(x - dx)
+    const deep = d.axis === 'x' ? Math.abs(x - dx) : Math.abs(z - dz)
+    const score = off * 4 + Math.abs(deep - POUNCE_DIST) + (hasLineOfSight(nav, dx, dz, x, z) ? 0 : 50)
     if (score < bestScore) {
       best = [x, z]
       bestScore = score

@@ -162,7 +162,8 @@ export const buildStageFeatures = (host: ClimbHost, t: Terrain, run: StageRun): 
   if (t.dummyDrones?.length) out.push(new DummyDrones(host, t))
 
   // ── the Wake-Up Call's second room: a window onto a fight (#221), after that ──
-  if (t.windows?.length) out.push(new WindowShow(host, t))
+  // Pure scenery (it draws on canvas textures): a headless run of the sim, with no page, goes without.
+  if (import.meta.env.VITE_APP_FIGHT_SHOW_OFF === 'true' && t.windows?.length && typeof document !== 'undefined') out.push(new WindowShow(host, t))
 
   return out
 }

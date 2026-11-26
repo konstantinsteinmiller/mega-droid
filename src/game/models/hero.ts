@@ -88,7 +88,7 @@ const unitSphere = (ws: number, hs: number): { pos: Float32Array; idx: number[] 
 
 const _v = new Vector3()
 /** A welded unit sphere pushed into shape by `fn`, with smooth normals. */
-const blob = (fn: (v: Vector3) => void, ws = 18, hs = 12): BufferGeometry => {
+export const blob = (fn: (v: Vector3) => void, ws = 18, hs = 12): BufferGeometry => {
   const { pos, idx } = unitSphere(ws, hs)
   for (let i = 0; i < pos.length; i += 3) {
     fn(_v.set(pos[i]!, pos[i + 1]!, pos[i + 2]!))
@@ -104,7 +104,7 @@ const blob = (fn: (v: Vector3) => void, ws = 18, hs = 12): BufferGeometry => {
 }
 
 /** Welded capsule along Y: radius `r`, straight length `len` between its domes; `rz` flattens it front to back. */
-const pill = (r: number, len: number, rz = r, ws = 16, hs = 12): BufferGeometry =>
+export const pill = (r: number, len: number, rz = r, ws = 16, hs = 12): BufferGeometry =>
   blob((v) => { v.set(v.x * r, v.y * r + (v.y >= 0 ? 1 : -1) * len / 2, v.z * rz) }, ws, hs)
 
 const _q = new Quaternion()
@@ -118,15 +118,15 @@ const limb = (r: number, a: Vector3, b: Vector3): BufferGeometry => {
 }
 
 /** Welded ellipsoid. */
-const oval = (rx: number, ry: number, rz: number, ws = 16, hs = 12): BufferGeometry =>
+export const oval = (rx: number, ry: number, rz: number, ws = 16, hs = 12): BufferGeometry =>
   blob((v) => { v.set(v.x * rx, v.y * ry, v.z * rz) }, ws, hs)
 
-type Ring = [r: number, y: number, hex: string]
+export type Ring = [r: number, y: number, hex: string]
 /**
  * Lathe (profile bottom → top) painted per profile point. Repeat a point with
  * a new colour for a hard colour edge: the pair shares one averaged normal.
  */
-const clathe = (pts: Ring[], segs = 20): BufferGeometry => {
+export const clathe = (pts: Ring[], segs = 20): BufferGeometry => {
   const g = stripUv(new LatheGeometry(pts.map(([r, y]) => new Vector2(Math.max(0, r), y)), segs))
   const n = pts.length
   const nor = g.attributes.normal!
@@ -162,7 +162,7 @@ const sstep = (a: number, b: number, x: number): number => {
 }
 
 /** Hexagonal glow slab facing +Z, corners left and right like `torus(r, t, 6, 6)` (unlit: hard edges are fine). */
-const hexGlow = (r: number, depth: number): BufferGeometry =>
+export const hexGlow = (r: number, depth: number): BufferGeometry =>
   xform(stripUv(new CylinderGeometry(r, r, depth, 6, 1)), [0, 0, 0], [Math.PI / 2, Math.PI / 2, 0])
 
 const _m4 = new Matrix4()
@@ -417,7 +417,7 @@ const eyeLens = (rx: number, ry: number, radial: (x: number, y: number) => Color
  * band toward the back) and a rounded back end the arm runs into
  * (y ≈ 0.46). Shell = `buster` slot; the dark lip and bands fixed.
  */
-const busterProfile = (c: HeroColors): Ring[] => {
+export const busterProfile = (c: HeroColors): Ring[] => {
   const B = c.buster
   const K = PAL.heroVisor
   const G = PAL.heroSuit
@@ -433,11 +433,11 @@ const busterProfile = (c: HeroColors): Ring[] => {
 }
 
 /** The bright ring raised in the muzzle's dark lip (cannon space, see `busterProfile`). */
-const muzzleRing = (c: HeroColors): BufferGeometry =>
+export const muzzleRing = (c: HeroColors): BufferGeometry =>
   xform(paint(torus(0.1, 0.009, 5, 28), c.core), [0, 0.003, 0], [Math.PI / 2, 0, 0])
 
 /** The dark sight window on top of the cannon (cannon space, on its +Z side). */
-const busterSlot = (): BufferGeometry =>
+export const busterSlot = (): BufferGeometry =>
   xform(paint(blob((v) => { v.set(v.x * 0.036, v.y * 0.052, v.z * 0.016) }, 12, 8), PAL.heroVisor), [0, 0.165, 0.151])
 
 /** Where the muzzle's lip sits on the cannon arm (elbowR space): shots, flashes and charge leave here.
@@ -475,7 +475,7 @@ let glossRamp: DataTexture | null = null
  * cover. One program for every Flux (`customProgramCacheKey`), no textures
  * beyond the 8-texel ramp, so it costs a mobile GPU a few ALU ops a pixel.
  */
-const heroGloss = (): MeshToonMaterial => {
+export const heroGloss = (): MeshToonMaterial => {
   if (!glossRamp) {
     const d = new Uint8Array([150, 176, 198, 216, 232, 244, 252, 255])
     glossRamp = new DataTexture(d, d.length, 1, RedFormat)
@@ -595,6 +595,214 @@ const facetPanel = (o: FacetOpts): BufferGeometry => {
   return g
 }
 
+/** What a head built on Flux's skull is painted with (the rival wears the same head in his own colours). */
+export interface FluxHeadLook {
+  /** The helmet's dome, face plates and ear pods. */
+  main: string
+  /** The visor band's seam colour (and its base paint), and the dark glass behind the eyes. */
+  seam: string
+  glass: string
+  /** The band's paint across its height: edge, body, reflection, top rim. */
+  visor: [string, string, string, string]
+  /** The eye lens from its hot centre (0) to its edge (1), and the glow bleeding round it. */
+  lens: Array<[number, string]>
+  halo: Array<[number, string]>
+}
+
+export const FLUX_HEAD: FluxHeadLook = {
+  main: PAL.heroPearl,
+  seam: PAL.heroVisor,
+  glass: '#201311',
+  visor: ['#08060e', '#1c1a26', '#766b72', '#46434f'],
+  // The cover's eyes, its paint sampled off it.
+  lens: [
+    [0, EYE_HOT], [0.33, EYE_HOT], [0.39, '#fff56f'], [0.46, '#fee11e'], [0.55, '#fdd715'], [0.65, '#ffcd16'],
+    [0.75, '#fec513'], [0.84, '#ffb80e'], [0.93, HERO_EYE], [1, HERO_EYE]
+  ],
+  halo: [[0, '#b04205'], [0.64, '#b04205'], [0.72, '#9a3509'], [0.8, '#6e260d'], [0.88, '#4a1c11']]
+}
+
+/** Flux's head on a rig's `head` bone: its origin the neck, the skull's centre `HC` above it. */
+export const fluxHead = (b: RigBuilder, o: FluxHeadLook): void => {
+  const suit = PAL.heroSuit
+  const deep = PAL.heroSuitDeep
+  b.part('head', cap(0.058, 0.05), suit, { p: [0, 0.02, -0.01] })
+  // Dark skull: the face glass, and the seams between the plates
+  // The band's paint, sampled off the cover: near-black edges, a slate body,
+  // a pale streak of reflection and a light rim along its top
+  const bandDark = new Color(o.visor[0])
+  const bandBase = new Color(o.visor[1])
+  const bandStreak = new Color(o.visor[2])
+  const bandRim = new Color(o.visor[3])
+  // The skull: navy where it shows as seams, the cover's warm near-black
+  // across the face window (the glass behind the eyes)
+  const skullSeam = new Color(o.seam)
+  const skullGlass = new Color(o.glass)
+  const skullCol: number[] = []
+  const skull = blob((v) => {
+    const az = Math.atan2(v.x, v.z)
+    const el = Math.asin(Math.max(-1, Math.min(1, v.y)))
+    const g = fold(az) < FACE_AZ + 0.1 && el < BAND_LO + 0.02 && el > -1.1 ? skullGlass : skullSeam
+    skullCol.push(g.r, g.g, g.b)
+    shellShape(v)
+  }, 24, 16)
+  skull.setAttribute('color', new Float32BufferAttribute(skullCol, 3))
+  b.painted('head', skull, { outline: true })
+  // Pearl dome: from the band up over the crown; its lower edge dives short
+  // and steep, so dome meets band at one dark ink line like the cover's
+  b.part('head', plate({
+    az0: -Math.PI, az1: Math.PI, ring: true, lo: () => BAND_HI, hi: () => Math.PI / 2, dive: [true, false], pole: true,
+    lift: PLATE_LIFT, cols: 48, rows: 9, diveLen: 0.025
+  }), o.main)
+  // …with its seams: two thin dark beads running front to back over the crown,
+  // mirrored about the middle, splitting the dome into a wide centre strip
+  // (about 45 % of its width seen from the front) and two equal sides; their
+  // ends at the band. The cover's seams only LOOK offset, from its roll and perspective.
+  for (const k of [-0.45, 0.45]) {
+    const sx = k * 0.25 * HS
+    // The bead rides 1.5 mm under the dome's surface (a hair of it shows): its ring radius in the plane x = sx
+    const rho = 0.25 * HS + PLATE_LIFT - 0.0015
+    const R = Math.sqrt(rho * rho - sx * sx)
+    const a0 = Math.asin(Math.min(1, Math.sin(BAND_HI) * 0.25 * HS / R)) + 0.02
+    const seam = stripUv(new TorusGeometry(R, 0.0048, 3, 36, Math.PI - 2 * a0))
+    b.part('head', xform(xform(seam, [0, 0, 0], [0, 0, a0]), [sx, HC, 0], [0, -Math.PI / 2, 0]), deep, { outline: false })
+  }
+  // Pearl faceplate, the cover's faceted armour: a smooth pearl shell over the
+  // whole bottom of the sphere, cheek to cheek (dark only in the strip under
+  // the screen's edge, so that edge reads as ink), and over it flat-shaded
+  // panels with bevelled, stepped edges — a wide, short chin plate inset a
+  // little under the screen's edge, its sides parallel down to the jaw's own
+  // outline, its lower corners chamfered into a rounded bottom with a modest
+  // point and a gentle centre crease, and a broad cheek plate either side,
+  // flush with it, sweeping up beside the screen to the band.
+  const seamDark = new Color(deep)
+  const shellMain = new Color(o.main)
+  b.painted('head', plate({
+    az0: -Math.PI, az1: Math.PI, ring: true, lo: () => -1.52, hi: jawTop,
+    lift: 0.006, cols: 48, rows: 6, push: jawPush,
+    tint: (az, el) => (fold(az) < 1.58 && el > faceBot(az) - 0.025 ? seamDark : shellMain)
+  }))
+  // Bold dark linework along the panel edges, like the cover's ink: a tube
+  // standing just proud of each panel's rim (finer round the chin plate and down its crease)
+  const INK = '#141a33'
+  const inkLine = (pts: Vector3[], closed: boolean, r = 0.006): void => {
+    b.part('head', stripUv(new TubeGeometry(new CatmullRomCurve3(pts, closed), closed ? 32 : 24, r, 3, closed)), INK, { outline: false })
+  }
+  // The chin plate's half-width: narrower at the top (under the eyes' inner
+  // halves) and wider in azimuth toward the bottom, so its sides run parallel
+  // on the sphere's narrowing lower front; its lower corners at the jaw line
+  const CHIN_TOP = 0.41
+  const CHIN_BOT = 0.58
+  const JAW_EL = -1.1
+  const chinHalf = (v: number): number => CHIN_BOT - (CHIN_BOT - CHIN_TOP) * v
+  const chin: FacetOpts = {
+    az0: -CHIN_BOT, az1: CHIN_BOT, nA: 4, nE: 2,
+    lo: (az) => JAW_EL - 0.2 * Math.max(0, 1 - (az / CHIN_BOT) ** 2), hi: (az) => faceBot(az) - 0.02,
+    edges: (v) => [-chinHalf(v), chinHalf(v)],
+    lift: (u, v) => 0.024 + 0.006 * Math.max(0, 1 - Math.abs(2 * u - 1) * 2) * (0.4 + 0.6 * v),
+    push: jawPush
+  }
+  b.part('head', facetPanel(chin), o.main, { outline: false })
+  inkLine(facetRim(chin), true, 0.0055)
+  inkLine([0.1, 0.4, 0.7, 1].map(v => facetPoint(chin, 0.5, v, chin.lift(0.5, v) + 0.002)), false, 0.0035)
+  b.mirror((s) => {
+    const a1 = 1.5
+    // The cheek's inner edge runs just outside the chin plate's side; no ink of its own there
+    const inner = (v: number): number => 0.04 + chinHalf(v)
+    const cheek: FacetOpts = {
+      az0: s < 0 ? -a1 : CHIN_BOT, az1: s < 0 ? -CHIN_BOT : a1, nA: 3, nE: 2,
+      edges: (v) => (s < 0 ? [-a1, -inner(v)] : [inner(v), a1]),
+      lo: (az) => JAW_EL + 0.25 * sstep(CHIN_BOT, a1, Math.abs(az)), hi: (az) => faceBot(az) - 0.02,
+      lift: (u, v) => 0.018 + 0.006 * v,
+      push: jawPush
+    }
+    b.part('head', facetPanel(cheek), o.main, { outline: false })
+    inkLine(facetRim(cheek, s < 0 ? 'u1' : 'u0'), false)
+  })
+  // The raised black visor band, bulging a little: near-black, ink along both
+  // edges, a faint lip along the top, and the cover's soft pale reflection
+  // high on his left (the model is mirrored, so that is azimuth < 0 here)
+  b.part('head', plate({
+    az0: -Math.PI, az1: Math.PI, ring: true, lo: () => BAND_LO, hi: () => BAND_HI,
+    lift: bandLift, cols: 48, rows: 5, diveLen: 0.03,
+    tint: (az, el, lo, hi) => {
+      const t = (el - lo) / (hi - lo)
+      const streak = sstep(0.0, -0.45, az) * sstep(-1.4, -0.95, az) * sstep(0.3, 0.6, t) * sstep(0.99, 0.9, t)
+      return bandDark.clone().lerp(bandBase, sstep(0.0, 0.1, t)).lerp(bandStreak, streak)
+        .lerp(bandRim, sstep(0.84, 0.9, t)).lerp(bandDark, sstep(0.965, 0.985, t))
+    }
+  }), o.seam)
+  // The cover's eyes, opened up friendly: a big round lens filling the screen
+  // from the band down to the plate, its paint sampled off the cover — a
+  // cream-hot core a touch up and in, a quick turn to yellow, then a slow
+  // run to orange at its crisp edge — over a separate glow bleeding deep
+  // orange-red onto the glass around it. Constant under every kit (HERO_EYE).
+  const stops: Array<[number, Color]> = o.lens.map(([t, hex]) => [t, new Color(hex)])
+  const lens = (t: number): Color => {
+    let i = 1
+    while (i < stops.length - 1 && t > stops[i]![0]) i++
+    const [t0, c0] = stops[i - 1]!
+    const [t1, c1] = stops[i]!
+    return c0.clone().lerp(c1, Math.min(1, Math.max(0, (t - t0) / (t1 - t0))))
+  }
+  const glowStops: Array<[number, Color]> = [...o.halo.map(([t, hex]): [number, Color] => [t, new Color(hex)]), [1, skullGlass]]
+  const glow = (t: number): Color => {
+    let i = 1
+    while (i < glowStops.length - 1 && t > glowStops[i]![0]) i++
+    const [t0, c0] = glowStops[i - 1]!
+    const [t1, c1] = glowStops[i]!
+    return c0.clone().lerp(c1, Math.min(1, Math.max(0, (t - t0) / (t1 - t0))))
+  }
+  const EX = 0.053 * HS
+  const EY = 0.056 * HS
+  b.mirror((s) => {
+    const { p, n } = skullFrame(s * 0.44, -0.43, 0.002)
+    const at = (d: number): Vector3 => p.clone().addScaledVector(n, d)
+    // The hot core sits a touch up and toward the nose
+    const cx = -s * 0.1
+    const cy = 0.08
+    b.painted('head', onSurface(eyeLens(EX * 1.56, EY * 1.5, (x, y) => glow(Math.min(1, Math.hypot(x, y))), 20, 7), at(0), n), { glow: true, outline: false })
+    b.painted('head', onSurface(eyeLens(EX, EY, (x, y) => lens(Math.min(1, Math.hypot(x - cx * (1 - Math.hypot(x, y) ** 4), y - cy * (1 - Math.hypot(x, y) ** 4)))), 32, 13), at(0.005), n), { glow: true, outline: false })
+  })
+  // Ear pods at the sides, just behind the band: a rounded pearl puck, a dark groove, a domed cap
+  const ear: Ring[] = [
+    [0.064, -0.03, o.main], [0.076, -0.01, o.main], [0.08, 0.012, o.main], [0.078, 0.032, o.main], [0.07, 0.048, o.main],
+    [0.06, 0.056, o.main], [0.06, 0.056, deep], [0.052, 0.055, deep], [0.045, 0.056, deep],
+    [0.045, 0.056, o.main], [0.038, 0.066, o.main], [0.022, 0.075, o.main], [0, 0.078, o.main]
+  ]
+  b.mirror((s) => {
+    const p = shellAt(s * (Math.PI / 2 + 0.3), 0.06, new Vector3())
+    b.painted('head', xform(xform(clathe(ear, 16), [0, 0, 0], [0, 0, -s * Math.PI / 2], [1.1 * HS, 1.3 * HS, 0.9 * HS]), [0, 0, 0], [0, -s * 0.3, 0]), { p: [p.x, p.y, p.z] })
+  })
+}
+
+/** Flux's gunmetal fist on an elbow bone, `dy` lower than his own (a longer forearm). */
+export const fluxFist = (b: RigBuilder, bone: string, suit: string, dy = 0): void => {
+  // A chunky gunmetal robot hand in a loose fist: a rounded palm block, four
+  // two-segment fingers curling in toward the body (+X), a thumb across the front
+  const sq = (x: number): number => Math.sign(x) * Math.abs(x) ** 0.55
+  b.part(bone, blob((v) => {
+    v.set(sq(v.x) * 0.034, sq(v.y) * 0.04, sq(v.z) * 0.05)
+  }, 14, 10), suit, { p: [0, -0.2 + dy, 0.004] })
+  const FINGER_R = 0.0145
+  for (let i = 0; i < 4; i++) {
+    const z = -0.036 + i * 0.024
+    const l1 = i === 0 || i === 3 ? 0.034 : 0.04
+    const root = new Vector3(-0.008, -0.236 + dy, z)
+    const mid = root.clone().add(new Vector3(Math.sin(0.55), -Math.cos(0.55), 0).multiplyScalar(l1))
+    const tip = mid.clone().add(new Vector3(Math.sin(2.0), -Math.cos(2.0), 0).multiplyScalar(0.034))
+    b.part(bone, limb(FINGER_R, root, mid), suit)
+    b.part(bone, limb(FINGER_R * 0.95, mid, tip), suit)
+  }
+  {
+    const root = new Vector3(0.02, -0.2 + dy, 0.05)
+    const mid = new Vector3(0.036, -0.232 + dy, 0.06)
+    const tip = new Vector3(0.05, -0.248 + dy, 0.036)
+    b.part(bone, limb(0.015, root, mid), suit)
+    b.part(bone, limb(0.014, mid, tip), suit)
+  }
+}
+
 // ─── Flux ────────────────────────────────────────────────────────────────────
 
 /**
@@ -641,161 +849,7 @@ export const buildHero = (c: HeroColors = DEFAULT_HERO_COLORS): Rig => {
   b.part('chest', hexGlow(0.04, 0.02), c.core, { p: [0, 0.052, 0.187], glow: true, outline: false })
 
   // ── Head ──
-  b.part('head', cap(0.058, 0.05), suit, { p: [0, 0.02, -0.01] })
-  // Dark skull: the face glass, and the seams between the plates
-  // The band's paint, sampled off the cover: near-black edges, a slate body,
-  // a pale streak of reflection and a light rim along its top
-  const bandDark = new Color('#08060e')
-  const bandBase = new Color('#1c1a26')
-  const bandStreak = new Color('#766b72')
-  const bandRim = new Color('#46434f')
-  // The skull: navy where it shows as seams, the cover's warm near-black
-  // across the face window (the glass behind the eyes)
-  const skullSeam = new Color(PAL.heroVisor)
-  const skullGlass = new Color('#201311')
-  const skullCol: number[] = []
-  const skull = blob((v) => {
-    const az = Math.atan2(v.x, v.z)
-    const el = Math.asin(Math.max(-1, Math.min(1, v.y)))
-    const g = fold(az) < FACE_AZ + 0.1 && el < BAND_LO + 0.02 && el > -1.1 ? skullGlass : skullSeam
-    skullCol.push(g.r, g.g, g.b)
-    shellShape(v)
-  }, 24, 16)
-  skull.setAttribute('color', new Float32BufferAttribute(skullCol, 3))
-  b.painted('head', skull, { outline: true })
-  // Pearl dome: from the band up over the crown; its lower edge dives short
-  // and steep, so dome meets band at one dark ink line like the cover's
-  b.part('head', plate({
-    az0: -Math.PI, az1: Math.PI, ring: true, lo: () => BAND_HI, hi: () => Math.PI / 2, dive: [true, false], pole: true,
-    lift: PLATE_LIFT, cols: 48, rows: 9, diveLen: 0.025
-  }), c.main)
-  // …with its seams: two thin dark beads running front to back over the crown,
-  // mirrored about the middle, splitting the dome into a wide centre strip
-  // (about 45 % of its width seen from the front) and two equal sides; their
-  // ends at the band. The cover's seams only LOOK offset, from its roll and perspective.
-  for (const k of [-0.45, 0.45]) {
-    const sx = k * 0.25 * HS
-    // The bead rides 1.5 mm under the dome's surface (a hair of it shows): its ring radius in the plane x = sx
-    const rho = 0.25 * HS + PLATE_LIFT - 0.0015
-    const R = Math.sqrt(rho * rho - sx * sx)
-    const a0 = Math.asin(Math.min(1, Math.sin(BAND_HI) * 0.25 * HS / R)) + 0.02
-    const seam = stripUv(new TorusGeometry(R, 0.0048, 3, 36, Math.PI - 2 * a0))
-    b.part('head', xform(xform(seam, [0, 0, 0], [0, 0, a0]), [sx, HC, 0], [0, -Math.PI / 2, 0]), deep, { outline: false })
-  }
-  // Pearl faceplate, the cover's faceted armour: a smooth pearl shell over the
-  // whole bottom of the sphere, cheek to cheek (dark only in the strip under
-  // the screen's edge, so that edge reads as ink), and over it flat-shaded
-  // panels with bevelled, stepped edges — a wide, short chin plate inset a
-  // little under the screen's edge, its sides parallel down to the jaw's own
-  // outline, its lower corners chamfered into a rounded bottom with a modest
-  // point and a gentle centre crease, and a broad cheek plate either side,
-  // flush with it, sweeping up beside the screen to the band.
-  const seamDark = new Color(deep)
-  const shellMain = new Color(c.main)
-  b.painted('head', plate({
-    az0: -Math.PI, az1: Math.PI, ring: true, lo: () => -1.52, hi: jawTop,
-    lift: 0.006, cols: 48, rows: 6, push: jawPush,
-    tint: (az, el) => (fold(az) < 1.58 && el > faceBot(az) - 0.025 ? seamDark : shellMain)
-  }))
-  // Bold dark linework along the panel edges, like the cover's ink: a tube
-  // standing just proud of each panel's rim (finer round the chin plate and down its crease)
-  const INK = '#141a33'
-  const inkLine = (pts: Vector3[], closed: boolean, r = 0.006): void => {
-    b.part('head', stripUv(new TubeGeometry(new CatmullRomCurve3(pts, closed), closed ? 32 : 24, r, 3, closed)), INK, { outline: false })
-  }
-  // The chin plate's half-width: narrower at the top (under the eyes' inner
-  // halves) and wider in azimuth toward the bottom, so its sides run parallel
-  // on the sphere's narrowing lower front; its lower corners at the jaw line
-  const CHIN_TOP = 0.41
-  const CHIN_BOT = 0.58
-  const JAW_EL = -1.1
-  const chinHalf = (v: number): number => CHIN_BOT - (CHIN_BOT - CHIN_TOP) * v
-  const chin: FacetOpts = {
-    az0: -CHIN_BOT, az1: CHIN_BOT, nA: 4, nE: 2,
-    lo: (az) => JAW_EL - 0.2 * Math.max(0, 1 - (az / CHIN_BOT) ** 2), hi: (az) => faceBot(az) - 0.02,
-    edges: (v) => [-chinHalf(v), chinHalf(v)],
-    lift: (u, v) => 0.024 + 0.006 * Math.max(0, 1 - Math.abs(2 * u - 1) * 2) * (0.4 + 0.6 * v),
-    push: jawPush
-  }
-  b.part('head', facetPanel(chin), c.main, { outline: false })
-  inkLine(facetRim(chin), true, 0.0055)
-  inkLine([0.1, 0.4, 0.7, 1].map(v => facetPoint(chin, 0.5, v, chin.lift(0.5, v) + 0.002)), false, 0.0035)
-  b.mirror((s) => {
-    const a1 = 1.5
-    // The cheek's inner edge runs just outside the chin plate's side; no ink of its own there
-    const inner = (v: number): number => 0.04 + chinHalf(v)
-    const cheek: FacetOpts = {
-      az0: s < 0 ? -a1 : CHIN_BOT, az1: s < 0 ? -CHIN_BOT : a1, nA: 3, nE: 2,
-      edges: (v) => (s < 0 ? [-a1, -inner(v)] : [inner(v), a1]),
-      lo: (az) => JAW_EL + 0.25 * sstep(CHIN_BOT, a1, Math.abs(az)), hi: (az) => faceBot(az) - 0.02,
-      lift: (u, v) => 0.018 + 0.006 * v,
-      push: jawPush
-    }
-    b.part('head', facetPanel(cheek), c.main, { outline: false })
-    inkLine(facetRim(cheek, s < 0 ? 'u1' : 'u0'), false)
-  })
-  // The raised black visor band, bulging a little: near-black, ink along both
-  // edges, a faint lip along the top, and the cover's soft pale reflection
-  // high on his left (the model is mirrored, so that is azimuth < 0 here)
-  b.part('head', plate({
-    az0: -Math.PI, az1: Math.PI, ring: true, lo: () => BAND_LO, hi: () => BAND_HI,
-    lift: bandLift, cols: 48, rows: 5, diveLen: 0.03,
-    tint: (az, el, lo, hi) => {
-      const t = (el - lo) / (hi - lo)
-      const streak = sstep(0.0, -0.45, az) * sstep(-1.4, -0.95, az) * sstep(0.3, 0.6, t) * sstep(0.99, 0.9, t)
-      return bandDark.clone().lerp(bandBase, sstep(0.0, 0.1, t)).lerp(bandStreak, streak)
-        .lerp(bandRim, sstep(0.84, 0.9, t)).lerp(bandDark, sstep(0.965, 0.985, t))
-    }
-  }), PAL.heroVisor)
-  // The cover's eyes, opened up friendly: a big round lens filling the screen
-  // from the band down to the plate, its paint sampled off the cover — a
-  // cream-hot core a touch up and in, a quick turn to yellow, then a slow
-  // run to orange at its crisp edge — over a separate glow bleeding deep
-  // orange-red onto the glass around it. Constant under every kit (HERO_EYE).
-  const stops: Array<[number, Color]> = [
-    [0, new Color(EYE_HOT)], [0.33, new Color(EYE_HOT)], [0.39, new Color('#fff56f')], [0.46, new Color('#fee11e')],
-    [0.55, new Color('#fdd715')], [0.65, new Color('#ffcd16')], [0.75, new Color('#fec513')], [0.84, new Color('#ffb80e')],
-    [0.93, new Color(HERO_EYE)], [1, new Color(HERO_EYE)]
-  ]
-  const lens = (t: number): Color => {
-    let i = 1
-    while (i < stops.length - 1 && t > stops[i]![0]) i++
-    const [t0, c0] = stops[i - 1]!
-    const [t1, c1] = stops[i]!
-    return c0.clone().lerp(c1, Math.min(1, Math.max(0, (t - t0) / (t1 - t0))))
-  }
-  const glowStops: Array<[number, Color]> = [
-    [0, new Color('#b04205')], [0.64, new Color('#b04205')], [0.72, new Color('#9a3509')], [0.8, new Color('#6e260d')],
-    [0.88, new Color('#4a1c11')], [1, skullGlass]
-  ]
-  const glow = (t: number): Color => {
-    let i = 1
-    while (i < glowStops.length - 1 && t > glowStops[i]![0]) i++
-    const [t0, c0] = glowStops[i - 1]!
-    const [t1, c1] = glowStops[i]!
-    return c0.clone().lerp(c1, Math.min(1, Math.max(0, (t - t0) / (t1 - t0))))
-  }
-  const EX = 0.053 * HS
-  const EY = 0.056 * HS
-  b.mirror((s) => {
-    const { p, n } = skullFrame(s * 0.44, -0.43, 0.002)
-    const at = (d: number): Vector3 => p.clone().addScaledVector(n, d)
-    // The hot core sits a touch up and toward the nose
-    const cx = -s * 0.1
-    const cy = 0.08
-    b.painted('head', onSurface(eyeLens(EX * 1.56, EY * 1.5, (x, y) => glow(Math.min(1, Math.hypot(x, y))), 20, 7), at(0), n), { glow: true, outline: false })
-    b.painted('head', onSurface(eyeLens(EX, EY, (x, y) => lens(Math.min(1, Math.hypot(x - cx * (1 - Math.hypot(x, y) ** 4), y - cy * (1 - Math.hypot(x, y) ** 4)))), 32, 13), at(0.005), n), { glow: true, outline: false })
-  })
-  // Ear pods at the sides, just behind the band: a rounded pearl puck, a dark groove, a domed cap
-  const ear: Ring[] = [
-    [0.064, -0.03, c.main], [0.076, -0.01, c.main], [0.08, 0.012, c.main], [0.078, 0.032, c.main], [0.07, 0.048, c.main],
-    [0.06, 0.056, c.main], [0.06, 0.056, deep], [0.052, 0.055, deep], [0.045, 0.056, deep],
-    [0.045, 0.056, c.main], [0.038, 0.066, c.main], [0.022, 0.075, c.main], [0, 0.078, c.main]
-  ]
-  b.mirror((s) => {
-    const p = shellAt(s * (Math.PI / 2 + 0.3), 0.06, new Vector3())
-    b.painted('head', xform(xform(clathe(ear, 16), [0, 0, 0], [0, 0, -s * Math.PI / 2], [1.1 * HS, 1.3 * HS, 0.9 * HS]), [0, 0, 0], [0, -s * 0.3, 0]), { p: [p.x, p.y, p.z] })
-  })
+  fluxHead(b, { ...FLUX_HEAD, main: c.main })
 
   // ── Arms: round pearl caps, dark ball joints, pearl limbs, dark fists ──
   b.mirror((s, t) => {
@@ -812,29 +866,7 @@ export const buildHero = (c: HeroColors = DEFAULT_HERO_COLORS): Rig => {
   // Left: pearl upper arm, a pearl forearm flaring to the wrist, a dark fist
   b.part('shoulderL', pill(0.068, 0.04), c.main, { p: [0, -0.088, 0] })
   b.part('elbowL', pill(0.074, 0.03), c.main, { p: [0, -0.075, 0] })
-  // A chunky gunmetal robot hand in a loose fist: a rounded palm block, four
-  // two-segment fingers curling in toward the body (+X), a thumb across the front
-  const sq = (x: number): number => Math.sign(x) * Math.abs(x) ** 0.55
-  b.part('elbowL', blob((v) => {
-    v.set(sq(v.x) * 0.034, sq(v.y) * 0.04, sq(v.z) * 0.05)
-  }, 14, 10), suit, { p: [0, -0.2, 0.004] })
-  const FINGER_R = 0.0145
-  for (let i = 0; i < 4; i++) {
-    const z = -0.036 + i * 0.024
-    const l1 = i === 0 || i === 3 ? 0.034 : 0.04
-    const root = new Vector3(-0.008, -0.236, z)
-    const mid = root.clone().add(new Vector3(Math.sin(0.55), -Math.cos(0.55), 0).multiplyScalar(l1))
-    const tip = mid.clone().add(new Vector3(Math.sin(2.0), -Math.cos(2.0), 0).multiplyScalar(0.034))
-    b.part('elbowL', limb(FINGER_R, root, mid), suit)
-    b.part('elbowL', limb(FINGER_R * 0.95, mid, tip), suit)
-  }
-  {
-    const root = new Vector3(0.02, -0.2, 0.05)
-    const mid = new Vector3(0.036, -0.232, 0.06)
-    const tip = new Vector3(0.05, -0.248, 0.036)
-    b.part('elbowL', limb(0.015, root, mid), suit)
-    b.part('elbowL', limb(0.014, mid, tip), suit)
-  }
+  fluxFist(b, 'elbowL', suit)
   // Right: a dark upper arm into the cannon
   b.part('shoulderR', pill(0.062, 0.04), suit, { p: [0, -0.088, 0] })
   const MZ: V3 = [HERO_MUZZLE_X, HERO_MUZZLE_Y, 0]

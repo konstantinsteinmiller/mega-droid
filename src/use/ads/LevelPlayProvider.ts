@@ -264,6 +264,9 @@ export const createLevelPlayProvider = (): AdProvider => ({
         privacyOptionsRequired.value = res.privacyOptionsRequired === true
         setDebug({ initState: 'ready', initError: '' })
         logDebug(`init OK${res.privacyOptionsRequired ? ' (privacy options required)' : ''}`)
+        // A test-suite build (VITE_APP_ADS_TEST_SUITE=true) opens LevelPlay's console over the game right away,
+        // so a TestFlight tester sees every network's status and can load a test ad. iOS needs the explicit call.
+        if (forceTestSuite) void launchLevelPlayTestSuite()
       } else {
         setDebug({ initState: 'failed', initError: 'plugin returned initialized=false' })
         logDebug('init returned initialized=false')

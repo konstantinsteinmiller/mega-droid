@@ -681,6 +681,8 @@ jobs:
           VITE_APP_LEVELPLAY_IOS_INTERSTITIAL_ID: ${{ vars.VITE_APP_LEVELPLAY_IOS_INTERSTITIAL_ID }}
           # AdMob iOS — same one used for the Info.plist patch above.
           VITE_APP_ADMOB_IOS_APP_ID: ${{ vars.VITE_APP_ADMOB_IOS_APP_ID }}
+          # Signs leaderboard submits; the worker rejects unsigned ones.
+          VITE_LEADERBOARD_SECRET: ${{ secrets.VITE_LEADERBOARD_SECRET }}
         run: |
           echo "${APP_STORE_CONNECT_API_KEY_KEY}" | base64 --decode > "$APPLE_API_KEY_PATH"
           pnpm exec tauri ios build --export-method "${{ inputs.export_method }}"

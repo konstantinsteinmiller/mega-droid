@@ -41,6 +41,11 @@ on:
         required: false
         default: false
         type: boolean
+      ads_test_suite:
+        description: "Ad diagnostics build: opens LevelPlay's Test Suite on launch (TestFlight testing only, never submit it)"
+        required: false
+        default: false
+        type: boolean
       testflight_changelog:
         description: "Optional changelog for the TestFlight build (What to Test)"
         required: false
@@ -673,7 +678,7 @@ jobs:
           VITE_APP_SHOW_MEDIATOR_ADS: "true"
           VITE_APP_DEMO: "false"
           VITE_APP_DEBUG: "false"
-          VITE_APP_ADS_TEST_SUITE: "false"
+          VITE_APP_ADS_TEST_SUITE: ${{ inputs.ads_test_suite && 'true' || 'false' }}
           # LevelPlay iOS — one app key, one rewarded unit ID, one
           # interstitial unit ID. Same shape as the Android variables.
           VITE_APP_LEVELPLAY_IOS_APP_ID: ${{ vars.VITE_APP_LEVELPLAY_IOS_APP_ID }}
@@ -681,9 +686,11 @@ jobs:
           VITE_APP_LEVELPLAY_IOS_INTERSTITIAL_ID: ${{ vars.VITE_APP_LEVELPLAY_IOS_INTERSTITIAL_ID }}
           # AdMob iOS — same one used for the Info.plist patch above.
           VITE_APP_ADMOB_IOS_APP_ID: ${{ vars.VITE_APP_ADMOB_IOS_APP_ID }}
+          # Signs leaderboard submits; the worker rejects unsigned ones.
+          VITE_LEADERBOARD_SECRET: ${{ secrets.VITE_LEADERBOARD_SECRET }}
         run: |
           echo "${APP_STORE_CONNECT_API_KEY_KEY}" | base64 --decode > "$APPLE_API_KEY_PATH"
-          pnpm exec tauri ios build --export-method "${{ inputs.export_method }}"
+          pnpm exec tauri ios build --export-method "${{ inputs.export_method }}" --build-number "${{ github.run_number }}"
 
       - name: Upload IPA
         uses: actions/upload-artifact@v4

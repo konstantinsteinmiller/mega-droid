@@ -254,23 +254,28 @@ export const SHOTS = {
   /** Meltdown Descent: the forge hammers slam across the walkway ahead. */
   forge: {
     async stage(ctx) {
-      await boot(ctx, { level: 'stage', sector: 'blaze' })
+      await boot(ctx, { level: 'climb', sector: 'blaze' })
       await T(ctx, () => {
         const t = window.__trailer
         const m = t.m()
-        const cr = m.map.terrain.crushers.filter((c) => c.room === 4)
-        const cp = m.map.terrain.checkpoints.find((c) => c.room === 4)
-        if (!cr.length || !cp) return
+        // The stage's first hammer room (the layout moves with the generator, so no fixed room number).
+        const room = m.map.terrain.crushers[0]?.room
+        const cr = m.map.terrain.crushers.filter((c) => c.room === room)
+        if (!cr.length) return
         const first = cr[0]
-        // A few metres before the first hammer, looking down the line of them.
+        const last = cr[cr.length - 1]
         const fx = t.cell(first.i)
         const fz = t.cell(first.j)
-        const dx = fx - cp.x
-        const dz = fz - cp.z
+        // Along the line of hammers; the room's checkpoint (the way in) when they are one.
+        const cp = m.map.terrain.checkpoints.find((c) => c.room === room)
+        let dx = t.cell(last.i) - fx
+        let dz = t.cell(last.j) - fz
+        if (Math.hypot(dx, dz) < 1 && cp) { dx = fx - cp.x; dz = fz - cp.z }
         const l = Math.hypot(dx, dz) || 1
-        t.tp(fx - (dx / l) * 5.5, fz - (dz / l) * 5.5)
-        const last = cr[cr.length - 1]
-        t.face(t.cell(last.i), t.cell(last.j))
+        const yaw = Math.atan2(-dx / l, -dz / l)
+        t.tp(fx - (dx / l) * 6, fz - (dz / l) * 6, yaw)
+        m.combat.target = null
+        m.player.pitch = 0.12
       })
       await T(ctx, () => window.__trailer.auto({ fire: 'none', strafe: 0, closeTo: 0 }))
       await settle(ctx, 400)

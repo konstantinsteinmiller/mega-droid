@@ -34,6 +34,9 @@ import { englishVoice, hasOwnVoice } from '@/use/useEnglishVoice'
 
 export type VoiceLang = 'en' | 'de' | 'es' | 'zh' | 'fr'
 
+/** True in the CrazyGames build, which leaves the French and Mandarin voice-overs out. */
+export const NO_FR_ZH_VOICE = import.meta.env.VITE_APP_CRAZY_WEB === 'true'
+
 /** The voice language for a UI locale: German, Spanish, French or Mandarin (zh-TW
  *  too: the same spoken language, its subtitles stay Traditional), English
  *  for the rest. */
@@ -41,8 +44,10 @@ export const voiceLangFor = (locale: string | null | undefined): VoiceLang => {
   const l = (locale ?? '').toLowerCase()
   if (l.startsWith('de')) return 'de'
   if (l.startsWith('es')) return 'es'
-  if (l.startsWith('zh')) return 'zh'
-  if (l.startsWith('fr')) return 'fr'
+  // The CrazyGames build ships no French or Mandarin files (the portal caps an
+  // upload at 1500 files): those players are on the English-voice opt-in.
+  if (l.startsWith('zh')) return NO_FR_ZH_VOICE ? 'en' : 'zh'
+  if (l.startsWith('fr')) return NO_FR_ZH_VOICE ? 'en' : 'fr'
   return 'en'
 }
 

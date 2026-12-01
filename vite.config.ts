@@ -1,6 +1,6 @@
 import { fileURLToPath, URL } from 'node:url'
 import { resolve, dirname } from 'node:path'
-import { readFileSync, writeFileSync, existsSync, mkdirSync, readdirSync } from 'node:fs'
+import { readFileSync, writeFileSync, existsSync, mkdirSync, readdirSync, rmSync } from 'node:fs'
 import { execFileSync } from 'node:child_process'
 import { scanVoiceFiles } from './tools/voice/hash.mjs'
 
@@ -111,9 +111,10 @@ const OVERRIDE_DIRS = {
  *  listed with its content hash (`?v=`, tools/voice/hash.mjs): a re-voiced
  *  line gets a new URL, so no cache plays the old take. */
 const VOICE_DIR = 'public/audio/voice'
-const scanOverrides = (): Record<keyof typeof OVERRIDE_DIRS | 'voice', string[]> => {
+const scanOverrides = (skipVoiceLangs: readonly string[] = []): Record<keyof typeof OVERRIDE_DIRS | 'voice', string[]> => {
   const out = { sfx: [] as string[], music: [] as string[], textures: [] as string[], voice: [] as string[] }
   out.voice = scanVoiceFiles(fileURLToPath(new URL(`./${VOICE_DIR}`, import.meta.url)))
+    .filter(f => !skipVoiceLangs.includes(f.slice(0, f.indexOf('/'))))
   for (const [key, { dir, exts }] of Object.entries(OVERRIDE_DIRS)) {
     const abs = fileURLToPath(new URL(`./${dir}`, import.meta.url))
     if (!existsSync(abs)) continue
@@ -123,13 +124,26 @@ const scanOverrides = (): Record<keyof typeof OVERRIDE_DIRS | 'voice', string[]>
   }
   return out
 }
-const assetOverridesPlugin = (): Plugin => {
+/** CrazyGames caps an upload at 1500 files: its build leaves out these voice
+ *  languages (their players hear English if they opt in, `useEnglishVoice`). */
+const CRAZY_SKIPPED_VOICE_LANGS = ['fr', 'zh'] as const
+const assetOverridesPlugin = (skipVoiceLangs: readonly string[] = []): Plugin => {
   const ID = 'virtual:asset-overrides'
   const RESOLVED = '\0' + ID
+  let outDirAbs = ''
   return {
     name: 'asset-overrides',
     resolveId: (id) => (id === ID ? RESOLVED : null),
-    load: (id) => (id === RESOLVED ? `export default ${JSON.stringify(scanOverrides())}` : null),
+    load: (id) => (id === RESOLVED ? `export default ${JSON.stringify(scanOverrides(skipVoiceLangs))}` : null),
+    // `public/` is copied whole; the skipped languages are removed from the output.
+    configResolved(cfg) { outDirAbs = resolve(cfg.root, cfg.build.outDir) },
+    closeBundle: {
+      order: 'post',
+      handler() {
+        if (!outDirAbs) return
+        for (const l of skipVoiceLangs) rmSync(resolve(outDirAbs, 'audio', 'voice', l), { recursive: true, force: true })
+      }
+    },
     configureServer(server) {
       const dirs = [...Object.values(OVERRIDE_DIRS).map(d => d.dir), VOICE_DIR].map(d => fileURLToPath(new URL(`./${d}`, import.meta.url)))
       server.watcher.add(dirs)
@@ -316,7 +330,7 @@ export default defineConfig(({ mode, command }) => {
   const plugins = []
 
   // Drop-in art/audio overrides (see `assetOverridesPlugin`).
-  plugins.push(assetOverridesPlugin())
+  plugins.push(assetOverridesPlugin(env.VITE_APP_CRAZY_WEB === 'true' ? CRAZY_SKIPPED_VOICE_LANGS : []))
 
   // The baked board. EVERY build carries one — but not the same one, and the
   // difference is whether the build can ever write to the real board.

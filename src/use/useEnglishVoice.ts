@@ -21,7 +21,7 @@ export const englishVoice = ref<boolean | null>(readPersisted())
 /** The UI locale has a voice-over of its own: English, German, Spanish, French,
  *  Chinese (zh-TW hears the Mandarin one). Keep in step with `VoiceLang`. */
 export const hasOwnVoice = (locale: string | null | undefined): boolean =>
-  /^(|en|de|es|zh|fr)([-_].*)?$/i.test(locale ?? '')
+  (import.meta.env.VITE_APP_CRAZY_WEB === 'true' ? /^(|en|de|es)([-_].*)?$/i : /^(|en|de|es|zh|fr)([-_].*)?$/i).test(locale ?? '')
 
 // A cloud save that lands after boot carries the player's answer too.
 watch(saveDataVersion, () => {

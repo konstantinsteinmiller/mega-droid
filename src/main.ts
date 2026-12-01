@@ -129,6 +129,8 @@ const bootstrap = async () => {
       .then(({ onBackButtonPress }) =>
         onBackButtonPress(() => {
           window.dispatchEvent(new KeyboardEvent('keydown', { code: 'Escape', key: 'Escape', bubbles: true }))
+          // Escape no longer pauses a mission; the back button still should.
+          void import('@/game/flow').then(({ flow }) => { if (flow.screen === 'mission' && flow.modal === '') window.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyP', key: 'p', bubbles: true })) })
         })
       )
       .catch(() => { /* desktop shell or older runtime: no back button */ })

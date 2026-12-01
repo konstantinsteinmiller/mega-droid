@@ -426,7 +426,7 @@ export default {
       'fire': 'Maldekstra klako: pafi — tenu por ŝarĝi, lasu por pafi.',
       'block': 'Dekstra klako: bloki — ĝuste kiam ringo fermiĝas por pari.',
       'slide': '{slide}: gliti · {tank}: Ripara Ĝelo · {use}: interagi · {beam}: teleportiĝi',
-      'more': '{w1} / {w2}: specialaj armiloj · {target}: ŝanĝi celon · Esc: paŭzo',
+      'more': '{w1} / {w2}: specialaj armiloj · {target}: ŝanĝi celon · P: paŭzo',
       'space': 'Spaco',
       'press': '{key}: {action}',
       'either': '{a} aŭ {b}'

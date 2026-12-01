@@ -28,7 +28,7 @@ describe('spoken keys', () => {
     expect(t('pause.keys.move', p)).toBe('WASD / arrows: move.')
     expect(t('pause.keys.slide', p)).toBe('Space: slide · H: Repair Gel · E: interact · B: beam out')
     // #174: Q fires the first special weapon too, and is spoken with the 1.
-    expect(t('pause.keys.more', p)).toBe('1 or Q / 2: special weapons · Tab: switch target · Esc: pause')
+    expect(t('pause.keys.more', p)).toBe('1 or Q / 2: special weapons · Tab: switch target · P: pause')
     expect(t('tips.dodgeKeys', keyAriaParams(t, 'tips.spaceKey'))).toContain('press Space to slide')
   })
 

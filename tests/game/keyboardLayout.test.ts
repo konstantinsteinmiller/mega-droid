@@ -371,8 +371,10 @@ describe('input follows the bindings', () => {
     expect(input.slideQueued).toBe(false)
   })
 
-  it('Esc always pauses', () => {
+  it('P pauses; Esc does not (it is the browser fullscreen exit)', () => {
     key('keydown', 'Escape', 'Escape')
+    expect(input.pauseQueued).toBe(false)
+    key('keydown', 'KeyP', 'p')
     expect(input.pauseQueued).toBe(true)
   })
 

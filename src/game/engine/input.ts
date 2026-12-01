@@ -691,9 +691,9 @@ export const attachInput = (surface: HTMLElement, input: Input, opts: InputOptio
         input.mapQueued = true
         break
       case null:
-        // Esc always pauses (it also ends a mouse capture); P too, unless a
-        // rebinding gave it an action.
-        if (e.code === 'Escape' || e.code === 'KeyP') input.pauseQueued = true
+        // P pauses, unless a rebinding gave it an action. Esc does NOT: it is
+        // the browser's own fullscreen / mouse-capture exit (portal rule).
+        if (e.code === 'KeyP') input.pauseQueued = true
         break
     }
     updateKeysMove()

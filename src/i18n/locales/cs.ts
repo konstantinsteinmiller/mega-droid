@@ -426,7 +426,7 @@ export default {
       'fire': 'Levý klik: výstřel — podrž pro nabití, pusť pro palbu.',
       'block': 'Pravý klik: blok — přesně když se kruh zavírá, vykryješ.',
       'slide': '{slide}: skluz · {tank}: opravný gel · {use}: akce · {beam}: teleport',
-      'more': '{w1} / {w2}: speciální zbraně · {target}: změna cíle · Esc: pauza',
+      'more': '{w1} / {w2}: speciální zbraně · {target}: změna cíle · P: pauza',
       'space': 'Mezerník',
       'press': '{key}: {action}',
       'either': '{a} nebo {b}'

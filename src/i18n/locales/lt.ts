@@ -426,7 +426,7 @@ export default {
       'fire': 'Kairysis spustelėjimas: šauti – laikyk, kad įkrautum, atleisk, kad iššautum.',
       'block': 'Dešinysis spustelėjimas: blokuoti – kai žiedas užsidaro, atremsi.',
       'slide': '{slide}: slysti · {tank}: remonto gelis · {use}: sąveika · {beam}: teleportuotis',
-      'more': '{w1} / {w2}: specialieji ginklai · {target}: keisti taikinį · Esc: pauzė',
+      'more': '{w1} / {w2}: specialieji ginklai · {target}: keisti taikinį · P: pauzė',
       'space': 'Tarpas',
       'press': '{key}: {action}',
       'either': '{a} arba {b}'

@@ -401,7 +401,7 @@ export default {
       'fire': 'Chuột trái: bắn — giữ để tụ lực, thả để bắn.',
       'block': 'Chuột phải: chặn — đúng lúc vòng khép lại để gạt đòn.',
       'slide': '{slide}: trượt · {tank}: Gel Sửa Chữa · {use}: tương tác · {beam}: dịch chuyển về',
-      'more': '{w1} / {w2}: vũ khí đặc biệt · {target}: đổi mục tiêu · Esc: tạm dừng',
+      'more': '{w1} / {w2}: vũ khí đặc biệt · {target}: đổi mục tiêu · P: tạm dừng',
       'space': 'Space',
       'press': '{key}: {action}',
       'either': '{a} hoặc {b}'

@@ -152,7 +152,10 @@ const onKey = (e: KeyboardEvent) => {
   // same Esc must not then toggle the menu shut again.
   if (e.code === 'Escape' && (isPointerLocked() || unlockedRecently())) return
   // P pauses too, unless the player has bound it to an action (`keyBindings.ts`).
-  if (e.code === 'Escape' || (e.code === 'KeyP' && !actionForCode('KeyP'))) {
+  // Esc is NOT a pause key: the browser uses it to leave fullscreen (portal
+  // rule). It only closes an open pause menu; P opens and closes it.
+  const closeOnly = e.code === 'Escape' && flow.modal === 'pause'
+  if (closeOnly || (e.code === 'KeyP' && !actionForCode('KeyP'))) {
     // The hub's own Esc (closing a station's panel) has the key.
     if (e.defaultPrevented) return
     if (flow.modal === 'pause') flow.modal = ''

@@ -426,7 +426,7 @@ export default {
       'fire': 'Clic esquerre: dispara; mantén per carregar i deixa anar per disparar.',
       'block': 'Clic dret: bloqueja; prem just quan un anell es tanqui per fer una parada.',
       'slide': '{slide}: lliscar · {tank}: gel reparador · {use}: interactuar · {beam}: teletransport',
-      'more': '{w1} / {w2}: armes especials · {target}: canviar d\'objectiu · Esc: pausa',
+      'more': '{w1} / {w2}: armes especials · {target}: canviar d\'objectiu · P: pausa',
       'space': 'Espai',
       'press': '{key}: {action}',
       'either': '{a} o {b}'

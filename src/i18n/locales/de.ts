@@ -401,7 +401,7 @@ export default {
       'fire': 'Linksklick: schießen – halten zum Aufladen, loslassen zum Feuern.',
       'block': 'Rechtsklick: blocken – zum Parieren genau dann, wenn sich ein Ring schließt.',
       'slide': '{slide}: rutschen · {tank}: Reparaturgel · {use}: interagieren · {beam}: rausbeamen',
-      'more': '{w1} / {w2}: Spezialwaffen · {target}: Ziel wechseln · Esc: Pause',
+      'more': '{w1} / {w2}: Spezialwaffen · {target}: Ziel wechseln · P: Pause',
       'space': 'Leertaste',
       'press': '{key}: {action}',
       'either': '{a} oder {b}'

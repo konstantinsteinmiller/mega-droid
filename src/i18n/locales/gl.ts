@@ -426,7 +426,7 @@ export default {
       'fire': 'Clic esquerdo: disparar; mantén para cargar e solta para disparar.',
       'block': 'Clic dereito: bloquear; preme xusto cando un anel se peche para facer unha parada.',
       'slide': '{slide}: esvarar · {tank}: xel reparador · {use}: interactuar · {beam}: teletransporte',
-      'more': '{w1} / {w2}: armas especiais · {target}: cambiar de obxectivo · Esc: pausa',
+      'more': '{w1} / {w2}: armas especiais · {target}: cambiar de obxectivo · P: pausa',
       'space': 'Espazo',
       'press': '{key}: {action}',
       'either': '{a} ou {b}'

@@ -33,9 +33,8 @@ const KEY_NAME = /\b(WASD|ZQSD|Shift|Ctrl|Alt|Tab|Enter|Esc|Space)\b/
 const LONE_LETTER = /(^|[^\p{L}\p{N}])[B-HJ-NP-Z](?=$|[^\p{L}\p{N}])/u
 /** Where a literal key is right on every keyboard. */
 const ALLOWED: Record<string, string> = {
-  // Escape is never rebindable (pause, the browser's own pointer-lock exit):
-  // "Esc" is printed on it everywhere.
-  'pause.keys.more': 'Esc',
+  // The pause hint prints P (pause is not on Esc: that is the browser's fullscreen exit).
+  'pause.keys.more': 'P',
   'options.keyboard.press': 'Esc',
   // The space bar's own name, used only while the slide is still on Space.
   'tips.spaceKey': '*',

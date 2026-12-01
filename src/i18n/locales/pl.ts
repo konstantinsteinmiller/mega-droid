@@ -401,7 +401,7 @@ export default {
       'fire': 'Lewy przycisk: strzał — przytrzymaj, by ładować, puść, by wystrzelić.',
       'block': 'Prawy przycisk: blok — wciśnij, gdy pierścień się zamyka, by sparować.',
       'slide': '{slide}: wślizg · {tank}: żel naprawczy · {use}: interakcja · {beam}: teleportacja',
-      'more': '{w1} / {w2}: bronie specjalne · {target}: zmiana celu · Esc: pauza',
+      'more': '{w1} / {w2}: bronie specjalne · {target}: zmiana celu · P: pauza',
       'space': 'Spacja',
       'press': '{key}: {action}',
       'either': '{a} lub {b}'

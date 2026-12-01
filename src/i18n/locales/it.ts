@@ -401,7 +401,7 @@ export default {
       'fire': 'Clic sinistro: spara — tieni premuto per caricare, rilascia per sparare.',
       'block': 'Clic destro: blocca — premi mentre un anello si chiude per parare.',
       'slide': '{slide}: scivolata · {tank}: Gel Riparatore · {use}: interagisci · {beam}: rientra',
-      'more': '{w1} / {w2}: armi speciali · {target}: cambia bersaglio · Esc: pausa',
+      'more': '{w1} / {w2}: armi speciali · {target}: cambia bersaglio · P: pausa',
       'space': 'Spazio',
       'press': '{key}: {action}',
       'either': '{a} o {b}'

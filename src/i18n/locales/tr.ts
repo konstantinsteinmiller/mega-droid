@@ -403,7 +403,7 @@ export default {
       'fire': 'Sol tık: ateş — şarj için basılı tut, ateşlemek için bırak.',
       'block': 'Sağ tık: blok — savuşturmak için halka kapanırken bas.',
       'slide': '{slide}: kayma · {tank}: Tamir Jeli · {use}: etkileşim · {beam}: ışınlan',
-      'more': '{w1} / {w2}: özel silahlar · {target}: hedef değiştir · Esc: duraklat',
+      'more': '{w1} / {w2}: özel silahlar · {target}: hedef değiştir · P: duraklat',
       'space': 'Boşluk',
       'press': '{key}: {action}',
       'either': '{a} veya {b}'

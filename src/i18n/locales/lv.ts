@@ -426,7 +426,7 @@ export default {
       'fire': 'Kreisais klikšķis: šāviens — turi, lai lādētu, atlaid, lai izšautu.',
       'block': 'Labais klikšķis: bloks — tieši gredzenam aizveroties, tu atvairi.',
       'slide': '{slide}: slīdiens · {tank}: remonta gels · {use}: darbība · {beam}: teleports',
-      'more': '{w1} / {w2}: speciālie ieroči · {target}: mainīt mērķi · Esc: pauze',
+      'more': '{w1} / {w2}: speciālie ieroči · {target}: mainīt mērķi · P: pauze',
       'space': 'Atstarpe',
       'press': '{key}: {action}',
       'either': '{a} vai {b}'

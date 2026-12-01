@@ -401,7 +401,7 @@ export default {
       'fire': 'Clic izquierdo: disparar; mantén para cargar y suelta para disparar.',
       'block': 'Clic derecho: bloquear; pulsa justo cuando un anillo se cierre para hacer una parada.',
       'slide': '{slide}: deslizarse · {tank}: gel reparador · {use}: interactuar · {beam}: teletransporte',
-      'more': '{w1} / {w2}: armas especiales · {target}: cambiar de objetivo · Esc: pausa',
+      'more': '{w1} / {w2}: armas especiales · {target}: cambiar de objetivo · P: pausa',
       'space': 'Espacio',
       'press': '{key}: {action}',
       'either': '{a} o {b}'

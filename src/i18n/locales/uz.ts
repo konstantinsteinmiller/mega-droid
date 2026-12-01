@@ -401,7 +401,7 @@ export default {
       'fire': 'Chap tugma: otish — zaryadlash uchun bosib turing, otish uchun qoʻyib yuboring.',
       'block': 'Oʻng tugma: blok — qaytarish uchun halqa yopilayotgan payt bosing.',
       'slide': '{slide}: sirpanish · {tank}: taʼmir geli · {use}: amal · {beam}: teleport',
-      'more': '{w1} / {w2}: maxsus qurollar · {target}: nishonni almashtirish · Esc: pauza',
+      'more': '{w1} / {w2}: maxsus qurollar · {target}: nishonni almashtirish · P: pauza',
       'space': 'Probel',
       'press': '{key}: {action}',
       'either': '{a} yoki {b}'

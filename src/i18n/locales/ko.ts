@@ -401,7 +401,7 @@ export default {
       'fire': '좌클릭: 사격 — 길게 눌러 차지, 떼면 발사.',
       'block': '우클릭: 막기 — 링이 닫히는 순간이면 패링.',
       'slide': '{slide}: 슬라이딩 · {tank}: 수리 젤 · {use}: 상호작용 · {beam}: 귀환',
-      'more': '{w1} / {w2}: 특수 무기 · {target}: 타깃 전환 · Esc: 일시정지',
+      'more': '{w1} / {w2}: 특수 무기 · {target}: 타깃 전환 · P: 일시정지',
       'space': 'Space',
       'press': '{key}: {action}',
       'either': '{a} 또는 {b}'

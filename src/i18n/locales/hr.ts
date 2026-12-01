@@ -426,7 +426,7 @@ export default {
       'fire': 'Lijevi klik: pucanj — drži za punjenje, pusti za paljbu.',
       'block': 'Desni klik: blok — baš kad se prsten zatvara, pariraš.',
       'slide': '{slide}: klizanje · {tank}: gel za popravak · {use}: radnja · {beam}: teleport',
-      'more': '{w1} / {w2}: posebna oružja · {target}: promjena mete · Esc: pauza',
+      'more': '{w1} / {w2}: posebna oružja · {target}: promjena mete · P: pauza',
       'space': 'Razmaknica',
       'press': '{key}: {action}',
       'either': '{a} ili {b}'

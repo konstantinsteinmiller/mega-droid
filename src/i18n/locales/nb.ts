@@ -426,7 +426,7 @@ export default {
       'fire': 'Venstreklikk: skyt — hold for å lade, slipp for å fyre.',
       'block': 'Høyreklikk: blokker — akkurat når en ring lukker seg for å parere.',
       'slide': '{slide}: skli · {tank}: Reparasjonsgel · {use}: bruk · {beam}: teleporter',
-      'more': '{w1} / {w2}: spesialvåpen · {target}: bytt mål · Esc: pause',
+      'more': '{w1} / {w2}: spesialvåpen · {target}: bytt mål · P: pause',
       'space': 'Mellomrom',
       'press': '{key}: {action}',
       'either': '{a} eller {b}'

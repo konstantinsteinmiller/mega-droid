@@ -426,7 +426,7 @@ export default {
       'fire': 'Vasen klikkaus: ammu – pidä ladataksesi, päästä irti laukaistaksesi.',
       'block': 'Oikea klikkaus: suojaa – juuri kun rengas sulkeutuu, torjut.',
       'slide': '{slide}: liu\'u · {tank}: korjausgeeli · {use}: käytä · {beam}: teleporttaa pois',
-      'more': '{w1} / {w2}: erikoisaseet · {target}: vaihda kohdetta · Esc: tauko',
+      'more': '{w1} / {w2}: erikoisaseet · {target}: vaihda kohdetta · P: tauko',
       'space': 'Välilyönti',
       'press': '{key}: {action}',
       'either': '{a} tai {b}'

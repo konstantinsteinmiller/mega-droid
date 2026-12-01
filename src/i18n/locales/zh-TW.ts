@@ -426,7 +426,7 @@ export default {
       'fire': '左鍵：射擊——按住蓄力，放開發射。',
       'block': '右鍵：格擋——在光圈收攏的瞬間按下就能彈反。',
       'slide': '{slide}：滑鏟 · {tank}：修理凝膠 · {use}：互動 · {beam}：傳送撤離',
-      'more': '{w1} / {w2}：特殊武器 · {target}：切換目標 · Esc：暫停',
+      'more': '{w1} / {w2}：特殊武器 · {target}：切換目標 · P：暫停',
       'space': '空白鍵',
       'press': '{key}：{action}',
       'either': '{a} 或 {b}'

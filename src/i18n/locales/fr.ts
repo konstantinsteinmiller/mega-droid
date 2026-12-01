@@ -401,7 +401,7 @@ export default {
       'fire': 'Clic gauche : tirer — maintiens pour charger, relâche pour faire feu.',
       'block': 'Clic droit : bloquer — pile quand un anneau se ferme pour parer.',
       'slide': '{slide} : glissade · {tank} : gel réparateur · {use} : interagir · {beam} : téléportation',
-      'more': '{w1} / {w2} : armes spéciales · {target} : changer de cible · Échap : pause',
+      'more': '{w1} / {w2} : armes spéciales · {target} : changer de cible · P : pause',
       'space': 'Espace',
       'press': '{key} : {action}',
       'either': '{a} ou {b}'

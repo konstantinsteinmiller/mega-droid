@@ -426,7 +426,7 @@ export default {
       'fire': 'Sol klik: atəş — yükləmək üçün basılı saxla, atmaq üçün burax.',
       'block': 'Sağ klik: blok — dəf etmək üçün halqa bağlanan anda.',
       'slide': '{slide}: sürüşmə · {tank}: Təmir Geli · {use}: qarşılıqlı əlaqə · {beam}: teleport',
-      'more': '{w1} / {w2}: xüsusi silahlar · {target}: hədəfi dəyiş · Esc: fasilə',
+      'more': '{w1} / {w2}: xüsusi silahlar · {target}: hədəfi dəyiş · P: fasilə',
       'space': 'Boşluq',
       'press': '{key}: {action}',
       'either': '{a} və ya {b}'

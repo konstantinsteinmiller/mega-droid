@@ -426,7 +426,7 @@ export default {
       'fire': 'Click stânga: trage — ține apăsat ca să încarci, eliberează ca să tragi.',
       'block': 'Click dreapta: blochează — exact când se închide un inel, ca să parezi.',
       'slide': '{slide}: alunecare · {tank}: Gel Reparator · {use}: interacțiune · {beam}: teleportare',
-      'more': '{w1} / {w2}: arme speciale · {target}: schimbă ținta · Esc: pauză',
+      'more': '{w1} / {w2}: arme speciale · {target}: schimbă ținta · P: pauză',
       'space': 'Spațiu',
       'press': '{key}: {action}',
       'either': '{a} sau {b}'

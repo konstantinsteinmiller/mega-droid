@@ -401,7 +401,7 @@ export default {
       'fire': '左クリック：射撃 — 長押しでチャージ、離して発射。',
       'block': '右クリック：ガード — 輪が閉じる瞬間ならパリィ。',
       'slide': '{slide}：スライディング · {tank}：リペアジェル · {use}：アクション · {beam}：帰還',
-      'more': '{w1}／{w2}：特殊武器 · {target}：ターゲット切替 · Esc：ポーズ',
+      'more': '{w1}／{w2}：特殊武器 · {target}：ターゲット切替 · P：ポーズ',
       'space': 'Space',
       'press': '{key}：{action}',
       'either': '{a} または {b}'

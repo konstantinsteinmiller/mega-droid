@@ -471,7 +471,7 @@ export default {
       'fire': 'Left click: shoot — hold to charge, release to fire.',
       'block': 'Right click: block — just as a ring closes to parry.',
       'slide': '{slide}: slide · {tank}: Repair Gel · {use}: interact · {beam}: beam out',
-      'more': '{w1} / {w2}: special weapons · {target}: switch target · Esc: pause',
+      'more': '{w1} / {w2}: special weapons · {target}: switch target · P: pause',
       // The space bar's name, spoken where the slide key is still Space.
       'space': 'Space',
       // A one-key row, read aloud: "H: Repair Gel". `{key}` is the key's

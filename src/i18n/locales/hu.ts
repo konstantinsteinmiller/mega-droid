@@ -426,7 +426,7 @@ export default {
       'fire': 'Bal kattintás: lövés — tartsd a töltéshez, engedd el a tüzeléshez.',
       'block': 'Jobb kattintás: védés — épp, amikor bezárul egy gyűrű, és hárítasz.',
       'slide': '{slide}: csúszás · {tank}: Javítózselé · {use}: használat · {beam}: teleport',
-      'more': '{w1} / {w2}: különleges fegyverek · {target}: célpontváltás · Esc: szünet',
+      'more': '{w1} / {w2}: különleges fegyverek · {target}: célpontváltás · P: szünet',
       'space': 'Szóköz',
       'press': '{key}: {action}',
       'either': '{a} vagy {b}'

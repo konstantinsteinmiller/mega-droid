@@ -426,7 +426,7 @@ export default {
       'fire': 'Clique esquerdo: disparar — mantém para carregar, larga para soltar o tiro.',
       'block': 'Clique direito: bloquear — mesmo quando um anel fecha, para aparar.',
       'slide': '{slide}: deslizar · {tank}: Gel de Reparação · {use}: interagir · {beam}: teletransportar',
-      'more': '{w1} / {w2}: armas especiais · {target}: mudar de alvo · Esc: pausa',
+      'more': '{w1} / {w2}: armas especiais · {target}: mudar de alvo · P: pausa',
       'space': 'Espaço',
       'press': '{key}: {action}',
       'either': '{a} ou {b}'

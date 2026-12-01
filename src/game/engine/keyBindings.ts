@@ -15,7 +15,7 @@ import { KEY_BINDINGS_KEY } from '@/keys'
  *
  * What a key is CALLED on this keyboard is `keyLabels.ts`'s job.
  *
- * Escape (pause, and the browser's own pointer-lock exit), F1 / F2 and the
+ * Escape (the browser's own fullscreen / pointer-lock exit; it no longer pauses, P does), F1 / F2 and the
  * mouse buttons are not rebindable.
  */
 

@@ -426,7 +426,7 @@ export default {
       'fire': 'Vänsterklick: skjut — håll för att ladda, släpp för att avfyra.',
       'block': 'Högerklick: blockera — precis när en ring sluts för att parera.',
       'slide': '{slide}: glid · {tank}: Reparationsgel · {use}: använd · {beam}: teleportera',
-      'more': '{w1} / {w2}: specialvapen · {target}: byt mål · Esc: paus',
+      'more': '{w1} / {w2}: specialvapen · {target}: byt mål · P: paus',
       'space': 'Mellanslag',
       'press': '{key}: {action}',
       'either': '{a} eller {b}'

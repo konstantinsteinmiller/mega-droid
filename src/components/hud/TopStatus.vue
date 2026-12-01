@@ -22,7 +22,7 @@
       KeyCap.kc(v-if="desk" code="F1")
     button.pause(type="button" :aria-label="t('ui.pause')" @click="$emit('pause')")
       GameIcon(name="pause")
-      KeyCap.kc(v-if="desk" code="Escape")
+      KeyCap.kc(v-if="desk" code="KeyP")
 </template>
 
 <script setup lang="ts">

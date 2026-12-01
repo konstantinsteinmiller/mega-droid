@@ -401,7 +401,7 @@ export default {
       'fire': '左键：射击——按住蓄力，松开发射。',
       'block': '右键：格挡——在光圈收拢瞬间按下即可弹反。',
       'slide': '{slide}：滑铲 · {tank}：修理凝胶 · {use}：互动 · {beam}：传送撤离',
-      'more': '{w1} / {w2}：特殊武器 · {target}：切换目标 · Esc：暂停',
+      'more': '{w1} / {w2}：特殊武器 · {target}：切换目标 · P：暂停',
       'space': 'Space',
       'press': '{key}：{action}',
       'either': '{a} 或 {b}'

@@ -401,7 +401,7 @@ export default {
       'fire': 'Linkermuisknop: schieten — vasthouden om op te laden, loslaten om te vuren.',
       'block': 'Rechtermuisknop: blokkeren — precies als een ring sluit om te pareren.',
       'slide': '{slide}: glijden · {tank}: reparatiegel · {use}: interactie · {beam}: teleporteren',
-      'more': '{w1} / {w2}: speciale wapens · {target}: ander doelwit · Esc: pauze',
+      'more': '{w1} / {w2}: speciale wapens · {target}: ander doelwit · P: pauze',
       'space': 'Spatie',
       'press': '{key}: {action}',
       'either': '{a} of {b}'

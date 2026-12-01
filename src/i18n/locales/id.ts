@@ -401,7 +401,7 @@ export default {
       'fire': 'Klik kiri: tembak — tahan untuk mengisi muatan, lepas untuk menembak.',
       'block': 'Klik kanan: blok — tepat saat lingkaran menutup untuk menangkis.',
       'slide': '{slide}: meluncur · {tank}: Gel Perbaikan · {use}: interaksi · {beam}: teleport keluar',
-      'more': '{w1} / {w2}: senjata spesial · {target}: ganti target · Esc: jeda',
+      'more': '{w1} / {w2}: senjata spesial · {target}: ganti target · P: jeda',
       'space': 'Space',
       'press': '{key}: {action}',
       'either': '{a} atau {b}'

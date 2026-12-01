@@ -176,6 +176,10 @@ const onMute = (): void => {
   transform: translateX(-50%)
   font-size: clamp(9px, 1.9vmin, 12px)
   pointer-events: none
+// A tablet (a big touch screen): the mute, help and pause buttons are ~40% larger.
+@media (pointer: coarse) and (min-width: 700px) and (min-height: 600px)
+  .mute, .help, .pause
+    zoom: 1.4
 @media (max-aspect-ratio: 1/1)
   .top-status
     gap: clamp(4px, 1.2vmin, 8px)

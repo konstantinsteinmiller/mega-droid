@@ -390,6 +390,11 @@ onUnmounted(() => {
   transition: opacity 0.3s
 .spacer
   flex: 1
+// A tablet (a big touch screen): the buttons of the top right are ~40% larger,
+// a fingertip's size. The level badge on the left keeps its own.
+@media (pointer: coarse) and (min-width: 700px) and (min-height: 600px)
+  .topbar .pill
+    zoom: 1.4
 // Its children sit in the top bar's row as if it were not there.
 .who
   display: contents

@@ -122,6 +122,11 @@ export interface SaveStrategy {
   /** Flush any pending writes. Optional — best-effort on page unload. */
   flush?(): Promise<void>
 
+  /** Optional: queue a flush that respects the backend's write-rate limit
+   *  (CrazyGames: one `sdk.data.setItem` per 30 s). Backends without a limit
+   *  leave it out and `SaveManager.flushPaced` falls back to `flush`. */
+  flushPaced?(): Promise<void>
+
   /**
    * Push a "Reset progress" to the backend and say whether it LANDED. Unlike
    * `flush` it does not wait for a successful hydrate (the player asked for the

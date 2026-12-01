@@ -224,6 +224,12 @@ export class SaveManager {
     await this.strategy.flush?.()
   }
 
+  /** A checkpoint flush that honours the backend's write-rate limit. */
+  async flushPaced(): Promise<void> {
+    if (this.strategy.flushPaced) await this.strategy.flushPaced()
+    else await this.strategy.flush?.()
+  }
+
   /**
    * Push a "Reset progress" to the backend and report whether it landed. The
    * caller has already written the reset blob through `localStorage`. This

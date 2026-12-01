@@ -63,7 +63,7 @@ const bumpSaveDataVersion = (): void => {
 export const flushSaveNow = async (): Promise<void> => {
   flushPersist()
   try {
-    await manager?.flush()
+    await manager?.flushPaced()
   } catch (e) {
     console.warn('[save] flushSaveNow failed', e)
   }

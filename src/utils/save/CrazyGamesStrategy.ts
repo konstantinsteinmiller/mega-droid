@@ -46,6 +46,10 @@ import { LEGACY_KEYS, adoptLegacyField } from '@/legacyKeys'
 
 const KEYS_MANIFEST = '__save_internal__crazy_keys'
 const FLUSH_DELAY_MS = 250
+/** CrazyGames' rule for `sdk.data.setItem`: at most once every 30 s. Every
+ *  paced write (the debounced flush and `flushPaced`) waits out this gap since
+ *  the last SDK write; only a reset, or the page going away, goes past it. */
+export const MIN_SDK_WRITE_GAP_MS = 30_000
 const HYDRATE_RETRY_DELAYS_MS = [5_000, 15_000, 45_000, 120_000, 300_000]
 const HYDRATE_RETRY_LOOP_MS = 900_000
 const RESET_FLUSH_ATTEMPTS = 3
@@ -85,6 +89,8 @@ export class CrazyGamesStrategy implements SaveStrategy {
   private noticeListeners = new Set<HydrateNoticeListener>()
   /** True only while `flushReset` runs — lets the reset past `canFlush`. */
   private forceFlush = false
+  /** When the last `sdk.data` write went out (0 = none yet this session). */
+  private lastWriteAt = 0
 
   // Last value successfully sent to `sdk.data.*` per key. Used by
   // `doFlush` to skip a setItem/removeItem when the value is unchanged
@@ -133,6 +139,21 @@ export class CrazyGamesStrategy implements SaveStrategy {
     if (!isPayloadKey(key)) return
     this.dirty.set(key, null)
     this.untrackKey(key)
+    this.scheduleFlush()
+  }
+
+  /** Flush no sooner than `MIN_SDK_WRITE_GAP_MS` after the last SDK write: the
+   *  checkpoint path (autosave, boss kill, level exit). It queues, not awaits. */
+  async flushPaced(): Promise<void> {
+    if (this.flushTimer) {
+      clearTimeout(this.flushTimer)
+      this.flushTimer = null
+    }
+    // Gap already over: write now. Otherwise wait out the rest of it.
+    if (this.lastWriteAt === 0 || Date.now() - this.lastWriteAt >= MIN_SDK_WRITE_GAP_MS) {
+      await this.doFlush()
+      return
+    }
     this.scheduleFlush()
   }
 
@@ -428,10 +449,13 @@ export class CrazyGamesStrategy implements SaveStrategy {
   private scheduleFlush(): void {
     if (this.flushTimer !== null) return
     if (!this.canFlush()) return
+    const wait = this.lastWriteAt === 0
+      ? 0
+      : Math.max(0, this.lastWriteAt + MIN_SDK_WRITE_GAP_MS - Date.now())
     this.flushTimer = setTimeout(() => {
       this.flushTimer = null
       void this.doFlush()
-    }, FLUSH_DELAY_MS)
+    }, Math.max(FLUSH_DELAY_MS, wait))
   }
 
   /** Hard guard: NEVER push to remote unless we successfully observed
@@ -467,6 +491,7 @@ export class CrazyGamesStrategy implements SaveStrategy {
     // sessions (matches the Glitch strategy's contract; cheap on CG too).
     const batch = [...this.dirty.entries()].sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0)
     this.dirty = new Map()
+    let wrote = false
 
     for (const [key, value] of batch) {
       // Dedupe identical writes (saves an SDK round-trip).
@@ -477,6 +502,7 @@ export class CrazyGamesStrategy implements SaveStrategy {
         : last === value
       if (isUnchanged) continue
       try {
+        wrote = true
         if (value !== null) {
           await data.setItem(key, value)
           this.lastSentByKey.set(key, value)
@@ -498,12 +524,14 @@ export class CrazyGamesStrategy implements SaveStrategy {
       const manifest = this.readManifest()
       const manifestSerialized = JSON.stringify(manifest)
       if (this.lastSentByKey.get(KEYS_MANIFEST) !== manifestSerialized) {
+        wrote = true
         await data.setItem(KEYS_MANIFEST, manifestSerialized)
         this.lastSentByKey.set(KEYS_MANIFEST, manifestSerialized)
       }
     } catch (e) {
       console.warn('[save/crazy] manifest sync failed', e)
     }
+    if (wrote) this.lastWriteAt = Date.now()
   }
 
   /** Drop a pre-rename blob (`LEGACY_KEYS.STATE`) that the manifest still

@@ -78,6 +78,7 @@ import { ChallengeRun, type ChallengeReward } from './challenge'
 import { createMiniBoss, updateMiniBoss, syncMiniBoss, miniBossDied, MINI_SHATTER_AT } from './miniBosses'
 import { miniBossFor } from './miniBoss/registry'
 import { SECTOR_BY_ID } from '../data/regions'
+import { flushSaveNow } from '@/use/useSaveStatus'
 import { MissionObjects, CHEST_DY, type Chest, type Crate, type Core, type ObjectiveHost } from './objectives'
 import {
   profile, grantXp, saveProfile, claimGiftTank, grantSkillChip, computeStats, writeSnapshot, retryPointOf, xp01, heroColors, markTip, type MissionSnapshot
@@ -1975,6 +1976,9 @@ export class Mission implements GameMode, CombatHost, ObjectiveHost, ExitHost, T
       // The shutter stays shut: the way out is the beam, from inside the
       // arena, where the exit drone has room (a corridor clipped its camera).
       pushHud({ t: 'toast', key: 'mission.bossDown', params: { boss: e.nameKey }, color: '#ffd84a' })
+      // A boss is down: checkpoint now (the push is paced to the portal's 30 s write limit).
+      saveProfile()
+      void flushSaveNow()
       // The big red card, once per Core Master however its death is reported.
       if (!this.bossBannered.has(e)) {
         this.bossBannered.add(e)

@@ -1090,6 +1090,12 @@ export class Mission implements GameMode, CombatHost, ObjectiveHost, ExitHost, T
       }
     }
     if (setup.stage) this.placeStageProps()
+    // Crates a built map puts in its corridors (the tutorial's hidden way).
+    for (const c of this.map.sideCrates ?? []) {
+      const x = cellCenter(c.i) + c.ox
+      const z = cellCenter(c.j) + c.oz
+      this.objects.addCrate(x, z, 0.4, 'crate', floorAt(this.nav, x, z))
+    }
     performance.mark('mb:props')
     this.weapons = new WeaponSystem(this, profile.hero.weaponXp)
     this.scene.add(this.weapons.root)

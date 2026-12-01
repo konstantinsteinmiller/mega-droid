@@ -180,9 +180,9 @@ describe('Wake-Up Call: the hidden way (#220)', () => {
 
   it('casts a golem, a roller and two drones in the first room, two cannons and a Hardhat in the long one', () => {
     const cast = map.sideCast!
-    expect(cast[den]!.map(c => c.kind).sort()).toEqual(['golem', 'heli', 'heli', 'roller'])
+    expect(cast[den]!.filter(c => !c.leash).map(c => c.kind).sort()).toEqual(['golem', 'heli', 'heli', 'roller'])
     expect(cast[supply]!.map(c => c.kind).sort()).toEqual(['hardhat', 'turret', 'turret'])
-    for (const c of [...cast[den]!, ...cast[supply]!]) {
+    for (const c of [...cast[den]!.filter(c => !c.leash), ...cast[supply]!]) {
       const r = map.rooms[map.room[idx(c.i, c.j)]!]!
       expect(r === map.rooms[den] || r === map.rooms[supply]).toBe(true)
       expect(t.pit[idx(c.i, c.j)]).toBe(0)
@@ -191,6 +191,20 @@ describe('Wake-Up Call: the hidden way (#220)', () => {
     const s = t.secrets!.find(x => x.room === den)!
     expect(s.kind).toBe('lights')
     expect(s.buttons).toHaveLength(3)
+  })
+
+  it('the long east corridor holds two Hardhats and two supply crates, all on its floor', () => {
+    const lane = map.sideCast![den]!.filter(c => c.leash)
+    expect(lane.map(c => c.kind)).toEqual(['hardhat', 'hardhat'])
+    expect(map.sideCrates).toHaveLength(2)
+    for (const c of [...lane, ...map.sideCrates!]) {
+      expect(c.i).toBe(47)
+      expect(c.j).toBeGreaterThanOrEqual(9)
+      expect(c.j).toBeLessThanOrEqual(27)
+      expect(t.pit[idx(c.i, c.j)]).toBe(0)
+    }
+    // A crate sits off the centre line, so the corridor stays passable beside it.
+    for (const c of map.sideCrates!) expect(Math.abs(c.ox)).toBeLessThan(1.2)
   })
 
   it('the long room has a row of cranes over it, each with a crate, and two harmless blue drones', () => {

@@ -236,13 +236,18 @@ export const generateWakeUpCall = (seed: number): MapData => {
   map.roomStyle = TUTORIAL_ROOM_STYLE
   // The hidden way's machines, each at a cell of its own (`spawnTutorial`).
   map.sideCast = {
+    // The long corridor down the east edge (i = 47, j = 9..27) was empty for 57 m:
+    // two Hardhats in its middle, held to its cells (`leash`: cell bounds).
     [den]: [
-      { kind: 'golem', i: 45, j: 3 }, { kind: 'roller', i: 42, j: 6 }, { kind: 'heli', i: 40, j: 3 }, { kind: 'heli', i: 44, j: 7 }
+      { kind: 'golem', i: 45, j: 3 }, { kind: 'roller', i: 42, j: 6 }, { kind: 'heli', i: 40, j: 3 }, { kind: 'heli', i: 44, j: 7 },
+      { kind: 'hardhat', i: 47, j: 14, leash: [47, 11, 47, 17] }, { kind: 'hardhat', i: 47, j: 21, leash: [47, 18, 47, 25] }
     ],
     [supply]: [
       { kind: 'turret', i: 29, j: 28 }, { kind: 'turret', i: 39, j: 30 }, { kind: 'hardhat', i: 35, j: 29 }
     ]
   }
+  // …and two supply crates in it, one on each side, so the way stays open.
+  map.sideCrates = [{ i: 47, j: 12, ox: -0.85, oz: 0 }, { i: 47, j: 23, ox: 0.85, oz: 0 }]
   // A built stage lists no spots; the scripted cast and the crate lesson
   // need them: every floor cell of a room, less its doorways.
   const doorCells = new Set<number>()

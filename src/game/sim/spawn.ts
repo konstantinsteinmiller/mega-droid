@@ -184,7 +184,10 @@ export const spawnTutorial = async (
         e.hp = e.maxHp = Math.round(e.maxHp * TUTORIAL_HP_MUL)
         e.yaw = Math.atan2(dx - x, dz - z)
         e.floor = floorAt(nav, x, z)
-        e.leash = roomLeash(room)
+        // A corridor's machine is held to its own cells (`leash`: cell bounds), not the room's.
+        e.leash = s.leash
+          ? [s.leash[0] * CELL + 0.75, s.leash[1] * CELL + 0.75, (s.leash[2] + 1) * CELL - 0.75, (s.leash[3] + 1) * CELL - 0.75]
+          : roomLeash(room)
         out.push(e)
         await opts.slice?.()
       }

@@ -106,7 +106,10 @@ export interface MapData {
   walkCast?: string[][]
   /** A built tutorial's machines in rooms OFF the walkthrough's path (#220's hidden
    *  way), by room id: each at a cell of its own (`spawnTutorial`). */
-  sideCast?: Record<number, Array<{ kind: string; i: number; j: number }>>
+  sideCast?: Record<number, Array<{ kind: string; i: number; j: number; leash?: [number, number, number, number] }>>
+  /** Crates on the floor of cells outside any room (the hidden way's long corridor):
+   *  `ox`/`oz` push the crate off the cell's centre (m), so the way stays open. */
+  sideCrates?: Array<{ i: number; j: number; ox: number; oz: number }>
   /** A room's own look, by room id (the tutorial, #118): its walls' colours,
    *  its accent strips and the wall prop it repeats, so a player who walked
    *  back into it knows the room again. Missing: the theme's. */

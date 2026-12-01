@@ -576,6 +576,27 @@ export const showMidgameAd = (onImpression?: () => void): Promise<void> => {
   })
 }
 
+// ─── Banner ads (the Lab's station panels) ─────────────────────────────────
+
+/** Show a responsive CrazyGames banner in the element with this id. The SDK
+ *  fits the ad to the element's size, so the caller sizes the box. Resolves
+ *  whether or not an ad came (no SDK, blocked, no fill). */
+export const requestBanner = async (id: string): Promise<void> => {
+  if (!sdk || !isSdkActive.value) return
+  try {
+    await sdk.banner?.requestResponsiveBanner?.(id)
+  } catch (e) {
+    if (isAdBlockerError(e)) isCrazyAdsBlocked.value = true
+    else console.warn('[crazygames] banner request failed', e)
+  }
+}
+
+/** Take a banner down (the panel closed, or its box is about to resize). */
+export const clearBanner = (id: string): void => {
+  if (!sdk || !isSdkActive.value) return
+  try { sdk.banner?.clearBanner?.(id) } catch { /* nothing to clear */ }
+}
+
 // ─── Default export (composable-style convenience) ───────────────────────
 
 const useCrazyGames = () => ({

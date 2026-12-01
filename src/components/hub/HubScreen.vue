@@ -56,7 +56,7 @@
     //- A station's panel (#173): opened at the weapon rack, the forge, the chip
     //- lab. The camera frames Flux beside it, as the old lab did.
     Transition(name="panel")
-      div.panel(v-if="tab !== 'missions'" :class="`tab-${tab}`")
+      div.panel(v-if="tab !== 'missions'" ref="panelEl" :class="`tab-${tab}`")
         div.panel-head
           span.ph-ico(:class="{ face: tab === 'hero' }")
             //- The Armory is Flux's: his own head, the logo's render, not a drawn icon.
@@ -71,6 +71,7 @@
           HeroTab(v-if="tab === 'hero'" key="h")
           CircuitsTab(v-else-if="tab === 'circuits'" key="c")
           WorkshopTab(v-else key="w")
+    HubBanner(v-if="tab !== 'missions'" :key="tab" :panel="panelEl")
     PipDialog
     //- The lock hint: one at a time, while the mouse is over a locked place's
     //- label, or for 3 s after a tap on one (the next tap takes it away
@@ -98,6 +99,7 @@ import HeroTab from './HeroTab.vue'
 import CircuitsTab from './CircuitsTab.vue'
 import WorkshopTab from './WorkshopTab.vue'
 import HubLesson from './HubLesson.vue'
+import HubBanner from './HubBanner.vue'
 import PipNotice from './PipNotice.vue'
 import HubMarkers from './HubMarkers.vue'
 import HubPrompt from './HubPrompt.vue'
@@ -234,6 +236,7 @@ const openBoard = (e: MouseEvent) => {
 // ── The lock hint ──
 const TIP_TOUCH_MS = 3000
 const root = ref<HTMLElement | null>(null)
+const panelEl = ref<HTMLElement | null>(null)
 const tipEl = ref<HTMLElement | null>(null)
 const hint = ref<{ id: HubMenu; touch: boolean } | null>(null)
 const hintAt = ref({ x: 0, y: 0, arrow: 0, below: false, placed: false })
@@ -500,6 +503,7 @@ onUnmounted(() => {
   display: flex
   flex-direction: column
   min-height: 0
+  min-width: 0
 .panel-head
   position: relative
   display: flex

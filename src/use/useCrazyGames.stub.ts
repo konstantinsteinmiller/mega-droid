@@ -69,6 +69,8 @@ export const setCrazyMuted = (_muted: boolean): void => {}
 // to a different provider), but return contract-correct defaults defensively.
 export const showRewardedAd = async (_onImpression?: () => void): Promise<boolean> => false
 export const showMidgameAd = async (_onImpression?: () => void): Promise<void> => {}
+export const requestBanner = async (_id: string): Promise<void> => {}
+export const clearBanner = (_id: string): void => {}
 
 const useCrazyGames = () => ({
   initCrazyGames,

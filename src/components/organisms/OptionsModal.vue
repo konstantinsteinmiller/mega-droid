@@ -297,7 +297,7 @@ onUnmounted(stopCapture)
     ) {{ t('options.resetBody') }}
 
     template(#footer)
-      div.flex.flex-wrap.items-center.justify-center.gap-2
+      div.opt-foot.flex.flex-wrap.items-center.justify-center.gap-2
         FButton(v-if="showPrivacyLinks && privacyPolicyUrl" class="px-4 sm:px-6" type="secondary" @click="openPrivacyPolicy") {{ t('privacy.policy') }}
         FButton(v-if="showPrivacyLinks && privacyOptionsRequired" class="px-4 sm:px-6" type="secondary" @click="showPrivacyOptions") {{ t('privacy.settings') }}
         FButton(v-if="canReplayIntro" class="px-4 sm:px-6" type="secondary" @click="emit('replayIntro')") {{ t('options.replayIntro') }}
@@ -308,6 +308,23 @@ onUnmounted(stopCapture)
 
 <style lang="sass" scoped>
 @use '@/assets/css/tech' as *
+
+// A phone on its side: the footer's buttons share ONE row (Replay intro, Reset
+// progress, Close), smaller, instead of wrapping onto a second line.
+@media (orientation: landscape) and (max-height: 540px)
+  .opt-foot
+    flex-wrap: nowrap
+    gap: 6px
+    width: 100%
+    > *
+      flex: 0 0 auto
+    // The buttons set their own size inline; this wins over it.
+    :deep(.f-button)
+      --fbtn-font: 0.74rem !important
+      --fbtn-px: 0.45rem !important
+      --fbtn-min-w: 0 !important
+      padding-inline: 8px !important
+
 .gameplay-grid
   display: grid
   grid-template-columns: 1fr

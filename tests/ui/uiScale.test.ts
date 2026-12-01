@@ -1,17 +1,21 @@
-// The menus' scale on small screens (src/use/useUiScale.ts): an old phone sees
-// the whole Lab and every modal, drawn smaller, instead of a clipped layout.
+// The menus' scale (src/use/useUiScale.ts): a phone on its side draws the Lab
+// and every modal ~25 % smaller (QA: iPhone landscape did not fit); a desktop,
+// an iPad and an upright phone keep the designed size.
 import { describe, expect, it } from 'vitest'
 import { UI_MIN, uiScaleFor } from '@/use/useUiScale'
 
-describe('UI scale for small screens', () => {
-  it('leaves a phone of today and anything bigger at 1', () => {
-    for (const [w, h] of [[844, 390], [915, 412], [1280, 720], [390, 844], [412, 915], [1920, 1080]]) expect(uiScaleFor(w, h), `${w}x${h}`).toBe(1)
+describe('UI scale', () => {
+  it('leaves a desktop, an iPad and an upright phone at 1', () => {
+    for (const [w, h] of [[1280, 720], [1920, 1080], [1180, 820], [820, 1180], [390, 844]]) expect(uiScaleFor(w, h), `${w}x${h}`).toBe(1)
   })
 
-  it('draws the menus smaller on an old or small phone, by its short side', () => {
-    expect(uiScaleFor(568, 320)).toBeCloseTo(0.821, 2)// iPhone SE (1st gen) on its side
-    expect(uiScaleFor(640, 360)).toBeCloseTo(0.923, 2)
-    expect(uiScaleFor(320, 568)).toBeCloseTo(0.853) // the same phone upright: its width
+  it('draws a phone on its side 20-30 % smaller', () => {
+    expect(uiScaleFor(844, 390)).toBeCloseTo(0.75, 2)
+    expect(uiScaleFor(915, 412)).toBeCloseTo(0.792, 2)
+  })
+
+  it('draws an old phone upright smaller by its width', () => {
+    expect(uiScaleFor(320, 568)).toBeCloseTo(0.853)
   })
 
   it('never shrinks text below readable', () => {

@@ -14,12 +14,17 @@
   flex: 1
   min-height: 0
   overflow-y: auto
+  // Never sideways: a child a hair wider than the column (Safari on an iPad
+  // lets a flex child out of it) must not make the whole sheet pan left.
+  overflow-x: hidden
+  touch-action: pan-y
   display: flex
   flex-direction: column
   gap: 8px
   padding-right: 2px
-  scrollbar-width: thin
-  scrollbar-color: var(--ui-cyan) transparent
+  > *
+    min-width: 0
+    max-width: 100%
 
 .section-title
   display: flex

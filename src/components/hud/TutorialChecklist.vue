@@ -57,6 +57,14 @@ const point = (id: string) => currentMission()?.pointToLesson(id as TrainId)
     z-index: -1
     pointer-events: none
     +tech-plate(var(--ui-cyan), linear-gradient(180deg, color-mix(in srgb, var(--ui-deep-2) 80%, transparent), color-mix(in srgb, var(--ui-deep-3) 78%, transparent)), 0.5rem, var(--ui-edge), false)
+// A phone on its side: the column ran down into the Shield button (QA). It
+// lies along the top edge instead, under the status buttons, where nothing
+// else of the HUD lives.
+@media (orientation: landscape) and (max-height: 520px)
+  .checklist
+    flex-direction: row
+    padding: 6px 8px
+    top: calc(env(safe-area-inset-top, 0px) + 50px)
 @media (max-aspect-ratio: 1/1)
   .checklist
     top: calc(env(safe-area-inset-top, 0px) + clamp(96px, 15vh, 130px))

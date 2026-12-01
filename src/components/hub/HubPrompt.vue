@@ -33,7 +33,7 @@
           RewardAdBadge
           span +1
       //- A locked place: what opens it.
-      div.locked(v-else-if="kind === 'locked'")
+      div.lk-msg(v-else-if="kind === 'locked'")
         GameIcon.l-ico(name="lock")
         span {{ lockedText }}
       //- A station (or the briefing table): its one action.
@@ -179,7 +179,9 @@ const act = (): void => currentHub()?.interact()
 .g-ico
   width: 18px
   height: 18px
-.locked
+// Not `.locked`: the prompt itself wears that class for its kind, and the plate
+// was drawn twice (an outer and an inner border).
+.lk-msg
   display: flex
   align-items: center
   gap: 8px

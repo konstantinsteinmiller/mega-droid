@@ -1,5 +1,5 @@
 <template lang="pug">
-  div.hub(ref="root" :class="{ cine: hubUi.cine }")
+  div.hub(ref="root" :class="{ cine: hubUi.cine }" :style="{ '--banner-h': hubUi.bannerH + 'px' }")
     div.topbar
       //- The level and its pending pick. On a short landscape screen they move
       //- to the bottom-right corner, under Flux, and the panel takes the top.
@@ -714,7 +714,8 @@ onUnmounted(() => {
   .who
     position: fixed
     right: calc(env(safe-area-inset-right, 0px) + clamp(8px, 2vmin, 14px))
-    bottom: calc(env(safe-area-inset-bottom, 0px) + clamp(8px, 2vmin, 14px))
+    // Above the station banner when one is up (`hubUi.bannerH`).
+    bottom: calc(env(safe-area-inset-bottom, 0px) + clamp(8px, 2vmin, 14px) + var(--banner-h, 0px) / var(--ui-scale, 1))
     display: flex
     flex-direction: row-reverse
     align-items: center

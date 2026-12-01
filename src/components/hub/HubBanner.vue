@@ -7,9 +7,10 @@
 </template>
 
 <script setup lang="ts">
-import { reactive, onMounted, onUnmounted } from 'vue'
+import { reactive, nextTick, onMounted, onUnmounted } from 'vue'
 import { isSdkActive, requestBanner, clearBanner } from '@/use/useCrazyGames'
 import { isCrazyWeb } from '@/use/useUser'
+import { hubUi } from '@/game/state/hubUi'
 
 const props = defineProps<{ panel: HTMLElement | null }>()
 const BANNER_ID = 'hub-station-banner'
@@ -38,9 +39,9 @@ const measure = (): void => {
   if (vw > vh) {
     // Beside the panel, along the bottom edge; Flux stands above it.
     x = pr.right + GAP
-    // A phone on its side keeps the level pill in this corner: no banner there.
-    const reserve = vh <= 540 ? 160 : 0
-    w = Math.min(MAX_W, vw - x - GAP - reserve)
+    // The level badge stacks above the banner (`hubUi.bannerH`), so the whole
+    // free width is the banner's.
+    w = Math.min(MAX_W, vw - x - GAP)
     h = Math.min(120, Math.max(0, vh * 0.14))
     y = vh - h - GAP
   } else {
@@ -57,27 +58,32 @@ const measure = (): void => {
   box.x = Math.round(x); box.y = Math.round(y); box.w = Math.round(w); box.h = Math.round(h)
 }
 
-const refresh = (): void => {
+const refresh = async (): Promise<void> => {
   measure()
+  hubUi.bannerH = box.w > 0 ? box.h + GAP : 0
   const key = `${box.x},${box.y},${box.w},${box.h}`
   if (key === lastKey) return
   lastKey = key
   clearBanner(BANNER_ID)
-  if (box.w > 0 && !isDev) void requestBanner(BANNER_ID)
+  // The box is drawn (v-if) on the next tick: the SDK looks the element up by
+  // id when asked, so asking before it exists got no ad at all.
+  await nextTick()
+  if (box.w > 0 && !isDev && document.getElementById(BANNER_ID)) void requestBanner(BANNER_ID)
 }
 const schedule = (): void => {
   if (timer) clearTimeout(timer)
-  timer = setTimeout(refresh, 250)
+  timer = setTimeout(() => { void refresh() }, 250)
 }
 
 onMounted(() => {
   // After the panel's own enter transition has put it in place.
-  setTimeout(refresh, 300)
+  setTimeout(() => { void refresh() }, 300)
   window.addEventListener('resize', schedule)
 })
 onUnmounted(() => {
   if (timer) clearTimeout(timer)
   window.removeEventListener('resize', schedule)
+  hubUi.bannerH = 0
   clearBanner(BANNER_ID)
 })
 </script>

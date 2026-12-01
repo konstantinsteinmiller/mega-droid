@@ -33,7 +33,9 @@ export const hubUi = reactive({
   /** Every place of this build, in the hall's order. */
   places: [] as PlaceView[],
   /** Pip has supplies to offer (a rewarded ad is ready): his "!" shows. */
-  pipReady: false
+  pipReady: false,
+  /** Height (px) of the station banner on screen, with its gap (0 = none): the level badge stacks above it. */
+  bannerH: 0
 })
 
 /** What is open over the walk: Pip's supplies, the records' leaderboard. */

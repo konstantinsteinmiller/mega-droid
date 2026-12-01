@@ -62,7 +62,7 @@ describe('result screen: opens at once, no ad in front of it', () => {
     const m = await load()
     await m.finishMission(true, tally)
     expect(h.adCalls).toBe(0)
-    expect(h.marks).toBe(0) // the pacing slot is left for Continue
+    expect(h.marks).toBe(0) // the pacing slot is left for the next level
     expect(m.flow.modal).toBe('results')
     expect(m.flow.results?.success).toBe(true)
     expect(h.happy).toBe(1) // CrazyGames happytime on a win
@@ -99,7 +99,7 @@ describe('result screen: opens at once, no ad in front of it', () => {
   })
 })
 
-describe('Continue: the ad, then the hub', () => {
+describe('Continue: straight home; the ad belongs to the next level', () => {
   beforeEach(() => {
     h.adMs = 0
     h.canShow = true
@@ -109,36 +109,9 @@ describe('Continue: the ad, then the hub', () => {
   })
   afterEach(() => { vi.useRealTimers() })
 
-  it('closes the screen, plays the due interstitial, and only then goes home', async () => {
+  it('closes the screen and goes home with no ad, even when one is due', async () => {
     const m = await load()
     await m.finishMission(true, tally)
-    h.adMs = 150
-    const left = m.leaveResults()
-    // The screen is gone before the ad opens, and the hub waits for the ad.
-    expect(m.flow.modal).toBe('')
-    expect(m.isAdShowing.value).toBe(true)
-    expect(h.hubs).toBe(0)
-    expect(m.flow.screen).toBe('mission')
-    await left
-    expect(m.isAdShowing.value).toBe(false)
-    expect(h.adCalls).toBe(1)
-    expect(h.marks).toBe(1) // the shared pacing clock restarts
-    expect(h.hubs).toBe(1)
-    expect(m.flow.screen).toBe('hub')
-  })
-
-  it('offers the break after a failed mission as well', async () => {
-    const m = await load()
-    await m.finishMission(false, tally)
-    await m.leaveResults()
-    expect(h.adCalls).toBe(1)
-    expect(m.flow.screen).toBe('hub')
-  })
-
-  it('goes straight home when the pacing says no ad is due', async () => {
-    const m = await load()
-    await m.finishMission(true, tally)
-    h.canShow = false
     await m.leaveResults()
     expect(h.adCalls).toBe(0)
     expect(h.marks).toBe(0)
@@ -146,12 +119,30 @@ describe('Continue: the ad, then the hub', () => {
     expect(m.flow.screen).toBe('hub')
   })
 
-  it('a double tap on Continue asks for one ad and builds one hub', async () => {
+  it('a loaded level shows the due interstitial before the first frame, and marks the pacing clock', async () => {
+    const m = await load()
+    const order: string[] = []
+    const fake = {} as never
+    m.registerModeFactories(async () => { order.push(`built ${h.adCalls}`); return fake }, () => fake)
+    h.adMs = 20
+    await m.startMission(m.flow.quest!)
+    expect(h.adCalls).toBe(1)
+    expect(h.marks).toBe(1)
+    expect(m.flow.screen).toBe('mission')
+    expect(m.isAdShowing.value).toBe(false)
+  })
+
+  it('a resume from a snapshot shows no ad', async () => {
+    const m = await load()
+    m.registerModeFactories(async () => ({}) as never, () => ({}) as never)
+    await m.startMission(m.flow.quest!, { quest: m.flow.quest } as never)
+    expect(h.adCalls).toBe(0)
+  })
+
+  it('a double tap on Continue builds one hub', async () => {
     const m = await load()
     await m.finishMission(true, tally)
-    h.adMs = 50
     await Promise.all([m.leaveResults(), m.leaveResults()])
-    expect(h.adCalls).toBe(1)
     expect(h.hubs).toBe(1)
   })
 
@@ -203,11 +194,11 @@ describe('the Fortress won: the ad, then the ending (#102), then its card', () =
     return { m, order, profile, end: (c: 'ngplus' | 'lab') => onEnd!(c) }
   }
 
-  it('plays the interstitial, then the ending instead of the hub', async () => {
+  it('goes to the ending instead of the hub (no ad on Continue)', async () => {
     const { m, order } = await fortress()
     await m.finishMission(true, tally)
     await m.leaveResults()
-    expect(order).toEqual(['ending after 1 ad'])
+    expect(order).toEqual(['ending after 0 ad'])
     expect(m.flow.screen).toBe('ending')
   })
 

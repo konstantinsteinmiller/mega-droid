@@ -582,6 +582,15 @@ export const startMission = async (quest: Quest, snapshot: MissionSnapshot | nul
     await afterPaint()
     app.setWanted(false)
     const m = await missionFactory(quest, snapshot, (p) => { flow.loadProgress = p })
+    // The break between levels (#ads): the level is built, the player has not
+    // played a frame of it. A resume (reload mid-mission) is no new level.
+    // `showMidgameAd` freezes the loop and the audio, and the music starts
+    // only after it, so the ad's hard stop cannot silence the level.
+    if (!snapshot && !(import.meta.env.DEV && testRun) && canShowInterstitial()) {
+      markInterstitialShown()
+      await showMidgameAd()
+    }
+    await waitForAdGate()
     flow.quest = quest
     flow.modal = ''
     flow.results = null
@@ -675,8 +684,8 @@ export interface MissionTally {
 
 /** Mission over (success = objective done and beamed out). XP and bolts from
  *  kills were already granted live; this pays the QUEST reward on top, saves,
- *  and reveals the results. The interstitial comes AFTER them, on Continue
- *  (`leaveResults`). */
+ *  and reveals the results. The interstitial no longer runs here or on
+ *  Continue: it plays when the NEXT level has loaded (`startMission`). */
 export const finishMission = async (success: boolean, tally: MissionTally): Promise<void> => {
   const quest = flow.quest
   if (!quest) return
@@ -739,12 +748,15 @@ export const finishMission = async (success: boolean, tally: MissionTally): Prom
   writeSnapshot(null)
   ensureJobs()
   saveProfile()
-  void flushSaveNow()
+  // Level exit once the special-weapon tutorial is done: a checkpoint push
+  // (paced to the portal's 30 s write limit). Before that the plain save above
+  // rides the autosave.
+  if (profile.world.tutorialDone) void flushSaveNow()
   const results: ResultsData = {
     quest, success, xp, bolts, kills: tally.kills, chests: tally.chests, items, levelBefore,
     levelAfter: profile.level, seconds: tally.seconds, weapon, unlocked
   }
-  // No ad of our own here (it plays after Continue), but an ad another
+  // No ad of our own here (it plays when the next level loads), but an ad another
   // placement started may still be up, and the results must not open under it.
   await waitForAdGate()
   flow.results = results
@@ -785,20 +797,29 @@ const waitForAdGate = async (): Promise<void> => {
   }
 }
 
+/** Autosave cadence: the player's progress is saved every 30 s (and the push to
+ *  the portal's `sdk.data` is itself paced to at most one write per 30 s). */
+export const AUTOSAVE_MS = 30_000
+let autosaveTimer: ReturnType<typeof setInterval> | null = null
+export const startAutosave = (): void => {
+  if (autosaveTimer || import.meta.env.VITEST) return
+  autosaveTimer = setInterval(() => {
+    if (document.visibilityState === 'hidden' || flow.loading) return
+    if (flow.screen !== 'mission' && flow.screen !== 'hub') return
+    if (import.meta.env.DEV && testRun) return
+    saveProfile()
+    void flushSaveNow()
+  }, AUTOSAVE_MS)
+}
+startAutosave()
+
 /** True from Continue until the hub is up, so a double tap asks for one ad. */
 let leavingResults = false
 
 /**
- * Continue on the result screen: close it, play the interstitial if one is
- * due, and only then go home. Every mission end offers this break, won or
- * failed; the shared pacing clock (`canShowInterstitial`) decides whether an
- * ad actually runs.
- *
- * The screen closes FIRST, so the ad never opens on top of it (portal QA). The
- * mission stays frozen behind the ad: `showMidgameAd` flips `isAdShowing`
- * before its first await, which suspends the loop and the audio. Going home
- * AFTER the ad also brings the music back: the ad hard-stops it and clears the
- * play intent, and `goHub` starts the hub track.
+ * Continue on the result screen: close it and go home (or on to the debrief /
+ * ending). No interstitial here: the break moved to the start of the next
+ * level (`startMission`). An ad another placement left up still finishes first.
  */
 export const leaveResults = async (): Promise<void> => {
   if (import.meta.env.DEV && testRun) return leaveTestRun()
@@ -806,10 +827,6 @@ export const leaveResults = async (): Promise<void> => {
   leavingResults = true
   flow.modal = ''
   try {
-    if (canShowInterstitial()) {
-      markInterstitialShown()
-      await showMidgameAd()
-    }
     await waitForAdGate()
   } finally {
     leavingResults = false

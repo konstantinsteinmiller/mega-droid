@@ -251,6 +251,7 @@ const load = async (world?: Record<string, unknown>) => {
   prof.loadProfile()
   const flowMod = await import('@/game/flow')
   flowMod.__resetIntro()
+  flowMod.__setIntroProbe(async () => true)
   const intros: FakeIntro[] = []
   const builds: Array<{ quest: { template: string }; resolve: (m: unknown) => void; mode: { disposed: boolean; dispose(): void } }> = []
   const hubMode = { hub: true }
@@ -286,6 +287,18 @@ describe('the intro director', () => {
     h.modes.length = 0
   })
   afterEach(() => drainPersist())
+
+  it('a failing frame probe skips the intro and builds the tutorial', async () => {
+    const { flowMod, intros, builds } = await load()
+    flowMod.__setIntroProbe(async () => false)
+    const boot = flowMod.createBootMode()
+    await vi.waitFor(() => expect(builds).toHaveLength(1))
+    expect(intros.length).toBe(0)
+    expect(builds).toHaveLength(1)
+    expect(builds[0]!.quest.template).toBe('tutorial')
+    builds[0]!.resolve(null)
+    await boot
+  })
 
   it('a first-timer boots into the intro; the tutorial builds behind it once it starts', async () => {
     const { flowMod, intros, builds } = await load()

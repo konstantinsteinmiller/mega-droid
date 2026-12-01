@@ -360,6 +360,41 @@ const leaveTestRun = async (): Promise<void> => {
   await router.push({ name: 'levels', query: router.currentRoute.value.query })
 }
 
+/** Median frame gap (ms) above which the intro is skipped (~ under 40 fps). */
+const INTRO_MAX_FRAME_MS = 25
+const INTRO_PROBE_FRAMES = 24
+const INTRO_PROBE_TIMEOUT_MS = 900
+
+/**
+ * A very short probe during the cold load: the median rAF gap over ~24 frames
+ * (a hidden tab or no rAF reads as fine; a 900 ms cap bounds the wait, and a
+ * probe that cannot even finish in that time counts as a weak device).
+ * The first frames are dropped, since they carry the page's own startup work.
+ */
+let introProbe: () => Promise<boolean> = () => new Promise((resolve) => {
+  if (typeof requestAnimationFrame !== 'function' || typeof document === 'undefined' || document.hidden) return resolve(true)
+  const gaps: number[] = []
+  let last = 0
+  const verdict = (): boolean => {
+    const g = gaps.slice(3).sort((a, b) => a - b)
+    if (g.length < 4) return false
+    return g[g.length >> 1] <= INTRO_MAX_FRAME_MS
+  }
+  let done = false
+  const timer = setTimeout(() => { done = true; resolve(verdict()) }, INTRO_PROBE_TIMEOUT_MS)
+  const tick = (now: number): void => {
+    if (done) return
+    if (last) gaps.push(now - last)
+    last = now
+    if (gaps.length >= INTRO_PROBE_FRAMES) { done = true; clearTimeout(timer); resolve(verdict()); return }
+    requestAnimationFrame(tick)
+  }
+  requestAnimationFrame(tick)
+})
+
+/** For tests: replace the frame probe. */
+export const __setIntroProbe = (f: () => Promise<boolean>): void => { introProbe = f }
+
 /** Build the first scene (a resumed mission, the tutorial or the hub). Async:
  *  a mission build is time-sliced so the boot loader keeps moving. */
 export const createBootMode = async (onProgress?: (p01: number) => void): Promise<import('./engine/app').GameMode> => {
@@ -369,7 +404,13 @@ export const createBootMode = async (onProgress?: (p01: number) => void): Promis
   // awaited, a no-op on every build without a portal board. The save is
   // hydrated by now (main.ts awaits it before the App mounts).
   if (!isCheatedSave()) void joinPortalBoard(lifetimeXp())
-  const t = (import.meta.env.DEV && await testBootTarget()) || bootTarget(INTRO_ENABLED && !!introFactory)
+  let t = (import.meta.env.DEV && await testBootTarget()) || bootTarget(INTRO_ENABLED && !!introFactory)
+  // A weak device would stutter through the cutscene: a short frame probe
+  // decides, and a failing device goes straight to the tutorial.
+  if (t.kind === 'intro' && !(await introProbe())) {
+    performance.mark('boot:intro-skipped-weak-device')
+    t = { kind: 'mission', quest: tutorialQuest(), snapshot: null }
+  }
   if (t.kind === 'intro') {
     const m = await beginIntro(false)
     onProgress?.(1)

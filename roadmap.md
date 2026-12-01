@@ -594,6 +594,21 @@ Wait for my "go" to start implementation, ask to review the decisions first.
 - [ ] #22
 - [ ] #22
 
+- [ ] #Mobile do the Age rating form for me, you know the game, it should be 13+ as no
+  direct data is collected aside from the ad networks, find out which data
+  they collect and fill it correctly in brave, remove china mainland. do the
+  new screenshots in the right screenshots formats for App store, save them in
+  src/assets/promotion/app-store and upload to app store. choose the best
+  scenes from the game, like 1 puzzle with a crate golem in attack mode, 1 platforming level with the hammers, 1
+  cart ride, 2 bosses (grand master bot and blaze master) and 1 screenshot of
+  the show fight in the tutorial level with a big guarddroid on the side that launches a ranged attack. update the privacy answers and update
+  the privacy declarations in website-hyperg8 project, the leaderboard names
+  are all generated and never take users names (except maybe on CG). I will
+  play the Testflight version in the meantime. Ignore                           
+  MATCH_GIT_BASIC_AUTHORIZATION exposure, its not an important secret. finish   
+  also the EU trader status and the China AI-content and accessibility forms    
+  please for me.
+
 - [ ] #SPEEDRUN Ask MegaMan speedrunners and streamers to play Mega Droid. Ask Mega man youtube players/reviewers.
 
 - [x] #Fun1 Show an animated hard hart pulling out a green level up icon from under 

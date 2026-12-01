@@ -66,3 +66,36 @@ html:is(:lang(ja), :lang(zh), :lang(ko)) body *
   letter-spacing: 0 !important
 html:is(:lang(th), :lang(hi), :lang(ar)) body *
   font-style: normal !important
+
+// Scrollbars: one machined rail for the whole game, never the browser default.
+// Chromium / Safari get the ::-webkit-scrollbar parts; Firefox (no such
+// pseudo-elements) gets the standard properties. Both are never set together:
+// Chrome 121+ lets scrollbar-color override the pseudo-elements.
+@supports selector(::-webkit-scrollbar)
+  *::-webkit-scrollbar
+    width: 12px
+    height: 12px
+
+  *::-webkit-scrollbar-track
+    background: var(--ui-ink)
+    border-left: 1px solid color-mix(in srgb, var(--ui-cyan) 28%, transparent)
+    box-shadow: inset 0 0 6px rgba(0, 0, 0, 0.6)
+
+  *::-webkit-scrollbar-thumb
+    background: linear-gradient(90deg, var(--ui-cyan), var(--ui-blue))
+    border: 2px solid var(--ui-ink)
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ui-cyan-hi) 60%, transparent)
+
+    &:hover
+      background: linear-gradient(90deg, var(--ui-cyan-hi), var(--ui-cyan))
+
+    &:active
+      background: var(--ui-gold)
+
+  *::-webkit-scrollbar-corner
+    background: var(--ui-ink)
+
+@supports not selector(::-webkit-scrollbar)
+  *
+    scrollbar-width: thin
+    scrollbar-color: var(--ui-cyan) var(--ui-ink)

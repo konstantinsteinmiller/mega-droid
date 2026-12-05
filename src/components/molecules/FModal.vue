@@ -5,6 +5,8 @@ import FTabs, { type TabOption } from '@/components/atoms/FTabs.vue'
 import GameIcon from '@/components/icons/GameIcon.vue'
 import { sfx } from '@/game/audio/sfx'
 import { acquireModalOpen } from '@/use/useModalState'
+import { isSdkActive, requestBanner, clearBanner } from '@/use/useCrazyGames'
+import { isCrazyWeb } from '@/use/useUser'
 
 const { t } = useI18n()
 
@@ -17,6 +19,9 @@ interface Props {
   closeOnBackdrop?: boolean
   tabs?: TabOption[]
   activeTab?: string | number
+  /** Room for a CrazyGames banner under the modal, where it fits without
+   *  making the modal scroll (a menu, never over gameplay). */
+  banner?: boolean
 }
 
 const props = withDefaults(defineProps<Props>(), {
@@ -95,6 +100,91 @@ onUnmounted(() => {
   observer = null
 })
 
+// ─── Fit: the whole modal, ribbon included, inside the window ───────────────
+//
+// The container is zoomed (`--ui-scale`) and engines disagree on how a
+// percentage `max-height` meets `zoom` (Safari resolves it before the zoom,
+// so a scaled modal could overflow and centring pushed the ribbon off the
+// top: CG QA, iPad and the CG iframe). The room is measured in screen px and
+// handed over as a px length divided by the zoom actually applied, which
+// every engine scales the same way.
+const rootRef = ref<HTMLElement | null>(null)
+const containerRef = ref<HTMLElement | null>(null)
+const contentRef = ref<HTMLElement | null>(null)
+const bannerBox = ref<{ w: number; h: number } | null>(null)
+const BANNER_ID = 'fmodal-banner'
+const BANNER_GAP = 10
+/** CrazyGames' fixed banner sizes, largest first. */
+const BANNER_SIZES = [{ w: 728, h: 90 }, { w: 468, h: 60 }, { w: 320, h: 50 }]
+const bannerPreview = import.meta.env.DEV && typeof location !== 'undefined' && new URLSearchParams(location.search).has('bannerpreview')
+const bannerOn = (): boolean => !!props.banner && ((isCrazyWeb && isSdkActive.value) || bannerPreview)
+
+const zoomOf = (el: HTMLElement): number => {
+  const z = parseFloat(getComputedStyle(el).zoom || '1')
+  return Number.isFinite(z) && z > 0 ? z : 1
+}
+/** The room the modal's box has, in screen px, with `reserve` px kept free under it. */
+const roomFor = (root: HTMLElement, reserve: number): number => {
+  const cs = getComputedStyle(root)
+  return root.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom) - reserve
+}
+const applyFit = (root: HTMLElement, box: HTMLElement, reserve: number): void => {
+  const h = Math.max(0, roomFor(root, reserve) / zoomOf(box))
+  box.style.setProperty('--fmodal-fit', `${Math.floor(h)}px`)
+}
+
+let lastBannerKey = ''
+const fit = (): void => {
+  const root = rootRef.value
+  const box = containerRef.value
+  if (!root || !box) return
+  let pick: { w: number; h: number } | null = null
+  if (bannerOn()) {
+    const content = contentRef.value
+    for (const s of BANNER_SIZES) {
+      if (s.w > window.innerWidth - 2 * BANNER_GAP) continue
+      // Try it: a banner that would make the menu scroll is not worth it.
+      applyFit(root, box, s.h + BANNER_GAP)
+      if (!content || content.scrollHeight <= content.clientHeight + 1) { pick = s; break }
+    }
+  }
+  applyFit(root, box, pick ? pick.h + BANNER_GAP : 0)
+  const key = pick ? `${pick.w}x${pick.h}` : ''
+  if (key === lastBannerKey) return
+  lastBannerKey = key
+  bannerBox.value = pick
+  clearBanner(BANNER_ID)
+  // The box mounts on the next tick; the SDK looks it up by id.
+  if (pick && !bannerPreview) void nextTick(() => { if (document.getElementById(BANNER_ID)) void requestBanner(BANNER_ID) })
+}
+const fitSoon = (): void => { void nextTick(fit) }
+let fitObserver: ResizeObserver | null = null
+const startFit = async (): Promise<void> => {
+  await nextTick()
+  fitObserver?.disconnect()
+  if (typeof ResizeObserver === 'function') {
+    fitObserver = new ResizeObserver(fit)
+    if (rootRef.value) fitObserver.observe(rootRef.value)
+    if (contentRef.value?.firstElementChild) fitObserver.observe(contentRef.value.firstElementChild)
+  }
+  fit()
+}
+const stopFit = (): void => {
+  fitObserver?.disconnect(); fitObserver = null
+  if (lastBannerKey) clearBanner(BANNER_ID)
+  lastBannerKey = ''
+  bannerBox.value = null
+}
+watch(() => props.modelValue, (open) => { if (open) void startFit(); else stopFit() })
+onMounted(() => {
+  window.addEventListener('resize', fitSoon)
+  if (props.modelValue) void startFit()
+})
+onUnmounted(() => {
+  window.removeEventListener('resize', fitSoon)
+  stopFit()
+})
+
 const close = (): void => emit('update:modelValue', false)
 const handleTabChange = (val: string | number): void => emit('update:activeTab', val)
 </script>
@@ -113,15 +203,16 @@ const handleTabChange = (val: string | number): void => emit('update:activeTab',
     )
       div.f-modal(
         v-if="modelValue"
+        ref="rootRef"
         v-bind="$attrs"
-        :style="{ '--fmodal-header-overlap': headerOverlap + 'px' }"
+        :style="{ '--fmodal-header-overlap': headerOverlap + 'px', '--fmodal-banner': bannerBox ? (bannerBox.h + BANNER_GAP) + 'px' : '0px' }"
         role="dialog"
         aria-modal="true"
       )
         //- Backdrop
         div.f-modal__backdrop(@click="isClosable && closeOnBackdrop && close()")
 
-        div.f-modal__container(:class="{ 'f-modal__container--tabbed': tabs && tabs.length > 0 }")
+        div.f-modal__container(ref="containerRef" :class="{ 'f-modal__container--tabbed': tabs && tabs.length > 0 }")
           //- Header (title ribbon or tab bar). Lives IN the layout flow so it
           //- can never be pushed above the viewport's top edge.
           div.f-modal__header(
@@ -152,12 +243,24 @@ const handleTabChange = (val: string | number): void => emit('update:activeTab',
             div.f-modal__frame
               //- Scrollable content. Top padding is the MEASURED header
               //- overhang plus a gap — never a guess.
-              div.f-modal__content
+              div.f-modal__content(ref="contentRef")
                 slot
 
               //- Footer — pinned, collapses out of layout when empty.
               div.f-modal__footer
                 slot(name="footer")
+
+        //- Keeps the banner's strip free: centred together with the modal,
+        //- so the modal always ends above the strip.
+        div.f-modal__banner-room(v-if="bannerBox" aria-hidden="true")
+        //- The banner's box, in the strip kept free under the modal (screen
+        //- px, outside the zoom: the SDK fills it at its own size).
+        div.f-modal__banner(
+          v-if="bannerBox"
+          :id="BANNER_ID"
+          :class="{ preview: bannerPreview }"
+          :style="{ width: bannerBox.w + 'px', height: bannerBox.h + 'px' }"
+        )
 </template>
 
 <style scoped lang="sass">
@@ -171,9 +274,13 @@ const handleTabChange = (val: string | number): void => emit('update:activeTab',
   // rectangle with the result buttons floating on top.
   z-index: 110
   display: flex
+  flex-direction: column
   align-items: center
-  justify-content: center
-  padding: calc(clamp(0.4rem, 2vw, 1rem) + env(safe-area-inset-top, 0px)) calc(clamp(0.4rem, 2vw, 1rem) + env(safe-area-inset-right, 0px)) calc(clamp(0.4rem, 2vw, 1rem) + env(safe-area-inset-bottom, 0px)) calc(clamp(0.4rem, 2vw, 1rem) + env(safe-area-inset-left, 0px))
+  // `safe`: a modal taller than the window starts at the top instead of
+  // overflowing both edges (the ribbon was the part that got cut).
+  justify-content: safe center
+  // Room above for the ribbon's glow, on every screen.
+  padding: calc(clamp(0.6rem, 2vw, 1rem) + env(safe-area-inset-top, 0px)) calc(clamp(0.4rem, 2vw, 1rem) + env(safe-area-inset-right, 0px)) calc(clamp(0.4rem, 2vw, 1rem) + env(safe-area-inset-bottom, 0px)) calc(clamp(0.4rem, 2vw, 1rem) + env(safe-area-inset-left, 0px))
 
 .f-modal__backdrop
   position: absolute
@@ -187,14 +294,31 @@ const handleTabChange = (val: string | number): void => emit('update:activeTab',
   zoom: var(--ui-scale, 1)
   display: flex
   flex-direction: column
+  flex: 0 1 auto
+  min-height: 0
   width: 100%
   max-width: min(42rem, 96vw)
-  max-height: 100%
+  // Measured room (`fit()`), px already divided by the zoom; 100% until then.
+  max-height: var(--fmodal-fit, 100%)
 
 // A tabbed modal keeps one height for every tab, so its tab bar stays put
 // instead of jumping as a short tab re-centres it (playtest 2026-10-06).
 .f-modal__container--tabbed
-  height: min(36rem, 100%)
+  height: min(36rem, var(--fmodal-fit, 100%))
+
+.f-modal__banner-room
+  flex: none
+  height: var(--fmodal-banner, 0px)
+
+.f-modal__banner
+  position: absolute
+  left: 50%
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 4px)
+  translate: -50% 0
+  z-index: 5
+  &.preview
+    outline: 2px dashed #ffd84a
+    background: rgba(255, 216, 74, 0.12)
 
 .f-modal__header
   position: relative
@@ -338,14 +462,14 @@ const handleTabChange = (val: string | number): void => emit('update:activeTab',
 // ─── Short viewports (landscape phone, embedded iframe) ─────────────────────
 // Claim the full short axis so the header is never pushed off-screen and the
 // dead space above the modal collapses.
+// The modal is as tall as its content (it used to be stretched to the full
+// height, an empty frame with the ribbon pressed to the top edge: CG QA).
 @media (max-height: 520px)
   .f-modal
-    align-items: stretch
-    padding-block: calc(0.3rem + env(safe-area-inset-top, 0px)) calc(0.3rem + env(safe-area-inset-bottom, 0px))
+    padding-block: calc(0.5rem + env(safe-area-inset-top, 0px)) calc(0.3rem + env(safe-area-inset-bottom, 0px))
 
   .f-modal__container
     max-width: min(46rem, 98vw)
-    max-height: 100%
 
   .f-modal__ribbon-text
     font-size: clamp(0.85rem, 3.4vh, 1.2rem)

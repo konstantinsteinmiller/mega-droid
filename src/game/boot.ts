@@ -6,8 +6,11 @@ import { bakeTextures, loadTextureOverrides } from './world/textures'
 import type { Mission } from './sim/mission'
 import { HubMode } from './sim/hub'
 import { app, type GameMode } from './engine/app'
-import { initProfile } from './state/profile'
-import { registerModeFactories, createBootMode, ensureJobs, bootTarget, INTRO_ENABLED } from './flow'
+import { initProfile, profile } from './state/profile'
+import { installPlaytestLog } from './playtestLog'
+import { exposeAnalytics } from '@/use/useAnalytics'
+import { isLocalhost } from '@/utils/isLocalhost'
+import { registerModeFactories, createBootMode, ensureJobs, bootTarget, INTRO_ENABLED, flow } from './flow'
 import { installSynth, loadSfxOverrides } from './audio/synth'
 import { loadDebriefModule, loadEndingModule, loadIntroModule, loadMissionModule, preloadUiChunks } from './lazy'
 
@@ -164,6 +167,10 @@ export const primeGame = (onProgress: (p01: number) => void): Promise<void> => {
     initProfile()
     ensureJobs()
     installSynth()
+    // Playtest events (#Analytics-1): the quit point and the session totals
+    // on teardown; the in-memory log readable on a developer's machine only.
+    installPlaytestLog(() => flow.screen, () => ({ level: profile.level, masters: profile.world.bosses.length }))
+    if (isLocalhost()) exposeAnalytics()
     // Drop-in files (only those that exist; see game/assets/overrides.ts).
     // (The SFX files follow once the first scene is up, below.) The detail
     // maps must land before the atlas bakes, and cost nothing when there are none.

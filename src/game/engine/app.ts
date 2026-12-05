@@ -1,6 +1,10 @@
 import { PerspectiveCamera, Scene } from 'three'
 import { getRenderer, resizeRenderer, fovForAspect } from './renderer'
-import { frameStart, frameEnd, phaseStart, phaseEnd } from '@/use/usePerfProbe'
+import { sampleOutlineFrame } from './outlineWatch'
+import { frameStart, frameEnd, phaseStart, phaseEnd, isPerfProbeEnabled } from '@/use/usePerfProbe'
+
+/** Probe runs only: publish the last frame's draw calls and triangles. */
+const COUNT_DRAWS = isPerfProbeEnabled()
 
 /**
  * ─── The game loop ───────────────────────────────────────────────────────────
@@ -141,6 +145,7 @@ class GameApp {
     // Perf seam (`?perfprobe=1`, see PERF-LEDGER.md): a const-false no-op in
     // every player's session.
     frameStart(now)
+    sampleOutlineFrame(dtMs)
     this.acc += dt
     let n = 0
     phaseStart('step')
@@ -152,7 +157,14 @@ class GameApp {
     phaseEnd('step')
     if (n === MAX_STEPS) this.acc = 0
     phaseStart('draw')
+    if (COUNT_DRAWS) getRenderer().info.reset()
     mode.render(this.acc / STEP, dt)
+    if (COUNT_DRAWS) {
+      const i = getRenderer().info.render
+      const w = window as unknown as Record<string, unknown>
+      w.__draws = { calls: i.calls, triangles: i.triangles }
+      w.__perfMode = mode
+    }
     phaseEnd('draw')
     frameEnd()
   }

@@ -1,5 +1,10 @@
 <template lang="pug">
-  ul.checklist(v-if="hud.checklist.length && hud.phase === 'play'" :aria-label="t('train.checklist')")
+  ul.checklist(
+    v-if="hud.checklist.length && hud.phase === 'play'"
+    ref="list"
+    :aria-label="t('train.checklist')"
+    :style="topPx !== null ? { top: topPx + 'px' } : undefined"
+  )
     li(v-for="c in hud.checklist" :key="c.id")
       button.item(
         type="button"
@@ -14,6 +19,7 @@
 </template>
 
 <script setup lang="ts">
+import { nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { hud } from '@/game/state/hud'
 import { currentMission } from '@/game/boot'
@@ -32,6 +38,54 @@ const ICON: Partial<Record<string, GameIconName>> = {
   charge: 'bolt', block: 'shield', slide: 'dodge', gel: 'flask', gap: 'up', weapon: 'buster'
 }
 const point = (id: string) => currentMission()?.pointToLesson(id as TrainId)
+
+/**
+ * Where the rail starts: a clear gap under the status buttons, MEASURED. A
+ * guessed `top` ran into the key pills (F2 / F1 / P) that hang under those
+ * buttons on desktop, and into the Pause button on a tablet (CG QA): the
+ * buttons grow with the screen, the pills come and go with the device.
+ */
+const GAP = 10
+const list = ref<HTMLElement | null>(null)
+const topPx = ref<number | null>(null)
+const place = (): void => {
+  const el = list.value
+  const status = document.querySelector<HTMLElement>('.top-status')
+  const host = el?.offsetParent as HTMLElement | null
+  if (!el || !status || !host) { topPx.value = null; return }
+  let bottom = status.getBoundingClientRect().bottom
+  for (const c of status.querySelectorAll<HTMLElement>('*')) {
+    const r = c.getBoundingClientRect()
+    if (r.height > 0) bottom = Math.max(bottom, r.bottom)
+  }
+  topPx.value = Math.round(bottom - host.getBoundingClientRect().top + GAP)
+}
+const placeSoon = (): void => { void nextTick(place) }
+let ro: ResizeObserver | null = null
+let timer: ReturnType<typeof setInterval> | null = null
+onMounted(() => {
+  window.addEventListener('resize', placeSoon)
+  window.addEventListener('orientationchange', placeSoon)
+  // The status bar mounts beside this one and its font loads late: a slow
+  // re-check catches what no event reports (cheap: a handful of rects).
+  timer = setInterval(place, 1000)
+  placeSoon()
+})
+watch(() => hud.checklist.length > 0 && hud.phase === 'play', (on) => {
+  ro?.disconnect(); ro = null
+  if (!on) return
+  void nextTick(() => {
+    const status = document.querySelector('.top-status')
+    if (status && typeof ResizeObserver === 'function') { ro = new ResizeObserver(placeSoon); ro.observe(status) }
+    place()
+  })
+}, { immediate: true })
+onUnmounted(() => {
+  window.removeEventListener('resize', placeSoon)
+  window.removeEventListener('orientationchange', placeSoon)
+  if (timer) clearInterval(timer)
+  ro?.disconnect()
+})
 </script>
 
 <style scoped lang="sass">

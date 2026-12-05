@@ -1,3 +1,4 @@
+import { isLocalhost } from '@/utils/isLocalhost'
 import { ref } from 'vue'
 import { flow, startMission, storyFor, leaveResults, debriefLive, endingLive } from '../flow'
 import { currentMission } from '../boot'
@@ -86,7 +87,7 @@ const direct = (): void => {
 let badge: HTMLDivElement | null = null
 let badgeTimer: ReturnType<typeof setTimeout> | null = null
 const say = (text: string, hold = 3000): void => {
-  if (typeof document === 'undefined') return
+  if (typeof document === 'undefined' || !isLocalhost()) return
   if (!badge) {
     badge = document.createElement('div')
     badge.setAttribute('style', 'position:fixed;left:50%;top:8px;transform:translateX(-50%);z-index:99999;padding:4px 12px;border-radius:12px;background:rgba(10,14,30,.85);color:#7df;font:600 13px system-ui,sans-serif;pointer-events:none;letter-spacing:.04em')

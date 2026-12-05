@@ -35,6 +35,21 @@ describe('cheat toggle (use/useCheats.ts)', () => {
     expect(m.cheatUi.toast).toBe('cheat.off')
   })
 
+  it('off localhost (a portal, production) the cheat still toggles but shows no toast', async () => {
+    vi.stubGlobal('location', { ...window.location, hostname: 'mega-droid.crazygames.com', search: '', hash: '' })
+    try {
+      const m = await import('@/use/useCheats')
+      m.cheatUi.toast = ''
+      const was = m.isCheat.value
+      m.toggleCheat()
+      expect(m.isCheat.value).toBe(!was)
+      expect(m.cheatUi.toast).toBe('')
+      m.toggleCheat()
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  })
+
   it('only in succession, and never while typing in a text field', async () => {
     const m = await import('@/use/useCheats')
     type('cmoxnc')

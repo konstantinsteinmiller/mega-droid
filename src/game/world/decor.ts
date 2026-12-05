@@ -3,6 +3,7 @@ import { mulberry32 } from './rng'
 import { DECOR, SECTOR_DECOR, type DecorKind } from '../models/decorProps'
 import type { SectorId } from './themes'
 import { RAIL_POST_H } from '../models/gantryCrane'
+import { liteDecor } from '../engine/sceneTier'
 
 /**
  * ─── Where each level's set dressing stands (#114) ───────────────────────────
@@ -272,6 +273,13 @@ export const planDecor = (map: MapData, sector: SectorId): DecorPlan => {
 const planDecorUncached = (map: MapData, sector: SectorId): DecorPlan => {
   const t: Terrain | undefined = map.terrain
   if (!t) return { props: [], cranes: [] }
+  const plan = planDecorFull(map, sector, t)
+  // Lighter scenes (`engine/sceneTier.ts`): no set-dressing props, in the
+  // mesh and the sim alike. The cranes stay: one holds the tutorial's golem.
+  return liteDecor() ? { ...plan, props: [] } : plan
+}
+
+const planDecorFull = (map: MapData, sector: SectorId, t: Terrain): DecorPlan => {
   // The Scrapyard's only terrain map is the tutorial (its jobs are the
   // labyrinth, which has none): the level and the mission plan alike.
   const tutorial = sector === 'scrapyard'

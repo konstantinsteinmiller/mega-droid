@@ -17,16 +17,17 @@ import { watchContextLoss } from './glContext'
 let renderer: WebGLRenderer | null = null
 
 /**
- * The canvas's pixel ratio: exactly the display's own ratio, on every device
- * class. Drawing below it (the old 1-or-2 rule, #121) had the browser stretch
- * a 780 px buffer over a 3× phone's 1170 device px, and every outline went
- * soft. A weak device pays for its pixels elsewhere (no MSAA, no shadows),
- * never with resolution; nothing here supersamples above native either, so
- * there is no extra to trim. `weak` stays in the signature so a future
- * supersampling tier can only ever ADD to the device ratio.
+ * The canvas's pixel ratio: the display's own ratio, except on a WEAK device
+ * (weak GPU, little RAM or few cores), where it is capped at 2 (user decision,
+ * 2026-12-04). A 3x phone then draws 2x: 56 % fewer pixels for a picture that
+ * is slightly softer than native. The HUD and all text are DOM and stay at the
+ * display's full resolution. Never below 1.
  */
-export const pixelRatioFor = (deviceRatio: number, _weak: boolean): number =>
-  Math.max(1, deviceRatio || 1)
+export const WEAK_DPR_CAP = 2
+export const pixelRatioFor = (deviceRatio: number, weak: boolean): number => {
+  const native = Math.max(1, deviceRatio || 1)
+  return weak ? Math.min(native, Math.max(WEAK_DPR_CAP, 1)) : native
+}
 
 export const dprCap = (): number =>
   pixelRatioFor(window.devicePixelRatio || 1, deviceClass() === 'weak')

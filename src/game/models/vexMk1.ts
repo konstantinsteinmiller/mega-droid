@@ -1,5 +1,5 @@
 import { BufferGeometry, Float32BufferAttribute, Mesh, MeshToonMaterial, SphereGeometry, Vector3 } from 'three'
-import { RigBuilder, sph, ell, cap, torus, rcyl, rcone, rbox, dome, paintBy, xform, stripUv, pose, nudge, scaleBone, type Rig, type V3 } from './kit'
+import { atFullDetail, RigBuilder, sph, ell, cap, torus, rcyl, rcone, rbox, dome, paintBy, xform, stripUv, pose, nudge, scaleBone, type Rig, type V3 } from './kit'
 import { toonRamp } from './toon'
 import { frac, type EnemyMotion } from './motion'
 import type { BossAct } from './bosses'
@@ -160,7 +160,7 @@ const PUFFS = 3
 const FINGERS = 3
 
 /** Dr. Vex's machine: the Mk-I hover pod (see the block comment above). */
-export const buildVex = (): Rig => {
+const buildVexAt = (): Rig => {
   const b = new RigBuilder()
   b.bone('body', null, [0, 0, 0])
     .bone('dome', 'body', [0, 0.62, 0])
@@ -609,3 +609,6 @@ export const poseVex = (rig: Rig, t: number, act: BossAct, k: number, m?: EnemyM
   pose(rig, 'handL', 0, 0, -0.2 + tele * Math.sin(t * 16) * 0.3 + shake)
   pose(rig, 'handR', 0, 0, 0.2 - tele * Math.sin(t * 16) * 0.3 - shake)
 }
+
+/** Parts fitted face-to-face: always built at full detail (kit `atFullDetail`). */
+export const buildVex = (): Rig => atFullDetail(() => buildVexAt())

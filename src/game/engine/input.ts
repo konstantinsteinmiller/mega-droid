@@ -423,14 +423,12 @@ export const attachInput = (surface: HTMLElement, input: Input, opts: InputOptio
     let dx = x - input.joyOriginX
     let dy = y - input.joyOriginY
     const l = Math.hypot(dx, dy)
-    // Drag the origin along when the thumb overshoots, so the stick never
-    // "sticks" at the rim — the Brawl Stars / Blades floating-stick feel.
+    // The base stays LOCKED where the thumb first landed (CG QA: a base that
+    // followed the finger read as a broken stick). A thumb past the rim pins
+    // the knob to the rim in its direction: full speed, base unmoved.
     if (l > joyR) {
-      const k = (l - joyR) / l
-      input.joyOriginX += dx * k
-      input.joyOriginY += dy * k
-      dx = x - input.joyOriginX
-      dy = y - input.joyOriginY
+      dx *= joyR / l
+      dy *= joyR / l
     }
     input.joyX = dx / joyR
     input.joyY = dy / joyR

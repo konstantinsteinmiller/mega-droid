@@ -1,5 +1,5 @@
 <template lang="pug">
-  FModal(:model-value="open" :title="t('levelUp.title')" :is-closable="false")
+  FModal(:model-value="open" :title="t('levelUp.title')" :is-closable="false" banner)
     div.lu(ref="root" :class="{ busy, finished: allDone }")
       div.top
         //- The level being SPENT, not the level reached: with three banked it

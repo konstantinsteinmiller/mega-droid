@@ -64,7 +64,7 @@ const layout = (): void => {
   zones.topClear = clear
 }
 
-onMounted(() => { off = addHudTicker(layout) })
+onMounted(() => { off = addHudTicker(layout, { measuresFirst: true }) })
 onUnmounted(() => {
   off?.()
   zones.rects = {}

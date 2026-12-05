@@ -3,7 +3,7 @@ import {
   Group, LineBasicMaterial, LineSegments, Mesh, MeshBasicMaterial, PlaneGeometry, RepeatWrapping, SRGBColorSpace,
   SphereGeometry, type Material
 } from 'three'
-import { rbox, rcyl, torus, sph, cap, xform, paint, merge, rcone } from './kit'
+import { atFullDetail, rbox, rcyl, torus, sph, cap, xform, paint, merge, rcone } from './kit'
 import { toonVC, glowVC, outlineMat } from './toon'
 
 /**
@@ -570,7 +570,7 @@ export interface Street {
 
 /** `low` (budget phones, `engine/quality.ts`): a third of the rain, fewer
  *  puddles, half-size backdrop textures. */
-export const buildStreet = (opts: { low?: boolean; keepParts?: boolean } = {}): Street => {
+const buildStreetAt = (opts: { low?: boolean; keepParts?: boolean } = {}): Street => {
   const low = !!opts.low
   const root = new Group()
   const toon: BufferGeometry[] = []
@@ -753,3 +753,6 @@ export const disposeStreet = (s: Street): void => {
     if (mat && (mat instanceof MeshBasicMaterial || mat instanceof LineBasicMaterial) && !mat.vertexColors) mat.dispose()
   })
 }
+
+/** Parts fitted face-to-face: always built at full detail (kit `atFullDetail`). */
+export const buildStreet = (opts: { low?: boolean; keepParts?: boolean } = {}): Street => atFullDetail(() => buildStreetAt(opts))

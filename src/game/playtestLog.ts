@@ -1,0 +1,208 @@
+// ─── Playtest event recording (#Analytics-1) ────────────────────────────────
+//
+// What a Poki Player Fit test should answer about Mega Droid, at scale: where
+// players quit, how often and from what Flux goes down in each mission, how
+// long a mission takes, how long a player stands still after landing, how
+// many supply chests they find, and how far a session gets.
+//
+// Two outlets, neither load-bearing:
+//
+//   1. `track()` (`use/useAnalytics.ts`): every build. The in-memory ring QA
+//      reads on a device (`window.__analytics` on localhost), plus the host's
+//      generic event sink if it has one.
+//   2. `PokiSDK.measure()`: Poki builds only. The Fit test's Events table shows
+//      ONE row per (category, what) with Started / Completed / Failed counts
+//      and nothing else (custom actions are accepted and never displayed). So:
+//      - a mission is a real funnel row: `start`, then `complete` (cleared) or
+//        `fail` (abandoned);
+//      - everything else is a MILESTONE row, a `start` + `complete` pair sent
+//        together, whose Gameplays count is "how many sessions got here";
+//      - numbers (minutes, seconds, %) travel as BUCKETED labels in `what`, so
+//        the table sorted by name reads as a histogram per mission.
+//      Labels must never contain "/" or "^" (the SDK drops the event), and
+//      must stay stable across versions or the funnels break.
+//
+// Never throws, never awaits: it sits on the mission boundary, on Flux going
+// down and on page teardown.
+
+import { track } from '@/use/useAnalytics'
+import { pokiMeasure } from '@/utils/pokiPlugin'
+import { isPoki } from '@/use/useUser'
+import type { Quest } from '@/game/data/quests'
+
+/** What took Flux down. `fall`: a pit off the level's edge. */
+export type DownCause = 'machine' | 'boss' | 'hazard' | 'fall' | 'other'
+export type MissionResult = 'clear' | 'quit'
+
+/** Where the live mission is, read only at teardown (no per-frame cost). */
+export interface LiveMission {
+  room: number
+  rooms: number
+}
+
+// ─── Buckets (labels are part of the data contract: never rename) ───────────
+
+const bucket = (v: number, edges: number[], unit: string): string => {
+  for (let i = 0; i < edges.length; i++) {
+    if (v < edges[i]!) return `${i === 0 ? 0 : edges[i - 1]}-${edges[i]}${unit}`
+  }
+  return `${edges[edges.length - 1]}${unit}+`
+}
+/** Minutes in a mission. */
+export const timeBucket = (seconds: number): string => bucket(seconds / 60, [1, 2, 3, 5, 8, 12, 20], 'm')
+/** Seconds from landing to the first input. */
+export const inputBucket = (seconds: number): string => bucket(seconds, [1, 2, 3, 5, 10, 20, 30], 's')
+/** Downs in a session. */
+export const downsBucket = (n: number): string => (n <= 2 ? String(n) : n <= 4 ? '3-4' : n <= 9 ? '5-9' : '10+')
+/** Share of a mission's supply chests opened; '' when it has none. */
+export const chestBucket = (opened: number, total: number): string => {
+  if (total <= 0) return ''
+  const p = Math.round((Math.min(opened, total) / total) * 100)
+  if (p === 0) return '0pct'
+  if (p === 100) return '100pct'
+  return p <= 25 ? '1-25pct' : p <= 50 ? '26-50pct' : p <= 75 ? '51-75pct' : '76-99pct'
+}
+/** A mission's stable id: the tutorial, a story stage by its sector, a job by sector and kind. */
+export const missionKey = (q: Pick<Quest, 'kind' | 'template' | 'sector'>): string =>
+  q.template === 'tutorial' ? 'tutorial' : q.kind === 'story' ? q.sector : `${q.sector}-${q.template}`
+
+// ─── State ──────────────────────────────────────────────────────────────────
+
+interface Current {
+  key: string
+  downs: number
+  /** Mission clock (s) when Flux landed; null until then. */
+  landedAt: number | null
+  inputSent: boolean
+}
+
+const session = { downs: 0, ended: false }
+let current: Current | null = null
+/** The last mission that ended, for a quit on its results screen. */
+let lastKey = ''
+let live: (() => LiveMission | null) | null = null
+let installed = false
+
+const measure = (category: string, what: string, action: string): void => {
+  if (!isPoki) return
+  try { pokiMeasure(category, what, action) } catch { /* never load-bearing */ }
+}
+/** A milestone row: Gameplays = sessions that reached it. */
+const milestone = (category: string, what: string): void => {
+  measure(category, what, 'start')
+  measure(category, what, 'complete')
+}
+
+// ─── The game's hooks ───────────────────────────────────────────────────────
+
+/** A mission was built and entered. */
+export const missionStart = (quest: Quest, resumed: boolean): void => {
+  const key = missionKey(quest)
+  current = { key, downs: 0, landedAt: null, inputSent: false }
+  track('mission_start', { mission: key, level: quest.level, resumed })
+  measure('mission', key, 'start')
+}
+
+/** Flux is down on the floor (beam-in over): the first-input clock starts. */
+export const missionLanded = (missionSeconds: number): void => {
+  if (current && current.landedAt === null) current.landedAt = missionSeconds
+}
+
+/** The player's first real input since landing (sent once per mission). */
+export const firstInput = (missionSeconds: number): void => {
+  const c = current
+  if (!c || c.inputSent || c.landedAt === null) return
+  c.inputSent = true
+  const s = Math.max(0, missionSeconds - c.landedAt)
+  track('first_input', { mission: c.key, seconds: s })
+  milestone('first-input', `${c.key}-${inputBucket(s)}`)
+}
+
+/** Flux went down. */
+export const playerDown = (cause: DownCause, room: number, missionSeconds: number): void => {
+  session.downs++
+  const c = current
+  if (c) c.downs++
+  const key = c?.key ?? 'none'
+  track('down', { mission: key, cause, room, seconds: missionSeconds })
+  milestone('down', `${key}-${cause}`)
+}
+
+/** The mission ended: cleared (beamed out with the objective done) or abandoned. */
+export const missionEnd = (result: MissionResult, seconds: number, chestsOpened: number, chestsTotal: number): void => {
+  const c = current
+  if (!c) return
+  current = null
+  lastKey = c.key
+  const chests = chestBucket(chestsOpened, chestsTotal)
+  track('mission_end', { mission: c.key, result, seconds, downs: c.downs, chestsPct: chestsTotal > 0 ? Math.round((chestsOpened / chestsTotal) * 100) : undefined })
+  measure('mission', c.key, result === 'clear' ? 'complete' : 'fail')
+  milestone('mission-time', `${c.key}-${result}-${timeBucket(seconds)}`)
+  milestone('mission-downs', `${c.key}-${result}-${downsBucket(c.downs)}`)
+  if (result === 'clear' && chests) milestone('chests', `${c.key}-${chests}`)
+}
+
+/** The live mission's position, for the quit point (cleared on dispose). */
+export const setLiveMission = (fn: (() => LiveMission | null) | null): void => { live = fn }
+
+/**
+ * The session is ending (tab hidden or page torn down): where the player
+ * quit, and the session totals. Once per page: a player who switches tabs and
+ * comes back already counted as gone, and a second "quit" would double-count.
+ */
+/** Session totals read at teardown: they only ever grow within a session, so
+ *  the value at the end IS the session's highest. */
+export interface SessionPeak {
+  /** Flux's level. */
+  level: number
+  /** Core Masters down: how far the story got. */
+  masters: number
+}
+
+export const sessionEnd = (where: string, peak: SessionPeak | null = null): void => {
+  if (session.ended) return
+  session.ended = true
+  const c = current
+  let pos: LiveMission | null = null
+  try { pos = live?.() ?? null } catch { pos = null }
+  // After a mission (its results, the way home): named by it.
+  const quitAt = c ? `${c.key}-r${pos?.room ?? 'x'}` : where === 'mission' && lastKey ? `${lastKey}-after` : where
+  track('session_end', {
+    where: c ? 'mission' : where,
+    mission: c?.key,
+    room: pos?.room,
+    progress01: pos && pos.rooms > 0 ? pos.room / pos.rooms : undefined,
+    peakLevel: peak?.level,
+    masters: peak?.masters,
+    downs: session.downs
+  })
+  milestone('quit', quitAt)
+  milestone('session-downs', downsBucket(session.downs))
+  if (peak) {
+    milestone('session-peak-level', `lv${peak.level}`)
+    milestone('session-masters', `m${peak.masters}`)
+  }
+}
+
+/**
+ * Hook the teardown (App boot, once). `pagehide` is the one event a closing
+ * tab reliably fires (unload is not, on mobile); a tab going hidden is the
+ * last sure moment on a phone, where the page may be killed without either.
+ * `where` names the screen when no mission is live.
+ */
+export const installPlaytestLog = (where: () => string, peak: () => SessionPeak): void => {
+  if (installed || typeof window === 'undefined') return
+  installed = true
+  const end = (): void => { try { sessionEnd(where(), peak()) } catch { /* never load-bearing */ } }
+  window.addEventListener('pagehide', end)
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') end() })
+}
+
+/** Test seam. */
+export const __resetPlaytestLog = (): void => {
+  session.downs = 0
+  session.ended = false
+  current = null
+  lastKey = ''
+  live = null
+}

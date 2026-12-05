@@ -9,6 +9,7 @@ import { rcyl, cap, rbox, xform, paint, paintBy, merge, sph, torus } from '../mo
 import { mulberry32 } from './rng'
 import { wallPipe, wallPipeY } from './wallPipe'
 import { noSlice, type Slice } from '../engine/slicer'
+import { liteDecor } from '../engine/sceneTier'
 
 /**
  * ─── Static level geometry ───────────────────────────────────────────────────
@@ -217,6 +218,8 @@ export const buildLevel = async (
   map: MapData, theme: Theme, slice: Slice = noSlice, onProgress: (f01: number) => void = () => {}
 ): Promise<LevelMeshes> => {
   const rng = mulberry32(map.seed ^ 0x5eed)
+  /** Lighter scenes (`engine/sceneTier.ts`): no purely decorative parts. */
+  const LITE = liteDecor()
   // The same rounded pieces (wall caps, baseboards, pilasters…) repeat
   // hundreds of times. Generate each shape once, painted, and clone it per
   // placement: a copy of a few arrays instead of a fresh lathe every time.
@@ -301,15 +304,15 @@ export const buildLevel = async (
         const ox = e.n[0] * inset
         const oz = e.n[2] * inset
         // Rounded top cap + baseboard (the "no hard edges" rule for walls).
-        decor[o]!.push(xform(piece('capTop', () => paint(cap(0.2, CELL - 0.4, 10, 3), theme.trim)), [mx, WALL_H, mz], alongX ? [0, 0, Math.PI / 2] : [Math.PI / 2, 0, 0]))
-        decor[o]!.push(xform(piece('baseboard', () => paint(baseboardGeo(), theme.wallLow)), [mx + ox, 0.14, mz + oz], alongX ? [0, 0, Math.PI / 2] : [Math.PI / 2, 0, 0]))
+        if (!LITE) decor[o]!.push(xform(piece('capTop', () => paint(cap(0.2, CELL - 0.4, 10, 3), theme.trim)), [mx, WALL_H, mz], alongX ? [0, 0, Math.PI / 2] : [Math.PI / 2, 0, 0]))
+        if (!LITE) decor[o]!.push(xform(piece('baseboard', () => paint(baseboardGeo(), theme.wallLow)), [mx + ox, 0.14, mz + oz], alongX ? [0, 0, Math.PI / 2] : [Math.PI / 2, 0, 0]))
         // Light strips in rooms, pipes now and then.
         if (c === Cell.Room && rng() < 0.45) {
-          glows[o]!.push(xform(piece('strip', () => paint(cap(0.07, 1.1, 8, 2), theme.accent)), [mx + e.n[0] * 0.12, 2.95, mz + e.n[2] * 0.12], alongX ? [0, 0, Math.PI / 2] : [Math.PI / 2, 0, 0]))
+          if (!LITE) glows[o]!.push(xform(piece('strip', () => paint(cap(0.07, 1.1, 8, 2), theme.accent)), [mx + e.n[0] * 0.12, 2.95, mz + e.n[2] * 0.12], alongX ? [0, 0, Math.PI / 2] : [Math.PI / 2, 0, 0]))
         } else if (rng() < 0.25) {
           // Over head height, both ends back in the wall (`wallPipe.ts`).
           const py = wallPipeY(0, WALL_H, rng())
-          if (py !== null) decor[o]!.push(...wallPipe(mx, mz, e.n, py, alongX, theme.pipe, theme.pilaster))
+          if (py !== null && !LITE) decor[o]!.push(...wallPipe(mx, mz, e.n, py, alongX, theme.pipe, theme.pilaster))
         }
       }
       await slice()
@@ -318,7 +321,7 @@ export const buildLevel = async (
   }
 
   // Pilasters on every wall corner.
-  for (const { x, z, owner: o } of corners.values()) {
+  for (const { x, z, owner: o } of LITE ? [] : corners.values()) {
     decor[o]!.push(xform(piece('pilaster', () => paint(wallPilasterGeo(), theme.pilaster)), [x, (WALL_H + 0.25) / 2, z]))
     decor[o]!.push(xform(piece('pilasterCap', () => paint(sph(0.34, 14, 8), theme.trim)), [x, WALL_H + 0.25, z]))
     await slice()

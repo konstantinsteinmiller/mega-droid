@@ -1,6 +1,6 @@
 <template lang="pug">
-  div.scene-root
-    div.canvas-host(ref="canvasHost")
+  div.scene-root(:class="{ 'small-pf': playfieldStyle, 'weak-fx': CALM_HUD }")
+    div.canvas-host(ref="canvasHost" :style="playfieldStyle")
     //- The mission's gestures, and the walk through the lab (#173).
     div.input-surface(v-show="flow.screen === 'mission' || flow.screen === 'hub'" ref="surface")
     div.hud-layer(v-if="flow.screen === 'mission'" :class="{ cine: hud.phase === 'beamOut' || hud.introCine || (hud.freezeKind && hud.freezeFrame !== 'fp') }")
@@ -39,6 +39,8 @@ import { useI18n } from 'vue-i18n'
 import InputGlyph from '@/components/hud/InputGlyph.vue'
 import { loadMissionHud, loadMissionOverlays, loadGameModals, loadEndingLayer, loadDebriefLayer } from '@/game/lazy'
 import { app } from '@/game/engine/app'
+import { deviceClass } from '@/use/deviceProfile'
+import { smallPlayfieldEnabled, measureInsets, playfieldOffset, type PlayfieldInsets } from '@/game/engine/smallPlayfield'
 import {
   attachInput, isPointerLocked, releasePointerLock, requestPointerLock, unlockedRecently
 } from '@/game/engine/input'
@@ -78,6 +80,29 @@ registerGameCheats()
 const canvasHost = ref<HTMLElement | null>(null)
 const surface = ref<HTMLElement | null>(null)
 const optionsOpen = ref(false)
+
+// The smaller playfield (weak touch devices, behind a build flag): during live
+// play the canvas leaves out the strips the HUD covers.
+const SMALL_PF = smallPlayfieldEnabled()
+// Weak devices: the HUD's always-running decorative loops stand still (see
+// the global style block below). `?hudfx=off|on` forces it.
+const CALM_HUD = ((): boolean => {
+  const q = new URLSearchParams(window.location.search).get('hudfx')
+  return q === 'off' ? true : q === 'on' ? false : deviceClass() === 'weak'
+})()
+const pfInsets = ref<PlayfieldInsets>({ top: 0, bottom: 0 })
+const playfieldStyle = computed(() => {
+  const i = pfInsets.value
+  if (!SMALL_PF || flow.screen !== 'mission' || hud.phase !== 'play' || (!i.top && !i.bottom)) return null
+  return { top: `${i.top}px`, bottom: `${i.bottom}px` }
+})
+watch(playfieldStyle, (st) => { playfieldOffset.top = st ? pfInsets.value.top : 0 }, { immediate: true })
+let pfTimer = 0
+const remeasurePlayfield = () => {
+  if (flow.screen !== 'mission') return
+  const next = measureInsets()
+  if (next.top !== pfInsets.value.top || next.bottom !== pfInsets.value.bottom) pfInsets.value = next
+}
 let detachInput: (() => void) | null = null
 /** How long back / close stay guarded after the capture is LOST (ms). */
 const LOCK_LOSS_GRACE_MS = 2500
@@ -173,6 +198,10 @@ const onWindowBlur = () => holdToSkip(false)
 onMounted(async () => {
   if (!canvasHost.value || !surface.value) return
   app.attach(canvasHost.value)
+  if (SMALL_PF) {
+    pfTimer = window.setInterval(remeasurePlayfield, 1000)
+    window.addEventListener('resize', remeasurePlayfield)
+  }
   detachInput = attachInput(surface.value, input, {
     fireMode: () => currentMission()?.wantsFire() ?? false,
     // Capture the mouse only over live play: never under a modal or an ad.
@@ -355,6 +384,8 @@ onUnmounted(() => {
   window.removeEventListener('blur', onWindowBlur)
   app.setWanted(false)
   app.detach()
+  window.clearInterval(pfTimer)
+  window.removeEventListener('resize', remeasurePlayfield)
 })
 </script>
 
@@ -386,6 +417,17 @@ onUnmounted(() => {
 .canvas-host
   position: absolute
   inset: 0
+// The smaller playfield's strips: the loader's night blue and grid lines
+// behind the HUD, where the canvas no longer reaches.
+.small-pf
+  background: radial-gradient(circle at 50% 40%, #1d2f63 0%, #111d42 52%, #0a1224 100%)
+  &::before
+    content: ''
+    position: absolute
+    inset: 0
+    background-image: linear-gradient(rgba(120, 160, 230, 0.16) 2px, transparent 2px), linear-gradient(90deg, rgba(120, 160, 230, 0.16) 2px, transparent 2px)
+    background-size: 32px 32px
+    pointer-events: none
   :deep(canvas)
     display: block
     width: 100%
@@ -416,4 +458,25 @@ onUnmounted(() => {
     opacity: 0
     visibility: hidden
     transition: opacity 0.35s, visibility 0s linear 0.35s
+</style>
+
+<style lang="sass">
+// ─── Calm HUD on weak devices (2026-12-04) ──────────────────────────────────
+// Every running CSS animation costs a style recalc and a repaint each frame
+// (perf trace: ~13 recalcs a frame on a weak phone). These loops are pure
+// decoration that runs the whole mission, so a weak device shows them at
+// rest. Warnings (low health, the clock's hurry, the target blink, the gel
+// and bolt nudges) and teaching cues (demo finger, press and hold glyphs,
+// the compass turn nudge, control hints) keep moving: they tell the player
+// something.
+.scene-root.weak-fx
+  .training-frame .vignette,
+  .locator .bob,
+  .locator .halo,
+  .checklist .item.current,
+  .atlas-say .bubble.gold,
+  .loot-card.up,
+  .ctx-btn,
+  .exit-skip .game-icon
+    animation: none !important
 </style>

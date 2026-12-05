@@ -343,3 +343,33 @@ describe('the tour on screen', () => {
     expect(profile.tips['lesson:upgrade']).toBe(true)
   })
 })
+
+describe("Pip's catch-up line", () => {
+  let w: VueWrapper | null = null
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    vi.stubGlobal('requestAnimationFrame', () => 0)
+    vi.stubGlobal('cancelAnimationFrame', () => {})
+  })
+  afterEach(() => {
+    w?.unmount(); w = null
+    document.body.innerHTML = ''
+    hubLesson.catchUp = false
+    vi.unstubAllGlobals()
+    vi.useRealTimers()
+  })
+
+  it('clears by itself within 5 s, even while the tour still waits at the Workshop step (CG QA soft-lock)', async () => {
+    w = mount(HubLesson, { attachTo: document.body })
+    vi.advanceTimersByTime(900)
+    hubLesson.catchUp = true
+    hubLesson.step = 'workshop'
+    hubTab.value = 'hero' // the player opened the Armory instead
+    await nextTick()
+    expect(document.querySelector('.pip-say')).not.toBeNull()
+    vi.advanceTimersByTime(5000)
+    await nextTick()
+    expect(hubLesson.step).not.toBeNull()
+    expect(document.querySelector('.pip-say')).toBeNull()
+  })
+})

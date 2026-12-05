@@ -88,6 +88,21 @@ describe('the resting joystick', () => {
     expect(input.moveX).toBe(0)
   })
 
+  it('the base stays locked where the thumb landed, however far the finger drags (CG QA)', () => {
+    pointer('pointerdown', 250, 120)
+    pointer('pointermove', 600, 120)
+    pointer('pointermove', 250, 500)
+    expect(input.joyOriginX).toBe(250)
+    expect(input.joyOriginY).toBe(120)
+    // Past the rim: full push, knob pinned to the rim in the finger's direction.
+    expect(Math.hypot(input.joyX, input.joyY)).toBeCloseTo(1, 5)
+    expect(input.moveY).toBeLessThan(-0.9)
+    // Back toward the start: the stick eases off at once (a dragged base
+    // would still be far away and read a push the other way).
+    pointer('pointermove', 255, 120)
+    expect(Math.abs(input.moveX)).toBeLessThan(0.05)
+  })
+
   it('without a resting stick (radius 0) nothing is grabbed from afar', () => {
     input.joyHomeR = 0
     pointer('pointerdown', 144, 296)

@@ -5,7 +5,7 @@ import { breakDecor, decorTargets, decorHit, DECOR_BOLTS, type DecorDrop, type D
 import { RoomCrane, CRANE_G } from './roomCrane'
 import { SQUASH_HAZARDS, SQUASH_DUR, SQUASH_LIFT, SQUASH_SPRING, SQUASH_FLAT_W, SQUASH_FLAT_Y, squashY } from './squash'
 import {
-  Scene, PerspectiveCamera, Fog, HemisphereLight, DirectionalLight, Color, Vector3,
+  Scene, PerspectiveCamera, Fog, HemisphereLight, DirectionalLight, Color, Vector3, Vector2,
   Mesh, RingGeometry, CylinderGeometry, MeshBasicMaterial, AdditiveBlending, DoubleSide, Group, AmbientLight,
   Frustum, Matrix4, Sphere, WebGLRenderTarget, Quaternion, Euler, Shape, ShapeGeometry, type Object3D
 } from 'three'
@@ -87,6 +87,10 @@ import { rollItem, type Item } from '../data/items'
 import { flow, finishMission, retryFromSnapshot, copyBossWeapon } from '../flow'
 import { showBanner, clearBanner } from '../state/banner'
 import { DEFEAT_DELAY, SINK_S } from './respawn'
+import { armOutlineWatch } from '../engine/outlineWatch'
+import { isolateSceneMaterials } from '../models/toon'
+import { playfieldOffset } from '../engine/smallPlayfield'
+import * as playtest from '../playtestLog'
 import { rescueLanding } from './rescueSpot'
 import { ExitRun, ExitCamera, planExit, newExitPose, PAD_R, type ExitEvent, type ExitHost } from './exitRun'
 import { cineWorld, type CineWorld, type CineBox } from './cineCam'
@@ -303,6 +307,7 @@ export interface PlayerState {
 }
 
 const _v3 = new Vector3()
+const _projSize = new Vector2()
 const _qy = new Quaternion()
 const _e = new Euler()
 const _up = new Vector3(0, 1, 0)
@@ -496,6 +501,12 @@ export class Mission implements GameMode, CombatHost, ObjectiveHost, ExitHost, T
   xp = 0
   kills = 0
   chestsOpened = 0
+  /** Flux's room for the playtest log (-1 when unknown): never throws. */
+  private playtestRoom(): number {
+    try { return this.roomAtXZ(this.player.x, this.player.z) } catch { return -1 }
+  }
+  /** What hurt Flux last (#Analytics-1: what took him down). */
+  private lastHitCause: playtest.DownCause = 'other'
   itemsFound: Item[] = []
   objects!: MissionObjects
   quest: Quest | null = null
@@ -1155,6 +1166,8 @@ export class Mission implements GameMode, CombatHost, ObjectiveHost, ExitHost, T
     this.atlasVm = buildAtlas()
     this.atlasVm.root.visible = false
     this.vmScene.add(this.atlasVm.root)
+    // Its own materials: no program switch between the two scenes per frame.
+    isolateSceneMaterials(this.vmScene)
     this.atlasWorld = buildAtlas()
     this.atlasWorld.root.visible = false
     this.tractor = new Mesh(
@@ -1396,6 +1409,10 @@ export class Mission implements GameMode, CombatHost, ObjectiveHost, ExitHost, T
   /** The mission becomes the live mode (`app.setMode`): beam in. A mission can
    *  be built in the background, so nothing player-facing happens earlier. */
   enter(): void {
+    if (this.quest) {
+      playtest.missionStart(this.quest, !!this.setup.snapshot)
+      playtest.setLiveMission(() => ({ room: this.playtestRoom(), rooms: this.level?.rooms?.length ?? 0 }))
+    }
     hud.phase = 'beamIn'
     this.phaseT = 0
     hud.missionBoss = this.boss?.bossId ?? ''
@@ -1591,6 +1608,7 @@ export class Mission implements GameMode, CombatHost, ObjectiveHost, ExitHost, T
       // ── BLOCK ──
       // A Master's homing missile (`noChip`, #188): the shield takes it whole.
       const taken = o.noChip ? 0 : Math.max(1, Math.round(dmg * (1 - cut) * this.stats.blockDmgMul))
+      if (taken > 0) this.lastHitCause = e?.boss ? 'boss' : e ? 'machine' : o.hazard ? 'hazard' : 'other'
       c.power -= dmg * 0.45 * this.stats.blockCostMul
       c.powerDelay = 0.9
       c.hp -= taken
@@ -1620,6 +1638,7 @@ export class Mission implements GameMode, CombatHost, ObjectiveHost, ExitHost, T
     let taken = dmg * this.stats.damageTakenMul
     if (this.setup.tutorial) taken *= 0.6
     taken = Math.max(1, Math.round(taken))
+    this.lastHitCause = e?.boss ? 'boss' : e ? 'machine' : o.hazard ? 'hazard' : 'other'
     c.hp -= taken
     c.iframes = 0.8
     // A barrel or a press flattens him like a cartoon (#280, #116): no jolt, no shake.
@@ -1838,6 +1857,7 @@ export class Mission implements GameMode, CombatHost, ObjectiveHost, ExitHost, T
     const p = this.player
     const cl = this.climb!
     const dmg = Math.max(1, Math.round(c.maxHp * cl.pitCost))
+    this.lastHitCause = 'fall'
     c.hp -= dmg
     sfx('hurt')
     bark('pit')
@@ -2987,6 +3007,7 @@ export class Mission implements GameMode, CombatHost, ObjectiveHost, ExitHost, T
     this.fumble.reset()
     this.deathT = 0
     hud.phase = 'dead'
+    playtest.playerDown(this.lastHitCause, this.playtestRoom(), this.time)
     // Flux bursts in his own plasma (the kit's core glow)
     this.fx.orbBurst(this.player.x, this.player.y + EYE_H - 0.4, this.player.z, `#${this.vm.coreColor.getHexString()}`, 1.3)
     sfx('death')
@@ -3105,6 +3126,7 @@ export class Mission implements GameMode, CombatHost, ObjectiveHost, ExitHost, T
   retreat(): void {
     if (this.finished) return
     this.finished = true
+    playtest.missionEnd(this.bossWon ? 'clear' : 'quit', this.time, this.chestsOpened, this.objects?.chests?.length ?? 0)
     void finishMission(this.bossWon, this.tally())
   }
 
@@ -3176,6 +3198,7 @@ export class Mission implements GameMode, CombatHost, ObjectiveHost, ExitHost, T
         if (this.finished) return
         this.finished = true
         writeSnapshot(null)
+        playtest.missionEnd('clear', this.time, this.chestsOpened, this.objects?.chests?.length ?? 0)
         void finishMission(true, this.tally())
         break
     }
@@ -3426,6 +3449,10 @@ export class Mission implements GameMode, CombatHost, ObjectiveHost, ExitHost, T
     this.hitStop = Math.max(0, this.hitStop - rawDt)
     this.time += dt
     this.phaseT += dt
+    if (hud.phase === 'play') {
+      const i = this.input
+      if (i.moveX || i.moveY || i.fireHeld || i.blockHeld || i.slideQueued || i.lookDX || i.lookDY || i.weaponQueued || i.tankQueued || i.interactQueued) playtest.firstInput(this.time)
+    }
     const p = this.player
     p.px = p.x
     p.pz = p.z
@@ -4949,6 +4976,8 @@ export class Mission implements GameMode, CombatHost, ObjectiveHost, ExitHost, T
     if (this.phaseT >= BEAM_IN_END) {
       hud.phase = 'play'
       this.phaseT = 0
+      playtest.missionLanded(this.time)
+      armOutlineWatch()
       this.startStoryBeat()
       // The tutorial's start room: the game fires the first charged shot
       // itself, at the side drone, before the player's turn.
@@ -6913,10 +6942,15 @@ export class Mission implements GameMode, CombatHost, ObjectiveHost, ExitHost, T
   /** Project a world point to CSS pixels on the canvas (for the HUD). */
   project(x: number, y: number, z: number, out: { x: number; y: number; visible: boolean }): void {
     _v3.set(x, y, z).project(this.camera)
-    const el = getRenderer().domElement
+    // The canvas's CSS size as last set (`setSize`), not `clientWidth`: a
+    // DOM read here, after the HUD's style writes, forced a style recalc on
+    // every projected marker (perf trace 2026-12-04).
+    const size = getRenderer().getSize(_projSize)
     out.visible = _v3.z < 1 && _v3.z > -1
-    out.x = (_v3.x * 0.5 + 0.5) * el.clientWidth
-    out.y = (-_v3.y * 0.5 + 0.5) * el.clientHeight
+    out.x = (_v3.x * 0.5 + 0.5) * size.x
+    // Over a smaller playfield the canvas starts below the top strip; the
+    // HUD layer still starts at the top of the screen.
+    out.y = (-_v3.y * 0.5 + 0.5) * size.y + playfieldOffset.top
   }
 
   resize(w: number, h: number): void {
@@ -6929,6 +6963,7 @@ export class Mission implements GameMode, CombatHost, ObjectiveHost, ExitHost, T
 
   dispose(): void {
     this.disposed = true
+    playtest.setLiveMission(null)
     this.warmRt?.dispose()
     this.warmRt = null
     // A lesson freeze left mid-way (quit from the pause menu): its cue goes.

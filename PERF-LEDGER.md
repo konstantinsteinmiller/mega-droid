@@ -313,3 +313,113 @@ phone before acting on it.
   the obfuscator is gone (it was already off in every env file).
 - Result (1x, same machine): tutorial built behind the intro 11.8 → 7.2 s.
 - Level meshes are staged too (`buildClimbLevel`'s `hot`, `LevelMeshes.fill`): the tutorial builds the player's room + two doors on first (3 of 12 rooms), the rest after the landing, nearest first, each uploaded as it lands. Every pass walks the whole map in one order and takes the random rolls for every cell, so a room is the same whichever pass makes it; `tests/game/stagedLevel.test.ts` pins that for the tutorial, every stage and a tower run. Level build 2.7 -> 1.3 s (same machine, same session).
+
+## Smaller playfield on weak touch devices (2026-12-04)
+
+Hypothesis: on a phone, cutting the canvas strips the HUD covers solidly
+(top status row; in portrait the bottom control cluster) saves enough pixels
+to matter on weak, fill-bound GPUs. Flag `VITE_SMALLER_SCREEN_WEAK_DEVICES`
+(weak device class + touch), `?playfield=small|full` to force.
+
+Setup: built bundle, `perf-mission.mjs --view 412x915 --dpr 3 --touch
+--gl swiftshader --throttle 4 --query device=weak`, charge-shot room,
+15 s per run, arms alternated.
+
+- Pixel ratio first (is it fill-bound at all?): 3x 2.8 fps, 2x 3.4 fps,
+  1x 4.2 fps. 89 % fewer pixels = +50 % fps: mostly CPU-bound.
+- Small playfield, portrait: canvas 1236x2745 -> 1236x1761 (-36 % pixels).
+  fps 2.1 / 2.5 / 2.4 (full) vs 2.6 / 2.7 / 2.8 (small): median +12 %,
+  frame p50 417 -> 350 ms. Landscape cuts only the top row (~7 %).
+- Verdict: a real but modest win in portrait, near nothing in landscape. Kept
+  behind the flag for a real-device trial; the larger lever is the CPU side
+  (step + draw submission), not pixels.
+
+## Weak devices: what the frame costs, 2x cap, kit detail (2026-12-04)
+
+Same setup as above (412x915 @3x, touch, SwiftShader, 4x CPU, charge-shot room).
+
+- CPU profile of the measured window: the main thread is ~33 % idle and
+  ~33 % "(program)" (waiting on the GPU process); game JS (sim, enemies, HUD)
+  is under 10 %. The frame is bound by drawing, not by script.
+- Draw calls: ~65-80 per frame. The level is already merged to <= 4 draws per
+  room; merging further has nothing to win. Triangles were the cost: ~400k
+  per frame, 43 % of them inverted-hull outlines (same geometry drawn twice),
+  ~115k level decor (+113k outline), one distant skinned model ~36k (+30k).
+- Fixes: weak devices cap the pixel ratio at 2 (user decision); kit round
+  primitives at 0.6x segments on weak devices (`?kitdetail=` pins it; Dr. Vex
+  and the intro street stay full detail, their parts touch when coarser).
+  Geometry suites pass at 0.6 (`VITE_KIT_DETAIL=0.6`).
+
+| arm (3 runs, alternated) | fps | frame p50 | tris |
+|---|---|---|---|
+| before (3x, full detail) | 2.8 / 2.7 / 2.4 | ~370 ms | ~400k |
+| 2x cap | 3.4 / 3.7 / 3.8 | ~260 ms | ~390k |
+| 2x cap + kit 0.6 | 3.9 / 4.5 / 4.1 | ~230 ms | ~265k |
+| + small playfield | 4.0 / 4.2 / 4.7 | ~215 ms | ~265k |
+
+Verdict: +50 % fps from the cap and the detail; kept. The small playfield adds
+little on top once the cap is in. Next: the distant skinned model (built off
+the kit primitives, ~33k + outline) wants a distance LOD or outline cut.
+
+## Bare levels + outline watchdog (2026-12-04)
+
+Weak devices and mid-range touch devices (<= 4 cores or <= 4 GB) build levels
+without purely decorative parts (window trims, wall caps, bands, baseboards,
+wall pipes, light strips, pilasters, set-dressing props; `?decor=`). Weak
+devices still under 15 fps after landing drop the outlines (`?outlines=`).
+Headed weak-phone check (blaze/frost/volt/neon, decor on vs off): no holes or
+floating parts; walls end in flat tops.
+
+| arm (3 runs, alternated) | fps | frame p50 | tris | draws |
+|---|---|---|---|---|
+| before | 3.3 / 3.7 / 1.9 | ~280 ms | ~400k | ~70 |
+| 2x cap | 5.0 / 4.6 / 4.7 | ~200 ms | ~455k | ~67 |
+| + lighter shapes | 5.2 / 5.1 / 5.1 | ~185 ms | ~270k | ~63 |
+| + small playfield | 5.9 / 5.9 / 5.7 | ~167 ms | ~273k | ~70 |
+| + no decor | 7.0 / 6.9 / 6.5 | ~140 ms | ~163k | ~60 |
+| + outlines off (watchdog) | 7.1 / 6.8 / 6.8 | ~145 ms | ~118k | ~47 |
+
+Verdict: bare levels are the biggest single step after the cap (+18 %).
+Outlines off removes another 28 % of triangles but barely moves fps here:
+what remains is per-frame overhead, not geometry. Still under 15 fps in this
+(harsh) emulation, so the watchdog drops outlines as designed.
+
+## Per-frame overhead (2026-12-04)
+
+Real GPU (d3d11), 412x915 @3x touch, 4x CPU, weak settings: the main thread
+was saturated. Trace over 10 s: game JS in rAF ~4.6 s, style recalc ~1.9 s
+(~13 tiny recalcs a frame, mostly inside the browser's own frame update:
+the HUD's CSS/SVG animations), paint + layerize ~1.7 s, layout ~0.6 s.
+
+Fixes:
+- Viewmodel scene gets its own copies of the shared materials
+  (`isolateSceneMaterials`): it has no fog and other lights, so the shared
+  toon/glow/outline materials switched GL program twice a frame and three.js
+  re-derived program parameters per object. `getParameters` 230 -> 53 ms per
+  15 s profile, `getProgram` 184 -> 86 ms.
+- Skinned outlines use their own outline material (no skinned/static switch).
+- Static level meshes skip the per-frame matrix compose (`matrixAutoUpdate`
+  off; room groups stay live for props). `updateMatrixWorld` 664 -> 430 ms.
+- HUD: the zone layout measures before any ticker writes (`measuresFirst`);
+  world-to-screen projection reads the renderer's stored size, not
+  `clientWidth` (a forced style recalc per projected marker).
+- Fix found on the way: projections now add the small playfield's top offset.
+
+A/B (3 runs, alternated, minified): work per frame 12.6 / 10.8 / 9.8 ms ->
+12.2 / 10.5 / 9.0 ms (-3..8 %). fps 35-47 both arms, vsync-quantised: at these
+settings this profile is no longer CPU-limited; the remaining cost on a weak
+GPU is fill/vertex work (see the SwiftShader tables above).
+
+## Calm HUD on weak devices (2026-12-04)
+
+Weak devices stop the HUD's always-running decorative loops (training-frame
+glow, objective-locator bob and halo, checklist ring, Atlas's gold glow, loot
+card glow, interact-button bob, exit-skip breathing; `?hudfx=on|off`).
+Warnings and teaching cues keep moving. Running CSS animations in the
+charge-shot room: 12 -> 5 (all five teaching cues).
+
+Machine heavily loaded during the A/B, so normalised to each arm's own rAF
+script time (unchanged by this): paint -25..30 %, style recalc -0..18 %.
+The ~14 style updates a frame remain: they come from Blink's animation-timing
+step, not from these loops (likely per-frame HUD writes onto elements with
+CSS transitions). Next lever if needed.

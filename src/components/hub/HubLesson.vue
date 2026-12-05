@@ -27,7 +27,7 @@
         GameIcon.gi(name="nut")
         span +{{ grantShown }}
     //- Pip's catch-up: one short line — the gear has fallen behind.
-    div.pip-say(v-if="hubLesson.catchUp && hubLesson.step === 'workshop'" role="status") {{ t('hubLesson.catchUp') }}
+    div.pip-say(v-if="pipSays" role="status") {{ t('hubLesson.catchUp') }}
     span.sr(role="status" aria-live="polite") {{ t(`hubLesson.${hubLesson.step}`) }}
     button.skip(v-if="dimmed" type="button" :aria-label="t('close')" @click="endHubLesson()")
       GameIcon(name="close")
@@ -62,6 +62,28 @@ const { t } = useI18n()
  *  tour waits underneath, invisible, and resumes afterwards. */
 const blocked = computed(() => !!flow.modal || isAnyModalOpen.value || flow.loading || flow.screen !== 'hub')
 const visible = computed(() => !!hubLesson.step && !blocked.value)
+
+/**
+ * Pip's catch-up line: said once, gone after PIP_SAY_MS at the latest. It
+ * used to stay for as long as the tour waited at its Workshop step, so a
+ * player who opened the Armory instead had it parked over the panel's close
+ * button for good (CG QA: read as a soft-lock).
+ */
+const PIP_SAY_MS = 5000
+const pipDue = computed(() => visible.value && hubLesson.catchUp && hubLesson.step === 'workshop')
+const pipSaid = ref(false)
+const pipSays = ref(false)
+let pipTimer: ReturnType<typeof setTimeout> | null = null
+watch(pipDue, (due) => {
+  if (!due) { pipSays.value = false; return }
+  if (pipSaid.value) return
+  pipSaid.value = true
+  pipSays.value = true
+  if (pipTimer) clearTimeout(pipTimer)
+  pipTimer = setTimeout(() => { pipSays.value = false }, PIP_SAY_MS)
+}, { immediate: true })
+// A new catch-up (a later level) may speak again.
+watch(() => hubLesson.catchUp, (on) => { if (!on) pipSaid.value = false })
 /** The spotlight is on: every step but the walk to the forge (`hubLesson.ts`:
  *  the hall's trail leads there while it is 'workshop'). */
 const dimmed = computed(() => visible.value && hubLesson.step !== 'workshop')
@@ -224,6 +246,7 @@ onMounted(() => {
   armStart()
 })
 onUnmounted(() => {
+  if (pipTimer) clearTimeout(pipTimer)
   cancelAnimationFrame(raf)
   if (startTimer !== null) clearTimeout(startTimer)
   if (pulseTimer !== null) clearTimeout(pulseTimer)

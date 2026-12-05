@@ -1,3 +1,4 @@
+import { isLocalhost } from '@/utils/isLocalhost'
 import { defineAsyncComponent, onMounted, onUnmounted, reactive, ref } from 'vue'
 import { devCheatKeys, runDevCheat, tryDebugWord } from '@/use/devCheats'
 import { safeGetBool, safeRemoveItem, safeSetItem } from '@/utils/safeStorage'
@@ -29,8 +30,11 @@ export const toggleCheat = (): boolean => {
   else safeRemoveItem('cheat')
   isCheat.value = on
   if (!on) cheatUi.open = false
-  cheatUi.toast = on ? 'cheat.on' : 'cheat.off'
-  cheatUi.toastAt = Date.now()
+  // The on/off toast is a debug label: localhost only (`utils/isLocalhost`).
+  if (isLocalhost()) {
+    cheatUi.toast = on ? 'cheat.on' : 'cheat.off'
+    cheatUi.toastAt = Date.now()
+  }
   console.warn(`[cheat] ${on ? 'on' : 'off'}`)
   return on
 }

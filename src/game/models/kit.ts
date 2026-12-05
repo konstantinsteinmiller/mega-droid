@@ -6,6 +6,7 @@ import {
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { rigToon, rigGlow, outlineMat } from './toon'
 import type { MeshToonMaterial, MeshBasicMaterial } from 'three'
+import { deviceClass } from '@/use/deviceProfile'
 
 /**
  * ─── Rounded low-poly kit ────────────────────────────────────────────────────
@@ -19,18 +20,61 @@ import type { MeshToonMaterial, MeshBasicMaterial } from 'three'
  * All helpers return indexed geometry WITHOUT uvs, so any mix of them merges.
  */
 
+// ─── Weak-device detail ──────────────────────────────────────────────────────
+//
+// Measured 2026-12-04 (PERF-LEDGER): a mission frame drew ~400k triangles in
+// ~65 draw calls, nearly all of it these primitives and their inverted-hull
+// outlines (which share the geometry, so they shrink with it). On a weak
+// device every round primitive is built with ~0.6x the segments around and
+// along: roughly a third of the triangles, still round under the toon ramp.
+// `?kitdetail=<0.3..1>` pins it (QA, A/B). Resolved once, on first use.
+
+let detail: number | null = null
+export const kitDetail = (): number => {
+  if (detail !== null) return detail
+  let d = 1
+  // Test runs only: the geometry suites re-run at weak detail.
+  const pinned = Number(import.meta.env.VITE_KIT_DETAIL)
+  if (pinned >= 0.3 && pinned <= 1) return (detail = pinned)
+  try {
+    const q = Number(new URLSearchParams(window.location.search).get('kitdetail'))
+    if (q >= 0.3 && q <= 1) d = q
+    else if (deviceClass() === 'weak') d = 0.6
+  } catch { /* no window: full detail */ }
+  return (detail = d)
+}
+/** Build at full detail whatever the device: models whose parts were fitted
+ *  face-to-face at full segments and touch in one plane when coarser. */
+export const atFullDetail = <T>(build: () => T): T => {
+  const was = kitDetail()
+  detail = 1
+  try { return build() } finally { detail = was }
+}
+/** Test seam. */
+export const setKitDetail = (d: number | null): void => { detail = d }
+/** A segment count at the current detail, never below `min`. */
+const sg = (n: number, min: number): number => {
+  const d = kitDetail()
+  return d >= 1 ? n : Math.max(Math.min(n, min), Math.round(n * d))
+}
+/** The same, kept even (a latitude ring on the equator, flat box sides). */
+const sgEven = (n: number, min: number): number => {
+  const d = kitDetail()
+  return d >= 1 ? n : Math.max(Math.min(n, min), 2 * Math.round((n * d) / 2))
+}
+
 export const stripUv = <T extends BufferGeometry>(g: T): T => {
   g.deleteAttribute('uv')
   return g
 }
 
 export const sph = (r: number, ws = 14, hs = 10): BufferGeometry =>
-  stripUv(new SphereGeometry(r, ws, hs))
+  stripUv(new SphereGeometry(r, sg(ws, 6), sgEven(hs, 4)))
 
 /** Ellipsoid — a sphere with per-axis radii. Normals are recomputed after the
  *  non-uniform scale so the shading stays correct. */
 export const ell = (rx: number, ry: number, rz: number, ws = 14, hs = 10): BufferGeometry => {
-  const g = new SphereGeometry(1, ws, hs)
+  const g = new SphereGeometry(1, sg(ws, 6), sgEven(hs, 4))
   g.scale(rx, ry, rz)
   g.computeVertexNormals()
   return stripUv(g)
@@ -38,22 +82,22 @@ export const ell = (rx: number, ry: number, rz: number, ws = 14, hs = 10): Buffe
 
 /** Partial sphere (dome). `thetaLen` is the polar angle covered from the top. */
 export const dome = (r: number, thetaLen = Math.PI / 2, ws = 16, hs = 8): BufferGeometry =>
-  stripUv(new SphereGeometry(r, ws, hs, 0, Math.PI * 2, 0, thetaLen))
+  stripUv(new SphereGeometry(r, sg(ws, 6), sg(hs, 3), 0, Math.PI * 2, 0, thetaLen))
 
 /** Capsule along Y; `len` is the straight middle section. */
 export const cap = (r: number, len: number, rs = 12, cs = 4): BufferGeometry =>
-  stripUv(new CapsuleGeometry(r, Math.max(0.0001, len), cs, rs))
+  stripUv(new CapsuleGeometry(r, Math.max(0.0001, len), sg(cs, 2), sg(rs, 6)))
 
 export const torus = (R: number, r: number, rs = 8, ts = 20, arc = Math.PI * 2): BufferGeometry =>
-  stripUv(new TorusGeometry(R, r, rs, ts, arc))
+  stripUv(new TorusGeometry(R, r, sg(rs, 4), sg(ts, 8), arc))
 
 /** Open cylinder (no caps) — only for parts whose ends are hidden. */
 export const tube = (rt: number, rb: number, h: number, rs = 14): BufferGeometry =>
-  stripUv(new CylinderGeometry(rt, rb, h, rs, 1, true))
+  stripUv(new CylinderGeometry(rt, rb, h, sg(rs, 6), 1, true))
 
 /** Lathe from a profile of `[radius, y]` points, bottom to top. */
 export const lathe = (pts: Array<[number, number]>, segs = 16): BufferGeometry => {
-  const g = new LatheGeometry(pts.map(([r, y]) => new Vector2(Math.max(0, r), y)), segs)
+  const g = new LatheGeometry(pts.map(([r, y]) => new Vector2(Math.max(0, r), y)), sg(segs, 8))
   return stripUv(g)
 }
 
@@ -77,8 +121,9 @@ export const rcyl = (r: number, h: number, bevel = 0.3 * r, segs = 16, bevelStep
   const y0 = -h / 2
   const y1 = h / 2
   const pts: Array<[number, number]> = [[0, y0]]
-  pts.push(...arc(r - b, y0 + b, b, -Math.PI / 2, 0, bevelSteps))
-  pts.push(...arc(r - b, y1 - b, b, 0, Math.PI / 2, bevelSteps))
+  const steps = sg(bevelSteps, 2)
+  pts.push(...arc(r - b, y0 + b, b, -Math.PI / 2, 0, steps))
+  pts.push(...arc(r - b, y1 - b, b, 0, Math.PI / 2, steps))
   pts.push([0, y1])
   return lathe(pts, segs)
 }
@@ -98,7 +143,11 @@ export const rcone = (rb: number, rt: number, h: number, bevel = 0.04, segs = 16
  * a box from a sphere by pushing vertices toward the box surface. The result
  * has continuous normals (no hull cracks) and reads as "pillowy machine block".
  */
-export const rbox = (w: number, h: number, d: number, round = 0.35, ws = 16, hs = 12): BufferGeometry => {
+export const rbox = (w: number, h: number, d: number, round = 0.35, ws = 16, hs = 12): BufferGeometry =>
+  rboxAt(w, h, d, round, sgEven(ws, 8), sgEven(hs, 6))
+
+/** `rbox` at exactly these segment counts (`rboxSplit` indexes its rows). */
+const rboxAt = (w: number, h: number, d: number, round: number, ws: number, hs: number): BufferGeometry => {
   const g = new SphereGeometry(1, ws, hs)
   const pos = g.attributes.position!
   const v = new Vector3()
@@ -128,7 +177,7 @@ export const rbox = (w: number, h: number, d: number, round = 0.35, ws = 16, hs 
 export const rboxSplit = (
   w: number, h: number, d: number, round = 0.35, k = 4, ws = 16, hs = 12
 ): { top: BufferGeometry; bottom: BufferGeometry; y: number; halfD: number } => {
-  const whole = rbox(w, h, d, round, ws, hs)
+  const whole = rboxAt(w, h, d, round, ws, hs)
   const wp = whole.attributes.position!
   const wn = whole.attributes.normal!
   const row = ws + 1
@@ -509,7 +558,7 @@ export class RigBuilder {
       const og = outlineGeos.length === this.parts.length && glowGeos.length === 0
         ? geometry
         : merge(outlineGeos)
-      outline = new SkinnedMesh(og, outlineMat(thickness))
+      outline = new SkinnedMesh(og, outlineMat(thickness, undefined, true))
       outline.bind(skeleton, mesh.bindMatrix)
       outline.frustumCulled = false
       outline.renderOrder = -1

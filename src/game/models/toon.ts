@@ -1,6 +1,6 @@
 import {
   Color, DataTexture, RedFormat, NearestFilter, MeshToonMaterial, MeshBasicMaterial,
-  ShaderMaterial, BackSide, UniformsLib, UniformsUtils, type Material, type Texture
+  ShaderMaterial, BackSide, UniformsLib, UniformsUtils, type Material, type Texture, type Object3D, type Mesh
 } from 'three'
 
 /**
@@ -54,7 +54,38 @@ let vcToon: MeshToonMaterial | null = null
 export const toonVC = (): MeshToonMaterial => {
   if (vcToon) return vcToon
   vcToon = new MeshToonMaterial({ vertexColors: true, gradientMap: toonRamp() })
+  sharedMats.add(vcToon)
   return vcToon
+}
+
+/** The cached materials every level and model shares. */
+const sharedMats = new WeakSet<Material>()
+const sceneCopies = new WeakMap<Material, Material>()
+
+/**
+ * Give a second scene (the first-person viewmodel) its OWN copies of the
+ * shared materials. The viewmodel scene has no fog and other lights, so a
+ * material drawn in both switched its GL program twice a frame, and three.js
+ * re-derived the program parameters for every object drawn after each switch
+ * (CPU profile 2026-12-04). Run once the scene's content is in.
+ */
+export const isolateSceneMaterials = (root: Object3D): void => {
+  const swap = (mat: Material): Material => {
+    if (!sharedMats.has(mat)) return mat
+    let c = sceneCopies.get(mat)
+    if (!c) {
+      c = mat.clone()
+      ;(c as Material & { fog?: boolean }).fog = false
+      if ((mat as ShaderMaterial).isShaderMaterial && (mat as ShaderMaterial).uniforms.uThickness) outlineCopies.push(c as ShaderMaterial)
+      sceneCopies.set(mat, c)
+    }
+    return c
+  }
+  root.traverse((o) => {
+    const m = o as Mesh
+    if (!m.isMesh || !m.material) return
+    m.material = Array.isArray(m.material) ? m.material.map(swap) : swap(m.material)
+  })
 }
 
 const vcMapCache = new Map<Texture, MeshToonMaterial>()
@@ -63,6 +94,7 @@ export const toonVCMap = (map: Texture): MeshToonMaterial => {
   const hit = vcMapCache.get(map)
   if (hit) return hit
   const m = new MeshToonMaterial({ vertexColors: true, gradientMap: toonRamp(), map })
+  sharedMats.add(m)
   vcMapCache.set(map, m)
   return m
 }
@@ -82,6 +114,7 @@ let glowShared: MeshBasicMaterial | null = null
 export const glowVC = (): MeshBasicMaterial => {
   if (glowShared) return glowShared
   glowShared = rigGlow()
+  sharedMats.add(glowShared)
   return glowShared
 }
 
@@ -90,6 +123,7 @@ export const glow = (hex: string): MeshBasicMaterial => {
   const hit = basicCache.get(hex)
   if (hit) return hit
   const m = new MeshBasicMaterial({ color: new Color(hex), toneMapped: false })
+  sharedMats.add(m)
   basicCache.set(hex, m)
   return m
 }
@@ -147,8 +181,26 @@ void main() {
 
 const outlineCache = new Map<string, ShaderMaterial>()
 /** Outline material of a given object-space thickness. Cached per thickness. */
-export const outlineMat = (thickness = 0.03, color: Color = OUTLINE_COLOR): ShaderMaterial => {
-  const key = `${thickness.toFixed(4)}|${color.getHexString()}`
+let outlinesOn = true
+/** Outline copies made for another scene (`isolateSceneMaterials`). */
+const outlineCopies: ShaderMaterial[] = []
+/** Show or hide every cartoon outline, built or still to come (weak-device
+ *  watchdog, `engine/outlineWatch.ts`). A hidden material is skipped by the
+ *  renderer: no draw call, no triangles. */
+export const setOutlinesVisible = (on: boolean): void => {
+  outlinesOn = on
+  for (const m of outlineCache.values()) m.visible = on
+  for (const m of outlineCopies) m.visible = on
+}
+
+/**
+ * `skinned`: a separate material for skinned hulls. One material shared by a
+ * SkinnedMesh and a plain Mesh makes three.js switch its program on every
+ * draw that alternates between them, rebuilding the parameters and cache key
+ * each time (CPU profile 2026-12-04: per-frame `getParameters`).
+ */
+export const outlineMat = (thickness = 0.03, color: Color = OUTLINE_COLOR, skinned = false): ShaderMaterial => {
+  const key = `${thickness.toFixed(4)}|${color.getHexString()}|${skinned ? 's' : 'm'}`
   const hit = outlineCache.get(key)
   if (hit) return hit
   const m = new ShaderMaterial({
@@ -167,6 +219,8 @@ export const outlineMat = (thickness = 0.03, color: Color = OUTLINE_COLOR): Shad
   })
   // Hulls built without the attribute (most props) read 0: no pull.
   ;(m.defaultAttributeValues as Record<string, number[]>).outlinePull = [0]
+  m.visible = outlinesOn
+  sharedMats.add(m)
   outlineCache.set(key, m)
   return m
 }

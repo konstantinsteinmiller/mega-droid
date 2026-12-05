@@ -179,11 +179,18 @@ export const hudLive = {
   spotLit: 0
 }
 
-export const addHudTicker =(fn: HudTicker): (() => void) => {
-  tickers.add(fn)
-  return () => { tickers.delete(fn) }
+/** Tickers that MEASURE the DOM run first, while the styles the last frame
+ *  painted are still clean: a measure after another ticker's style write
+ *  forces a synchronous style recalc (perf trace 2026-12-04: ~13 per frame on
+ *  a weak phone). Writers go in the ordinary set. */
+const readTickers = new Set<HudTicker>()
+export const addHudTicker = (fn: HudTicker, opts: { measuresFirst?: boolean } = {}): (() => void) => {
+  const set = opts.measuresFirst ? readTickers : tickers
+  set.add(fn)
+  return () => { set.delete(fn) }
 }
 export const tickHud = (dt: number): void => {
+  for (const fn of readTickers) fn(dt)
   for (const fn of tickers) fn(dt)
 }
 

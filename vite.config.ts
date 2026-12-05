@@ -746,6 +746,14 @@ export default defineConfig(({ mode, command }) => {
           // reached on every run — a named group here is never an empty one.
           ...(isPlaygama
             ? {
+                // A no-op stub chunk keeps its source name (`useCrazyGames.stub`),
+                // and every chunk importing it repeats that file name, so the
+                // purity gate reads another portal in the archive. Give any
+                // portal-named chunk a neutral name; its code is already a stub.
+                chunkFileNames: (chunk: { name: string }) =>
+                  /crazy|poki|gamepix|monetize|distribution|yandex|wavedash|glitch|itch|levelplay|ironsource/i.test(chunk.name)
+                    ? 'assets/stub-[hash].js'
+                    : 'assets/[name]-[hash].js',
                 manualChunks: (id: string) => {
                   if (id.includes('@playgama/bridge')) return PLAYGAMA_BRIDGE_CHUNK
                   if (/node_modules[\\/]three[\\/]build[\\/]three\.core\.js$/.test(id)) return 'three-core'

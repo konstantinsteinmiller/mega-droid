@@ -14,6 +14,7 @@ import { BALL_R } from './climbGen'
 import { lavaCell, lavaMaterial } from '../models/lava'
 import { secretDoorFace } from './stages/builder'
 import { planDecor, wallThingFaces } from './decor'
+import { liteDecor } from '../engine/sceneTier'
 import { wallPipe, wallPipeY } from './wallPipe'
 import { decorParts } from '../models/decorProps'
 
@@ -66,6 +67,9 @@ export const buildClimbLevel = async (
 ): Promise<LevelMeshes> => {
   const t = map.terrain!
   const W = map.w
+  /** Lighter scenes (`engine/sceneTier.ts`): no purely decorative parts. The
+   *  random draws still happen, so the level is the same level. */
+  const LITE = liteDecor()
   const templates = new Map<string, BufferGeometry>()
   const piece = (key: string, make: () => BufferGeometry): BufferGeometry => {
     let g = templates.get(key)
@@ -435,34 +439,34 @@ export const buildClimbLevel = async (
               const wz = mz + e.n[2] * 0.09
               const top = low + WIN_TOP
               const sill = low + WIN_SILL
-              decor[o]!.push(xform(piece('winLintel', () => paint(rbox(CELL, 0.2, 0.28, 0.4), theme.trim)), [wx, top + 0.1, wz]))
-              decor[o]!.push(xform(piece('winSill', () => paint(rbox(CELL + 0.1, 0.14, 0.44, 0.4), theme.trim)), [wx + e.n[0] * 0.07, sill - 0.07, wz + e.n[2] * 0.07]))
+              if (!LITE) decor[o]!.push(xform(piece('winLintel', () => paint(rbox(CELL, 0.2, 0.28, 0.4), theme.trim)), [wx, top + 0.1, wz]))
+              if (!LITE) decor[o]!.push(xform(piece('winSill', () => paint(rbox(CELL + 0.1, 0.14, 0.44, 0.4), theme.trim)), [wx + e.n[0] * 0.07, sill - 0.07, wz + e.n[2] * 0.07]))
               for (const sx of [-1, 1]) {
                 // (A window of several cells has uprights at its ends only.)
                 if (windowFaces.has(`${K(i + sx, j)}:${e.di},${e.dj}`)) continue
-                decor[o]!.push(xform(piece('winPost', () => paint(rbox(0.18, WIN_TOP - WIN_SILL, 0.28, 0.4), theme.trim)), [wx + sx * (CELL / 2 - 0.09), (top + sill) / 2, wz]))
+                if (!LITE) decor[o]!.push(xform(piece('winPost', () => paint(rbox(0.18, WIN_TOP - WIN_SILL, 0.28, 0.4), theme.trim)), [wx + sx * (CELL / 2 - 0.09), (top + sill) / 2, wz]))
               }
             }
             if (mine) {
-              decor[o]!.push(xform(piece('capTop', () => paint(cap(0.2, CELL - 0.4, 10, 3), theme.trim)), [mx, topY, mz], rotAlong))
-              if (snowy) decor[o]!.push(xform(piece('snowTop', () => paint(rbox(0.62, 0.26, CELL + 0.1, 0.45, 8, 4), '#f7fcff')), [mx, topY + 0.2, mz], alongX ? [0, Math.PI / 2, 0] : [0, 0, 0]))
+              if (!LITE) decor[o]!.push(xform(piece('capTop', () => paint(cap(0.2, CELL - 0.4, 10, 3), theme.trim)), [mx, topY, mz], rotAlong))
+              if (snowy && !LITE) decor[o]!.push(xform(piece('snowTop', () => paint(rbox(0.62, 0.26, CELL + 0.1, 0.45, 8, 4), '#f7fcff')), [mx, topY + 0.2, mz], alongX ? [0, Math.PI / 2, 0] : [0, 0, 0]))
               // A trim line at every band joint: storeys you can count.
               for (let m = 1; m < bands; m++) {
                 const yb = low + (topY - low) * m / bands
                 // (None across a window's opening.)
                 if (win && yb > low + WIN_SILL - 0.15 && yb < low + WIN_TOP + 0.25) continue
-                decor[o]!.push(xform(piece('band', () => paint(cap(0.1, CELL - 0.3, 8, 2), theme.pilaster)), [mx + e.n[0] * 0.08, yb, mz + e.n[2] * 0.08], rotAlong))
+                if (!LITE) decor[o]!.push(xform(piece('band', () => paint(cap(0.1, CELL - 0.3, 8, 2), theme.pilaster)), [mx + e.n[0] * 0.08, yb, mz + e.n[2] * 0.08], rotAlong))
               }
             }
             if (!t.pit[k]) {
               const fy = t.floor[k]!
-              if (mine && !ramp) decor[o]!.push(xform(piece('baseboard', () => paint(baseboardGeo(), theme.wallLow)), [mx + e.n[0] * 0.06, fy + 0.14, mz + e.n[2] * 0.06], rotAlong))
+              if (mine && !ramp && !LITE) decor[o]!.push(xform(piece('baseboard', () => paint(baseboardGeo(), theme.wallLow)), [mx + e.n[0] * 0.06, fy + 0.14, mz + e.n[2] * 0.06], rotAlong))
               if (busy.has(`${k}:${e.di},${e.dj}`) || propFaces.has(`${k}:${e.di},${e.dj}`)) {
                 // A secret's wall: kept bare for its button / hint (or a prop's).
               } else if (c === Cell.Room && rng() < 0.45) {
                 if (mine) {
                   const accent = look?.accent ?? theme.accent
-                  glows[o]!.push(xform(piece(`strip${accent}`, () => paint(cap(0.07, 1.1, 8, 2), accent)), [mx + e.n[0] * 0.12, fy + (ramp ? 3.6 : 2.95), mz + e.n[2] * 0.12], rotAlong))
+                  if (!LITE) glows[o]!.push(xform(piece(`strip${accent}`, () => paint(cap(0.07, 1.1, 8, 2), accent)), [mx + e.n[0] * 0.12, fy + (ramp ? 3.6 : 2.95), mz + e.n[2] * 0.12], rotAlong))
                 }
               } else if (rng() < 0.25) {
                 // Over head height, both ends back in the wall (`wallPipe.ts`);
@@ -471,7 +475,7 @@ export const buildClimbLevel = async (
                 if (mine) {
                   let clear = py !== null
                   for (let m = 1; clear && m < bands; m++) if (Math.abs(low + (topY - low) * m / bands - py!) < 0.3) clear = false
-                  if (clear) decor[o]!.push(...wallPipe(mx, mz, e.n, py!, alongX, theme.pipe, theme.pilaster))
+                  if (clear && !LITE) decor[o]!.push(...wallPipe(mx, mz, e.n, py!, alongX, theme.pipe, theme.pilaster))
                 }
               }
             }
@@ -553,7 +557,7 @@ export const buildClimbLevel = async (
     // Pilasters on every wall corner, foot to top — not on a corridor's
     // straight joints (two runs, one direction, no room wall among them).
     for (const { x, z, owner: o, lo, hi, axes, runs, room } of corners.values()) {
-      if (!keep(o) || (!room && runs >= 2 && axes !== 3)) continue
+      if (LITE || !keep(o) || (!room && runs >= 2 && axes !== 3)) continue
       const h = hi - lo + 0.25
       decor[o]!.push(xform(piece(`pil${Math.round(h * 4)}`, () => paint(rcyl(0.3, h, 0.12, 14), theme.pilaster)), [x, lo + h / 2, z]))
       decor[o]!.push(xform(piece('pilasterCap', () => paint(sph(0.34, 14, 8), theme.trim)), [x, hi + 0.25, z]))
@@ -801,6 +805,10 @@ export const buildClimbLevel = async (
   })
 
   // ── Assemble ─────────────────────────────────────────────────────────────
+  /** A static level mesh at the origin: three.js need not recompose its
+   *  matrix every frame (`updateMatrixWorld` was ~4 % of a weak phone's frame).
+   *  Room groups stay live: props and machines are parented into them. */
+  const still = <T extends Mesh>(m: T): T => { m.matrixAutoUpdate = false; m.updateMatrix(); return m }
   const root = new Group()
   const rooms: Group[] = []
   const bounds: LevelMeshes['bounds'] = []
@@ -823,7 +831,7 @@ export const buildClimbLevel = async (
       const geo = parts.batches[r]!.build()
       if (geo) {
         geo.computeBoundingSphere()
-        g.add(new Mesh(geo, floorMat))
+        g.add(still(new Mesh(geo, floorMat)))
         const bs = geo.boundingSphere!
         bounds[r] = { x: bs.center.x, z: bs.center.z, r: bs.radius }
       }
@@ -832,8 +840,8 @@ export const buildClimbLevel = async (
         const dg = merge(parts.decor[r]!)
         dg.computeBoundingSphere()
         decorGeo[r] = dg
-        g.add(new Mesh(dg, toonVC()))
-        const ol = new Mesh(dg, outlineMat(0.035))
+        g.add(still(new Mesh(dg, toonVC())))
+        const ol = still(new Mesh(dg, outlineMat(0.035)))
         ol.renderOrder = -1
         g.add(ol)
       }
@@ -841,7 +849,7 @@ export const buildClimbLevel = async (
       if (parts.glows[r]!.length) {
         const gg = merge(parts.glows[r]!)
         glowGeo[r] = gg
-        g.add(new Mesh(gg, glowVC()))
+        g.add(still(new Mesh(gg, glowVC())))
       }
       if (parts.lava[r]!.length) g.add(new Mesh(merge(parts.lava[r]!), lavaMaterial()))
       secretWalls.forEach((w, k) => { if (secretOwner[k] === r) g.add(w) })
@@ -859,10 +867,10 @@ export const buildClimbLevel = async (
     const g = new Group()
     g.name = `doorFrame${n}`
     const dgeo = batch.build()
-    if (dgeo) g.add(new Mesh(dgeo, floorMat))
+    if (dgeo) g.add(still(new Mesh(dgeo, floorMat)))
     const dd = merge(parts)
-    g.add(new Mesh(dd, frameMat))
-    const dol = new Mesh(dd, frameOutline)
+    g.add(still(new Mesh(dd, frameMat)))
+    const dol = still(new Mesh(dd, frameOutline))
     dol.renderOrder = -1
     g.add(dol)
     root.add(g)

@@ -360,15 +360,23 @@ const statRows = computed(() => {
   grid-column: 2 / 4
   font-size: clamp(10px, 2.2vmin, 12px)
   color: var(--ui-dim)
+// Six tiles always share the card's width: `minmax(0, 1fr)` lets a column
+// shrink below its content's size (plain `1fr` cannot, and the sixth tile ran
+// off the card on an iPad — CG QA).
 .slots
   display: grid
-  grid-template-columns: repeat(6, 1fr)
-  gap: 6px
+  grid-template-columns: repeat(6, minmax(0, 1fr))
+  gap: clamp(4px, 1vmin, 8px)
 .slot
   position: relative
+  min-width: 0
   aspect-ratio: 1
   color: var(--ui-text)
-  padding: 18%
+  padding: 0
+  // The glyph is centred by the grid, not by percentage heights (which an
+  // aspect-ratio box does not resolve in Safari: the icon sat low).
+  display: grid
+  place-items: center
   --slot-tone: var(--rc, var(--ui-slate))
   // The "new" dot hangs off the corner, which a clip-path here would cut: the
   // plate is a pseudo-element behind the content.
@@ -387,8 +395,13 @@ const statRows = computed(() => {
     color: #5d6a82
 .s-ico
   display: block
-  width: 100%
-  height: 100%
+  width: 62%
+  aspect-ratio: 1
+  height: auto
+  :deep(svg), :deep(.game-icon)
+    display: block
+    width: 100%
+    height: 100%
 .s-lvl
   position: absolute
   right: 2px

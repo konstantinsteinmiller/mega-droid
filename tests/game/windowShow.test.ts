@@ -37,28 +37,30 @@ const loop = function* () { for (let t = 0; t < SHOW_LEN; t += 0.02) yield t }
 
 describe('the feature flag', () => {
   it('on: a window and its show; off: a plain wall and nothing behind it', () => {
+    const fight = (m: ReturnType<typeof generateWakeUpCall>) => (m.terrain!.windows ?? []).filter(w => w.show !== 'boss')
     const on = features('true')
-    expect(on.m.terrain!.windows).toHaveLength(4)
+    expect(fight(on.m)).toHaveLength(4)
     expect(on.feats.some(f => f instanceof WindowShow)).toBe(true)
     const off = features('false')
-    expect(off.m.terrain!.windows).toBeUndefined()
+    expect(fight(off.m)).toHaveLength(0)
     expect(off.feats.some(f => f instanceof WindowShow)).toBe(false)
   })
 })
 
-describe('the window in the second room', () => {
-  it('four cells side by side of room 2\'s north wall, open to the void', () => {
+describe('the window in the salvage bay', () => {
+  // (#Event-Analysis: a new start pad came first, so the salvage bay is room 2 now.)
+  it('four cells side by side of the salvage bay north wall, open to the void', () => {
     for (const m of [generateWakeUpCall(1), mirrorX(generateWakeUpCall(1))]) {
-      const w = m.terrain!.windows!
+      const w = m.terrain!.windows!.filter(q => q.show !== 'boss')
       expect(w).toHaveLength(4)
       for (const q of w) {
-        expect(q.room).toBe(1)
+        expect(q.room).toBe(2)
         expect(q.side).toBe('n')
         const k = q.j * m.w + q.i
         expect(m.cell[k]).toBe(Cell.Room)
-        expect(m.room[k]).toBe(1)
+        expect(m.room[k]).toBe(2)
         expect(m.cell[(q.j - 1) * m.w + q.i]).toBe(Cell.Void)
-        expect(q.j).toBe(m.rooms[1]!.z0)
+        expect(q.j).toBe(m.rooms[2]!.z0)
       }
       const is = w.map(q => q.i).sort((a, b) => a - b)
       expect(is[3]! - is[0]!).toBe(3)

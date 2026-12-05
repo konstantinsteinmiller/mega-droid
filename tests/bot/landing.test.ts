@@ -46,23 +46,24 @@ describe('a machine stranded behind a shut door (#208)', () => {
   it('counts as down, and the room gate opens', async () => {
     const input = createInput()
     const m = (await Mission.create(setupFromQuest(tutorialQuest(), null), input)) as unknown as {
-      update(dt: number, first: boolean): void; enter(): void; enemies: Array<{ room: number; x: number; z: number; state: string; dormant?: boolean; boss: boolean; awake: boolean }>
+      update(dt: number, first: boolean): void; enter(): void; enemies: Array<{ room: number; x: number; z: number; state: string; dormant?: boolean; boss: boolean; awake: boolean; ambush?: boolean }>
       walk: { current: { room: number; door: number } | null; devPass(): void; active: boolean }; player: { x: number; z: number; px: number; pz: number }
       map: { rooms: Array<{ id: number; x0: number; z0: number; w: number; h: number }> }; doors: Array<{ locked: boolean; held: boolean }>
     }
     m.enter()
     for (let i = 0; i < 400; i++) m.update(1 / 60, true)
-    // On to the first gate whose room has a machine to be stranded.
-    for (let n = 0; n < 10 && m.walk.active && !m.enemies.some(e => e.room === m.walk.current!.room && !e.boss); n++) {
+    // On to the first gate whose room has a machine to be stranded (past the
+    // start pad: its ambush, #Event-Analysis, is the first gate's, on open floor).
+    for (let n = 0; n < 12 && m.walk.active && !m.enemies.some(e => e.room === m.walk.current!.room && !e.boss && !e.ambush); n++) {
       m.walk.devPass()
       for (let i = 0; i < 30; i++) m.update(1 / 60, true)
     }
     const gate = m.walk.current!
     const room = m.map.rooms[gate.room]!
-    const foe = m.enemies.find(e => e.room === gate.room && !e.boss)
+    const foe = m.enemies.find(e => e.room === gate.room && !e.boss && !e.ambush)
     expect(foe, 'a machine in the first gate room').toBeTruthy()
     // (The last room before the cliff hall: its pit (#215) cuts the flat floor a machine keeps to in two.)
-    const far = m.map.rooms.filter(r => r.id !== gate.room && r.id <= 9).pop()!
+    const far = m.map.rooms.filter(r => r.id !== gate.room && r.id <= 10).pop()!
     // Flux in the room, the machine across the level behind shut doors.
     m.player.x = m.player.px = (room.x0 + room.w / 2) * CELL
     m.player.z = m.player.pz = (room.z0 + room.h / 2) * CELL

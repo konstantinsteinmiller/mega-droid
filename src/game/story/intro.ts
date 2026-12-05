@@ -59,6 +59,9 @@ export { DASH_RUN } from './streetFlux'
 import { playVoiceSoon, prefetchVoice, stopVoice } from '../audio/voice'
 import { audio, audioAllowed } from '../audio/engine'
 
+
+/** `VITE_APP_SHORTENED_INTRO`: a first-timer sees the valley shot only (#Event-Analysis). */
+export const SHORT_INTRO = String(import.meta.env.VITE_APP_SHORTENED_INTRO ?? '').toLowerCase() === 'true'
 /** How far ahead of an Atlas line its recording starts loading (s). */
 const VOICE_LEAD = 1.5
 /** Atlas's talk light runs this long after a line starts (its longest take). */
@@ -791,6 +794,15 @@ export class IntroMode implements GameMode {
     this.fx.update(dt)
     this.shatter?.update(dt)
     if (this.t >= INTRO_END) this.end(false)
+    // The short cut: the valley and Vex's red signal, then the handover flash.
+    else if (SHORT_INTRO && !this.opts.replay && this.t >= LAB_FROM) this.finishShort()
+  }
+
+  /** The shortened intro's end: straight to the flash, as a skip lands. */
+  private finishShort(): void {
+    stopVoice()
+    this.t = Math.max(this.t, FLASH_FULL)
+    this.end(false)
   }
 
   /** Scripted particles: the flame jet, the charge, the steam, the frost, the beam. */

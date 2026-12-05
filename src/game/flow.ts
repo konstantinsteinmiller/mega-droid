@@ -1,3 +1,4 @@
+import * as playtest from './playtestLog'
 import { reactive, watch } from 'vue'
 import { app } from './engine/app'
 import type { Quest } from './data/quests'
@@ -452,6 +453,11 @@ let behind: Behind | null = null
 let introLive: IntroHandle | null = null
 let stopCloudWatch: (() => void) | null = null
 
+/** When the first-run intro went live (ms), for its seen time; 0 when none. */
+let introLiveAt = 0
+/** `VITE_APP_SHORTENED_INTRO` (read here too: the intro module loads lazily). */
+const SHORT_INTRO_ON = String(import.meta.env.VITE_APP_SHORTENED_INTRO ?? '').toLowerCase() === 'true'
+
 /** Make the intro the scene (the boot, or a replay from Options). */
 const beginIntro = async (replay: boolean): Promise<IntroHandle> => {
   flow.screen = 'intro'
@@ -465,8 +471,15 @@ const beginIntro = async (replay: boolean): Promise<IntroHandle> => {
       if (!replay) buildBehindIntro()
     },
     // The film runs (the start gate, if there was one, has been pressed).
-    onLive: () => { flow.introPlay = !replay },
-    onEnd: (skipped) => { void finishIntro(replay, skipped) }
+    onLive: () => {
+      flow.introPlay = !replay
+      if (!replay) { introLiveAt = performance.now(); playtest.introStart(SHORT_INTRO_ON) }
+    },
+    onEnd: (skipped) => {
+      if (!replay && introLiveAt > 0) playtest.introEnd(skipped ? 'skip' : 'end', (performance.now() - introLiveAt) / 1000)
+      introLiveAt = 0
+      void finishIntro(replay, skipped)
+    }
   })
   introLive = m
   return m
@@ -608,6 +621,12 @@ export const copyBossWeapon = (id: WeaponId): boolean => {
   return fresh
 }
 
+/** Breaks between levels only from the Frost Master's level on (#Event-
+ *  Analysis 2026-12-05: the first break, right after the tutorial, met the
+ *  players who quit at minute 5). Before that: no interstitial at all. */
+export const FIRST_BREAK_BOSS = 'blazeMaster'
+const breaksUnlocked = (): boolean => profile.world.bosses.includes(FIRST_BREAK_BOSS)
+
 export const startMission = async (quest: Quest, snapshot: MissionSnapshot | null = null): Promise<void> => {
   if (!missionFactory || flow.loading) return
   copiedNow = null
@@ -627,8 +646,9 @@ export const startMission = async (quest: Quest, snapshot: MissionSnapshot | nul
     // played a frame of it. A resume (reload mid-mission) is no new level.
     // `showMidgameAd` freezes the loop and the audio, and the music starts
     // only after it, so the ad's hard stop cannot silence the level.
-    if (!snapshot && !(import.meta.env.DEV && testRun) && canShowInterstitial()) {
+    if (!snapshot && !(import.meta.env.DEV && testRun) && breaksUnlocked() && canShowInterstitial()) {
       markInterstitialShown()
+      playtest.breakBefore(playtest.missionKey(quest))
       await showMidgameAd()
     }
     await waitForAdGate()

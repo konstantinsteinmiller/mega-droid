@@ -267,7 +267,7 @@ export default {
     'tutorial': 'Defeat {boss}',
     // The tutorial's step of the moment (the walkthrough, `WalkObjective`).
     'walk': {
-      'charge': 'Charge-shoot the drone',
+      'charge': 'Hold shoot to charge, then hit the drone',
       'crate': 'Break the crate',
       'block': 'Block a shot with your shield',
       'gap': 'Walk off the edge to leap the gap',
@@ -397,7 +397,8 @@ export default {
     'retryCheckpoint': 'Retry from checkpoint',
     // Down in the first boss fight (the tutorial's Core Master): once, no ad.
     'freeReboot': 'Free reboot',
-    'freeRebootNote': 'Your first Core Master fight: one free reboot, right here.'
+    'freeRebootNote': 'Your first Core Master fight: one free reboot, right here.',
+    'freeBadge': 'FREE'
   },
   // ─── The big moment banners (`BigBanner.vue`) ─────────────────────────────
   // One line across the screen, uppercased by CSS in cased scripts, sized to

@@ -99,6 +99,20 @@ describe('result screen: opens at once, no ad in front of it', () => {
   })
 })
 
+describe('no break before the first boss beyond the tutorial (#Event-Analysis)', () => {
+  it('a level started before the Blaze Master is down shows no interstitial, even when one is due', async () => {
+    const m = await load()
+    const { profile } = await import('@/game/state/profile')
+    profile.world.bosses = profile.world.bosses.filter(b => b !== 'blazeMaster')
+    const fake = {} as never
+    m.registerModeFactories(async () => fake, () => fake)
+    h.adCalls = 0
+    h.canShow = true
+    await m.startMission(m.flow.quest!)
+    expect(h.adCalls).toBe(0)
+  })
+})
+
 describe('Continue: straight home; the ad belongs to the next level', () => {
   beforeEach(() => {
     h.adMs = 0
@@ -121,6 +135,9 @@ describe('Continue: straight home; the ad belongs to the next level', () => {
 
   it('a loaded level shows the due interstitial before the first frame, and marks the pacing clock', async () => {
     const m = await load()
+    // Breaks start once the Blaze Master is down (#Event-Analysis: none before Frost).
+    const { profile } = await import('@/game/state/profile')
+    if (!profile.world.bosses.includes('blazeMaster')) profile.world.bosses.push('blazeMaster')
     const order: string[] = []
     const fake = {} as never
     m.registerModeFactories(async () => { order.push(`built ${h.adCalls}`); return fake }, () => fake)

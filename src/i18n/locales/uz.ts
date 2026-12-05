@@ -247,7 +247,7 @@ export default {
     'grandMaster': '{boss}ni yeng',
     'tutorial': 'Asosiy dushmanni yenging: {boss}',
     'walk': {
-      'charge': 'Dronga zaryadli oʻq uzing',
+      'charge': 'Zaryadlash uchun otishni bosib tur, so‘ng dronga tegiz',
       'crate': 'Qutini sindiring',
       'block': 'Qalqon bilan oʻqni bloklang',
       'gap': 'Jarlikdan sakrash uchun chetdan yuring',
@@ -363,7 +363,8 @@ export default {
     'respawnIn': "{n} soniyadan so'ng nazorat nuqtasiga qaytish",
     'retryCheckpoint': 'Nazorat nuqtasidan qayta',
     'freeReboot': 'Bepul qayta yoqish',
-    'freeRebootNote': 'Yadro ustasi bilan birinchi jangingiz: bir marta bepul qayta yoqish, shu yerda.'
+    'freeRebootNote': 'Yadro ustasi bilan birinchi jangingiz: bir marta bepul qayta yoqish, shu yerda.',
+    'freeBadge': 'BEPUL'
   },
   'banner': {
     'cleared': 'Bosqich yakunlandi',

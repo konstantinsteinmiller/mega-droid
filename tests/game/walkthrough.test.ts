@@ -1264,16 +1264,28 @@ describe('the scripted cast', () => {
     expect(LESSON_OF.chest).toBeUndefined()
   })
 
-  it('the built tutorial casts its fighting rooms itself: two rotor drones, a wheel and a Trooper, a crate golem', async () => {
+  it('the built tutorial casts its fighting rooms itself: the pad ambush, two rotor drones, a wheel and a Trooper, a crate golem', async () => {
     const { generateWakeUpCall } = await import('@/game/world/stages/tutorial')
     const map = generateWakeUpCall(1)
     const plan = planWalkthrough(map)
     const enemies = await spawnTutorial(map, createNav(map), plan, 1)
     const kinds = (k: number) => enemies.filter(e => e.room === plan.gates[k]!.room).map(e => e.kind).sort()
-    expect(kinds(6)).toEqual(['heli', 'heli'])
-    expect(kinds(7)).toEqual(['roller', 'trooper'])
-    expect(kinds(8)).toEqual(['golem'])
-    expect(kinds(9)).toEqual([])
+    // The start pad's ambush (#Event-Analysis): three small red drones, one
+    // shot each, held offstage until they strike.
+    const ambush = enemies.filter(e => e.room === plan.gates[0]!.room)
+    expect(ambush.map(e => e.kind)).toEqual(['heli', 'heli', 'heli'])
+    for (const e of ambush) {
+      expect(e.hp).toBe(1)
+      expect(e.offstage).toBe(true)
+      expect(e.ambush).toBe(true)
+    }
+    expect(enemies.filter(e => e.ambush).length).toBe(3)
+    // The charge room casts nothing: its training drones are the lesson's.
+    expect(kinds(1)).toEqual([])
+    expect(kinds(7)).toEqual(['heli', 'heli'])
+    expect(kinds(8)).toEqual(['roller', 'trooper'])
+    expect(kinds(9)).toEqual(['golem'])
+    expect(kinds(10)).toEqual([])
     // The block lesson's Trooper keeps its spot (#270); nothing else is rooted.
     const rooted = enemies.filter(e => e.rooted)
     expect(rooted.map(e => e.kind)).toEqual(['trooper'])

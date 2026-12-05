@@ -247,7 +247,7 @@ export default {
     'grandMaster': 'Poraz: {boss}',
     'tutorial': 'Poraz bosse: {boss}',
     'walk': {
-      'charge': 'Zasáhni dron nabitou ranou',
+      'charge': 'Podrž střelbu pro nabití a zasáhni dron',
       'crate': 'Rozbij bednu',
       'block': 'Vykryj ránu štítem',
       'gap': 'Sejdi z okraje a přeskoč propast',
@@ -363,7 +363,8 @@ export default {
     'respawnIn': 'Zpět na kontrolním bodě za {n} s',
     'retryCheckpoint': 'Znovu od kontrolního bodu',
     'freeReboot': 'Restart zdarma',
-    'freeRebootNote': 'Tvůj první souboj s Mistrem jádra: jeden restart zdarma, přímo tady.'
+    'freeRebootNote': 'Tvůj první souboj s Mistrem jádra: jeden restart zdarma, přímo tady.',
+    'freeBadge': 'ZDARMA'
   },
   'ending': {
     'fall': 'Velmistr padá. Vexův Rudý signál umírá s ním.',

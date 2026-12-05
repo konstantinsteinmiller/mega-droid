@@ -247,7 +247,7 @@ export default {
     'grandMaster': 'Pobijedi: {boss}',
     'tutorial': 'Pobijedi bossa: {boss}',
     'walk': {
-      'charge': 'Pogodi dron nabijenim hitcem',
+      'charge': 'Drži pucanje za punjenje, zatim pogodi dron',
       'crate': 'Razbij sanduk',
       'block': 'Blokiraj hitac štitom',
       'gap': 'Siđi s ruba i preskoči ponor',
@@ -363,7 +363,8 @@ export default {
     'respawnIn': 'Natrag na kontrolnoj točki za {n} s',
     'retryCheckpoint': 'Ponovi od kontrolne točke',
     'freeReboot': 'Besplatno pokretanje',
-    'freeRebootNote': 'Tvoj prvi obračun s Majstorom jezgre: jedno besplatno ponovno pokretanje, odmah ovdje.'
+    'freeRebootNote': 'Tvoj prvi obračun s Majstorom jezgre: jedno besplatno ponovno pokretanje, odmah ovdje.',
+    'freeBadge': 'BESPLATNO'
   },
   'ending': {
     'fall': 'Veliki Majstor pada. Vexov Crveni signal umire s njim.',

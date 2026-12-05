@@ -247,7 +247,7 @@ export default {
     'grandMaster': 'Győzd le: {boss}',
     'tutorial': 'Győzd le: {boss}',
     'walk': {
-      'charge': 'Lődd le a drónt töltött lövéssel',
+      'charge': 'Tartsd a lövést a töltéshez, és találd el a drónt',
       'crate': 'Törd szét a ládát',
       'block': 'Háríts el egy lövést a pajzsoddal',
       'gap': 'Lépj le a peremről, ugord át a szakadékot',
@@ -363,7 +363,8 @@ export default {
     'respawnIn': 'Vissza az ellenőrzőpontnál {n} mp múlva',
     'retryCheckpoint': 'Újra az ellenőrzőponttól',
     'freeReboot': 'Ingyenes újraindítás',
-    'freeRebootNote': 'Az első Magmester-csatád: egy ingyenes újraindítás, itt helyben.'
+    'freeRebootNote': 'Az első Magmester-csatád: egy ingyenes újraindítás, itt helyben.',
+    'freeBadge': 'INGYENES'
   },
   'ending': {
     'fall': 'A Nagymester elesik. Vex Vörös Jele vele együtt hal el.',

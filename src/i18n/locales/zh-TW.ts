@@ -247,7 +247,7 @@ export default {
     'grandMaster': '擊敗{boss}',
     'tutorial': '擊敗{boss}',
     'walk': {
-      'charge': '用蓄力彈擊中無人機',
+      'charge': '按住射擊鍵蓄力，然後擊中無人機',
       'crate': '打碎木箱',
       'block': '用護盾擋下一發子彈',
       'gap': '走出邊緣，躍過缺口',
@@ -363,7 +363,8 @@ export default {
     'respawnIn': '{n} 秒後回到檢查點',
     'retryCheckpoint': '從檢查點重試',
     'freeReboot': '免費重新啟動',
-    'freeRebootNote': '首次核心大師之戰：可在此免費重新啟動一次。'
+    'freeRebootNote': '首次核心大師之戰：可在此免費重新啟動一次。',
+    'freeBadge': '免費'
   },
   'ending': {
     'fall': '至尊大師倒下了。Vex的紅色訊號也隨之消逝。',

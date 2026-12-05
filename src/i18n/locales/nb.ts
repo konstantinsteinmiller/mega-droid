@@ -247,7 +247,7 @@ export default {
     'grandMaster': 'Beseir {boss}',
     'tutorial': 'Beseir {boss}',
     'walk': {
-      'charge': 'Skyt dronen med et ladeskudd',
+      'charge': 'Hold skyt inne for å lade, og treff dronen',
       'crate': 'Knus kassen',
       'block': 'Blokker et skudd med skjoldet',
       'gap': 'Gå utfor kanten for å hoppe over',
@@ -363,7 +363,8 @@ export default {
     'respawnIn': 'Tilbake ved sjekkpunktet om {n} s',
     'retryCheckpoint': 'Prøv igjen fra sjekkpunkt',
     'freeReboot': 'Start på nytt gratis',
-    'freeRebootNote': 'Din første kamp mot en Kjernemester: start på nytt én gang gratis, akkurat her.'
+    'freeRebootNote': 'Din første kamp mot en Kjernemester: start på nytt én gang gratis, akkurat her.',
+    'freeBadge': 'GRATIS'
   },
   'ending': {
     'fall': 'Stormesteren faller. Vex sitt Røde Signal dør med den.',

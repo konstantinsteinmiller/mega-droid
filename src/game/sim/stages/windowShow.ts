@@ -108,8 +108,9 @@ export class WindowShow implements StageFeature {
   private readonly colors = new Map<string, Color>()
 
   constructor(private readonly host: ClimbHost, t: Terrain) {
-    const w = t.windows![0]!
-    const cells = t.windows!.filter(q => q.room === w.room && q.side === w.side && (w.side === 'n' || w.side === 's' ? q.j === w.j : q.i === w.i))
+    const fight = t.windows!.filter(q => q.show !== 'boss')
+    const w = fight[0]!
+    const cells = fight.filter(q => q.room === w.room && q.side === w.side && (w.side === 'n' || w.side === 's' ? q.j === w.j : q.i === w.i))
     const north = w.side === 'n'
     // The window's middle, on the wall's plane.
     const cx = cells.reduce((s, q) => s + cellCenter(q.i), 0) / cells.length

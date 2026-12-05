@@ -247,7 +247,7 @@ export default {
     'grandMaster': '击败{boss}',
     'tutorial': '击败{boss}',
     'walk': {
-      'charge': '用蓄力弹击中无人机',
+      'charge': '按住射击键蓄力，然后击中无人机',
       'crate': '打碎木箱',
       'block': '用护盾挡下一发子弹',
       'gap': '走出边缘，跃过缺口',
@@ -363,7 +363,8 @@ export default {
     'respawnIn': '{n} 秒后回到检查点',
     'retryCheckpoint': '从检查点重试',
     'freeReboot': '免费重启',
-    'freeRebootNote': '首次核心大师之战：可在此免费重启一次。'
+    'freeRebootNote': '首次核心大师之战：可在此免费重启一次。',
+    'freeBadge': '免费'
   },
   'banner': {
     'cleared': '关卡完成',

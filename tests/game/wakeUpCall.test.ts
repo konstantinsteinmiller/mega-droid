@@ -18,7 +18,7 @@ describe('Wake-Up Call (the built tutorial)', () => {
     const plan = planWalkthrough(map)
     expect(plan.gates.map(g => g.steps)).toEqual(TUTORIAL_STEPS)
     expect(map.doors[plan.gates[plan.gates.length - 1]!.door]!.boss).toBe(true)
-    expect(map.walkCast!.slice(6, 9)).toEqual([['heli', 'heli'], ['roller', 'trooper'], ['golem']])
+    expect(map.walkCast!.slice(7, 10)).toEqual([['heli', 'heli'], ['roller', 'trooper'], ['golem']])
   })
 
   it('puts the Repair Gel corridor into the breather, a whole room before the boss door', () => {
@@ -34,7 +34,7 @@ describe('Wake-Up Call (the built tutorial)', () => {
 
   it("has no edge-leap gap (that lesson was cut): its one pit is the cliff hall's, crossed on drawbridges (#215)", () => {
     const t = map.terrain!
-    const cliff = 10
+    const cliff = 11
     expect(map.rooms[cliff]!.role).toBe('combat')
     // Every pit cell is in the cliff hall, and every floor outside it is level.
     for (let k = 0; k < t.pit.length; k++) if (t.pit[k]) expect(map.room[k], `cell ${k}`).toBe(cliff)
@@ -44,12 +44,12 @@ describe('Wake-Up Call (the built tutorial)', () => {
 
   it('the cliff hall: a pit nine metres wide, two drawbridges across it, a drone to shoot, a tuned buster in a chest (#215)', () => {
     const t = map.terrain!
-    expect(map.rooms[11]!.role).toBe('boss')
-    expect(map.doors[map.rooms[11]!.door]!.boss).toBe(true)
+    expect(map.rooms[12]!.role).toBe('boss')
+    expect(map.doors[map.rooms[12]!.door]!.boss).toBe(true)
     expect(t.drawbridges).toHaveLength(2)
     for (const d of t.drawbridges!) {
       expect(d.n).toBe(3)
-      expect(d.room).toBe(10)
+      expect(d.room).toBe(11)
       // The deck's cells are pit, level with the tower's top, a wall-kick up.
       for (let n = 0; n < d.n; n++) expect(t.pit[(d.j + d.dj * n) * map.w + d.i + d.di * n]).toBe(1)
       expect(d.y).toBeGreaterThan(1)
@@ -60,25 +60,33 @@ describe('Wake-Up Call (the built tutorial)', () => {
     // Both towers are a wall-kick (a tier-0 climb): the first teaches it.
     expect(t.climbs!.filter(c => !c.extra).map(c => c.tier)).toEqual([0, 0])
     expect(t.ladders.filter(l => l.kick)).toHaveLength(3) // …and the hidden way's (#220)
-    const chest = t.chests!.find(c => c.room === 10)!
+    const chest = t.chests!.find(c => c.room === 11)!
     expect(chest.loot).toMatchObject({ rarity: 'tuned', slot: 'buster' })
   })
 
-  it("walls the start room in: the false wall stands in its corridor's mouth, on the room's own wall line", () => {
+  // #Event-Analysis 2026-12-05: the pad is no longer walled in (the Fit
+  // test's top quit point); the charge lesson has a room of its own.
+  it('opens the start pad onto the charge room, whose window looks into the sealed boss arena', () => {
     const plan = planWalkthrough(map)
-    const first = map.doors[plan.gates[0]!.door]!
-    const at = corridorMouth(map, first)
-    // The start room's east wall, in the middle of the corridor's width, seen from the room (-x).
-    const room = map.rooms[first.from]!
-    expect(room.role).toBe('start')
-    expect(at).toEqual({ x: (room.x0 + room.w) * CELL, z: cellCenter(first.j), axis: 'x', n: -1 })
-    // A room cell on the near side, the corridor on the far side: nothing of the way on is left in view.
-    const i = Math.floor(at.x / CELL)
-    const j = Math.floor(at.z / CELL)
-    expect(map.cell[j * map.w + i]).toBe(Cell.Corridor)
-    expect(map.cell[j * map.w + i - 1]).toBe(Cell.Room)
-    // The door itself is at the corridor's far end, behind it.
-    expect(cellCenter(first.i) + CELL / 2).toBeGreaterThan(at.x + CELL)
+    const pad = map.rooms[plan.gates[0]!.room]!
+    expect(pad.role).toBe('start')
+    expect(plan.gates[0]!.steps).toEqual(['clear'])
+    expect(plan.gates[1]!.steps).toEqual(['charge'])
+    // The pad's door out leads into the charge room, and the charge pose stands in it.
+    const charge = plan.gates[1]!.room
+    expect(map.doors[plan.gates[0]!.door]!.to).toBe(charge)
+    const at = map.chargeAt!
+    expect(map.room[Math.floor(at.z / CELL) * map.w + Math.floor(at.x / CELL)]).toBe(charge)
+    // The boss window: four cells of the charge room's north wall, open to the void.
+    const w = map.terrain!.windows!.filter(q => q.show === 'boss')
+    expect(w).toHaveLength(4)
+    for (const q of w) {
+      expect(q.room).toBe(charge)
+      expect(map.cell[(q.j - 1) * map.w + q.i]).toBe(Cell.Void)
+    }
+    // The weapon tease stands on the pad.
+    const tc = map.teaseCapsule!
+    expect(map.room[Math.floor(tc.z / CELL) * map.w + Math.floor(tc.x / CELL)]).toBe(pad.id)
   })
 
   it("finds a corridor's mouth for every door, whichever way it runs", () => {
@@ -109,8 +117,8 @@ describe('Wake-Up Call: the hidden way (#220)', () => {
   const t = map.terrain!
   const plan = planWalkthrough(map)
   const idx = (i: number, j: number) => j * map.w + i
-  const den = map.rooms.findIndex((r, id) => id > 11 && r.w === 12 && r.h === 7)
-  const supply = map.rooms.findIndex((r, id) => id > 11 && r.w === 26 && r.h === 3)
+  const den = map.rooms.findIndex((r, id) => id > 12 && r.w === 12 && r.h === 7)
+  const supply = map.rooms.findIndex((r, id) => id > 12 && r.w === 26 && r.h === 3)
 
   /** Cells reached from the start: walk (a step up, any drop down), the kicks when `kicks`. */
   const reach = (kicks: boolean): Set<number> => {
@@ -137,7 +145,7 @@ describe('Wake-Up Call: the hidden way (#220)', () => {
   }
 
   it('a kick-high tower in the Crossing hall, taught by nothing: no hologram, no climb of the plan\'s', () => {
-    const l = t.ladders.find(x => x.kick && map.room[idx(x.i, x.j)] === 3)!
+    const l = t.ladders.find(x => x.kick && map.room[idx(x.i, x.j)] === 4)!
     expect(l).toBeTruthy()
     expect(l.y1 - l.y0).toBe(1.5)
     expect(t.climbs!.filter(c => c.extra)).toHaveLength(1)
@@ -146,12 +154,12 @@ describe('Wake-Up Call: the hidden way (#220)', () => {
   })
 
   it('two rooms of its own, off the path, and a long corridor between them down the east edge', () => {
-    expect(den).toBeGreaterThan(11)
+    expect(den).toBeGreaterThan(12)
     expect(supply).toBeGreaterThan(den)
     for (const r of [den, supply]) expect(plan.path).not.toContain(r)
     expect(t.sections[den]).toBe('hall')
     const d1 = map.doors.find(d => d.to === den)!
-    expect(d1.from).toBe(3)
+    expect(d1.from).toBe(4)
     const long = map.doors.find(d => d.from === den && d.to === supply)!
     expect(Math.abs(long.j - (map.rooms[den]!.z0 + map.rooms[den]!.h))).toBeGreaterThanOrEqual(18)
   })
@@ -166,16 +174,16 @@ describe('Wake-Up Call: the hidden way (#220)', () => {
       expect(any(kicked), `room ${r}`).toBe(true)
     }
     // The ledge in the cliff hall: a kick high, reached; the hall below it too.
-    expect(kicked.has(idx(23, 25))).toBe(true)
-    expect(t.floor[idx(23, 25)]).toBe(1.5)
-    expect(kicked.has(idx(23, 24))).toBe(true)
+    expect(kicked.has(idx(31, 25))).toBe(true)
+    expect(t.floor[idx(31, 25)]).toBe(1.5)
+    expect(kicked.has(idx(31, 24))).toBe(true)
     // Down is a step, back up is none.
-    expect(walkStep(map, 23, 25, 23, 24)).toBe(true)
-    expect(walkStep(map, 23, 24, 23, 25)).toBe(false)
+    expect(walkStep(map, 31, 25, 31, 24)).toBe(true)
+    expect(walkStep(map, 31, 24, 31, 25)).toBe(false)
     // The cliff hall keeps its one door in (the ledge's doorway is a second way into it, `shortcut`).
-    expect(map.doors.filter(d => d.to === 10 && !d.shortcut)).toHaveLength(1)
-    expect(map.doors.filter(d => d.to === 10 && d.shortcut)).toHaveLength(1)
-    expect(map.rooms[10]!.door).toBe(map.doors.find(d => d.to === 10 && !d.shortcut)!.id)
+    expect(map.doors.filter(d => d.to === 11 && !d.shortcut)).toHaveLength(1)
+    expect(map.doors.filter(d => d.to === 11 && d.shortcut)).toHaveLength(1)
+    expect(map.rooms[11]!.door).toBe(map.doors.find(d => d.to === 11 && !d.shortcut)!.id)
   })
 
   it('casts a golem, a roller and two drones in the first room, two cannons and a Hardhat in the long one', () => {
@@ -198,7 +206,7 @@ describe('Wake-Up Call: the hidden way (#220)', () => {
     expect(lane.map(c => c.kind)).toEqual(['hardhat', 'hardhat'])
     expect(map.sideCrates).toHaveLength(2)
     for (const c of [...lane, ...map.sideCrates!]) {
-      expect(c.i).toBe(47)
+      expect(c.i).toBe(55)
       expect(c.j).toBeGreaterThanOrEqual(9)
       expect(c.j).toBeLessThanOrEqual(27)
       expect(t.pit[idx(c.i, c.j)]).toBe(0)

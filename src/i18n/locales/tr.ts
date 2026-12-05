@@ -249,7 +249,7 @@ export default {
     'grandMaster': 'Yen: {boss}',
     'tutorial': 'Patronu yen: {boss}',
     'walk': {
-      'charge': 'Drona şarjlı atış yap',
+      'charge': 'Şarj için ateşi basılı tut, sonra drona vur',
       'crate': 'Kasayı kır',
       'block': 'Kalkanınla bir atışı blokla',
       'gap': 'Boşluğu atlamak için kenardan yürü',
@@ -365,7 +365,8 @@ export default {
     'respawnIn': '{n} sn içinde kontrol noktasına dönüş',
     'retryCheckpoint': 'Kontrol noktasından dene',
     'freeReboot': 'Bedava yeniden başlat',
-    'freeRebootNote': 'İlk Çekirdek Ustası savaşın: bir kez bedava yeniden başlat, hemen burada.'
+    'freeRebootNote': 'İlk Çekirdek Ustası savaşın: bir kez bedava yeniden başlat, hemen burada.',
+    'freeBadge': 'ÜCRETSİZ'
   },
   'banner': {
     'cleared': 'Bölüm tamamlandı',

@@ -247,7 +247,7 @@ export default {
     'grandMaster': 'Besiege den {boss}',
     'tutorial': 'Besiege {boss}',
     'walk': {
-      'charge': 'Triff die Drohne mit einem Ladeschuss',
+      'charge': 'Feuer halten zum Aufladen, dann die Drohne treffen',
       'crate': 'Zerbrich die Kiste',
       'block': 'Blocke einen Schuss mit deinem Schild',
       'gap': 'Lauf über die Kante, spring über die Lücke',
@@ -363,7 +363,8 @@ export default {
     'respawnIn': 'Zurück am Kontrollpunkt in {n} s',
     'retryCheckpoint': 'Ab Checkpoint neu starten',
     'freeReboot': 'Gratis-Neustart',
-    'freeRebootNote': 'Dein erster Kampf gegen einen Kernmeister: ein Gratis-Neustart, genau hier.'
+    'freeRebootNote': 'Dein erster Kampf gegen einen Kernmeister: ein Gratis-Neustart, genau hier.',
+    'freeBadge': 'GRATIS'
   },
   'banner': {
     'cleared': 'Level geschafft',

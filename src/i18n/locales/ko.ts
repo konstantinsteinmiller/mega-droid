@@ -247,7 +247,7 @@ export default {
     'grandMaster': '{boss}을(를) 쓰러뜨리세요',
     'tutorial': '{boss} 처치',
     'walk': {
-      'charge': '드론에 차지 샷 쏘기',
+      'charge': '사격을 길게 눌러 충전하고 드론을 맞히세요',
       'crate': '크레이트 부수기',
       'block': '방패로 공격 막기',
       'gap': '가장자리에서 걸어 나가 틈 뛰어넘기',
@@ -363,7 +363,8 @@ export default {
     'respawnIn': '{n}초 후 체크포인트로 복귀',
     'retryCheckpoint': '체크포인트부터 재도전',
     'freeReboot': '무료 재가동',
-    'freeRebootNote': '첫 코어 마스터 전투: 바로 여기서 한 번 무료로 재가동할 수 있어요.'
+    'freeRebootNote': '첫 코어 마스터 전투: 바로 여기서 한 번 무료로 재가동할 수 있어요.',
+    'freeBadge': '무료'
   },
   'banner': {
     'cleared': '스테이지 클리어',

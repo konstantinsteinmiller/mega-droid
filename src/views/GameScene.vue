@@ -155,21 +155,18 @@ const onKey = (e: KeyboardEvent) => {
     if (!e.repeat) currentMission()?.killCamsOff()
     return
   }
-  // The intro: Esc skips it at once (the skip button's key); Space held for
-  // 1.5 s skips it too, without reaching for the mouse (`story/holdSkip.ts`).
-  // Space never scrolls or presses a focused button here: it is only the
-  // hold. There is no pause menu over a cutscene, and no captured mouse.
+  // The intro: any key skips it at once (from `SKIP_AFTER`; the cutscene
+  // decides). Space never scrolls or presses a focused button here. There is
+  // no pause menu over a cutscene, and no captured mouse.
   if (flow.screen === 'intro') {
     // The start gate: any key that the browser counts as a press starts the film.
     if (cine.gate) {
       if (!e.repeat) openGate()
       return
     }
-    if (e.code === 'Escape' && !e.repeat) skipCutscene()
-    if (e.code === 'Space' && !typing(e)) {
-      e.preventDefault()
-      if (!e.repeat) holdToSkip(true)
-    }
+    // Any key skips it (#Event-Analysis: a held Space was found by nobody).
+    if (e.code === 'Space' && !typing(e)) e.preventDefault()
+    if (!e.repeat && !typing(e)) skipCutscene()
     return
   }
   // While the mouse is captured, Esc belongs to the browser: it releases the
@@ -417,6 +414,15 @@ onUnmounted(() => {
 .canvas-host
   position: absolute
   inset: 0
+  // The canvas fills its host in CSS pixels; its backing store is css × dpr.
+  // (Nested under .small-pf by mistake in 2.0.2, the canvas showed at its
+  // BACKING size on every screen above 1× — the view overflowed down-right,
+  // the arm cannon went off screen and shots missed the crosshair.)
+  :deep(canvas)
+    display: block
+    width: 100%
+    height: 100%
+    touch-action: none
 // The smaller playfield's strips: the loader's night blue and grid lines
 // behind the HUD, where the canvas no longer reaches.
 .small-pf
@@ -428,11 +434,6 @@ onUnmounted(() => {
     background-image: linear-gradient(rgba(120, 160, 230, 0.16) 2px, transparent 2px), linear-gradient(90deg, rgba(120, 160, 230, 0.16) 2px, transparent 2px)
     background-size: 32px 32px
     pointer-events: none
-  :deep(canvas)
-    display: block
-    width: 100%
-    height: 100%
-    touch-action: none
 .input-surface
   position: absolute
   inset: 0

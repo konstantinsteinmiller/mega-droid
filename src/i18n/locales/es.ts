@@ -247,7 +247,7 @@ export default {
     'grandMaster': 'Derrota al {boss}',
     'tutorial': 'Derrota a {boss}',
     'walk': {
-      'charge': 'Dispara un tiro cargado al dron',
+      'charge': 'Mantén disparar para cargar y acierta al dron',
       'crate': 'Rompe la caja',
       'block': 'Bloquea un disparo con tu escudo',
       'gap': 'Sal por el borde para saltar el hueco',
@@ -363,7 +363,8 @@ export default {
     'respawnIn': 'De vuelta al punto de control en {n} s',
     'retryCheckpoint': 'Reintentar desde el control',
     'freeReboot': 'Reinicio gratis',
-    'freeRebootNote': 'Tu primer combate contra un Maestro del Núcleo: un reinicio gratis, aquí mismo.'
+    'freeRebootNote': 'Tu primer combate contra un Maestro del Núcleo: un reinicio gratis, aquí mismo.',
+    'freeBadge': 'GRATIS'
   },
   'banner': {
     'cleared': 'Nivel superado',

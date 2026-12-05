@@ -247,7 +247,7 @@ export default {
     'grandMaster': 'Uzvari: {boss}',
     'tutorial': 'Uzveic bosu: {boss}',
     'walk': {
-      'charge': 'Trāpi dronam ar lādētu šāvienu',
+      'charge': 'Turi šāvienu, lai uzlādētu, un trāpi dronam',
       'crate': 'Salauz kasti',
       'block': 'Bloķē šāvienu ar vairogu',
       'gap': 'Noej no malas, lai pārlēktu plaisu',
@@ -363,7 +363,8 @@ export default {
     'respawnIn': 'Atpakaļ kontrolpunktā pēc {n} s',
     'retryCheckpoint': 'Atsākt no kontrolpunkta',
     'freeReboot': 'Pārstartēt bez maksas',
-    'freeRebootNote': 'Tava pirmā cīņa ar Kodola meistaru: viena bezmaksas pārstartēšana, tepat.'
+    'freeRebootNote': 'Tava pirmā cīņa ar Kodola meistaru: viena bezmaksas pārstartēšana, tepat.',
+    'freeBadge': 'BEZMAKSAS'
   },
   'ending': {
     'fall': 'Lielmeistars krīt. Vex Sarkanais signāls mirst kopā ar to.',

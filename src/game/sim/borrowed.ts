@@ -38,7 +38,8 @@ import { CAPSULE_HOVER } from '../models/weaponCapsule'
  * Where: the climb's harder reward ledge (the crusher bridge's alcove, named
  * `kind: 'weapon'` by `world/climbGen.ts`) holds one as its prize; a regular
  * story or job map has a 35 % chance of one in a treasure room (else a side
- * room off the main path). Never in the tutorial.
+ * room off the main path). The tutorial has only the one its map names
+ * (`teaseCapsule`, on the start pad).
  * All from the map seed on a stream of its own, so the map, its spawns and
  * every other seeded draw stay exactly as they were.
  *
@@ -196,7 +197,15 @@ export const planBorrowed = (
   map: MapData,
   opts: { tutorial?: boolean; owned?: readonly string[]; slots?: readonly string[] } = {}
 ): CapsuleSpot[] => {
-  if (opts.tutorial) return []
+  // The tutorial lends nothing at random: only its weapon tease, if the map
+  // names one (#Event-Analysis: a taste of a Core Master's power in the first
+  // minute, the Blaze Master's flame).
+  if (opts.tutorial) {
+    const tc = map.teaseCapsule
+    return tc && (WEAPON_IDS as readonly string[]).includes(tc.weapon)
+      ? [{ x: tc.x, z: tc.z, y: 0, room: tc.room, weapon: tc.weapon as WeaponId }]
+      : []
+  }
   const rng = mulberry32((map.seed ^ CAPSULE_SALT) >>> 0)
   const at: LedgeSpot[] = []
   const ledges = map.terrain?.rewards

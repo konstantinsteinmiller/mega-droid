@@ -247,7 +247,7 @@ export default {
     'grandMaster': 'Bats le {boss}',
     'tutorial': 'Bats {boss}',
     'walk': {
-      'charge': 'Tire un tir chargé sur le drone',
+      'charge': 'Maintiens le tir pour charger, puis touche le drone',
       'crate': 'Casse la caisse',
       'block': 'Bloque un tir avec ton bouclier',
       'gap': 'Quitte le bord pour sauter le vide',
@@ -363,7 +363,8 @@ export default {
     'respawnIn': 'Retour au point de contrôle dans {n} s',
     'retryCheckpoint': 'Reprendre au checkpoint',
     'freeReboot': 'Redémarrage gratuit',
-    'freeRebootNote': 'Ton premier combat contre un Maître du Noyau : un redémarrage gratuit, ici même.'
+    'freeRebootNote': 'Ton premier combat contre un Maître du Noyau : un redémarrage gratuit, ici même.',
+    'freeBadge': 'GRATUIT'
   },
   'banner': {
     'cleared': 'Niveau terminé',

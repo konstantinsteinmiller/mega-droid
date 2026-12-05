@@ -247,7 +247,7 @@ export default {
     'grandMaster': 'Versla de {boss}',
     'tutorial': 'Versla {boss}',
     'walk': {
-      'charge': 'Raak de drone met een geladen schot',
+      'charge': 'Houd schieten ingedrukt om te laden en raak de drone',
       'crate': 'Breek het krat',
       'block': 'Blokkeer een schot met je schild',
       'gap': 'Loop over de rand om de kloof te springen',
@@ -363,7 +363,8 @@ export default {
     'respawnIn': 'Terug bij het checkpoint over {n} s',
     'retryCheckpoint': 'Opnieuw vanaf checkpoint',
     'freeReboot': 'Gratis herstart',
-    'freeRebootNote': 'Je eerste gevecht tegen een Kernmeester: één gratis herstart, hier en nu.'
+    'freeRebootNote': 'Je eerste gevecht tegen een Kernmeester: één gratis herstart, hier en nu.',
+    'freeBadge': 'GRATIS'
   },
   'banner': {
     'cleared': 'Level voltooid',

@@ -247,7 +247,7 @@ export default {
     'grandMaster': '{boss}-u məğlub et',
     'tutorial': 'Bossu məğlub et: {boss}',
     'walk': {
-      'charge': 'Drona yüklü atəş aç',
+      'charge': 'Doldurmaq üçün atəşi basılı saxla, sonra drona vur',
       'crate': 'Qutunu sındır',
       'block': 'Qalxanınla atəşi blokla',
       'gap': 'Boşluğu tullanmaq üçün kənardan çıx',
@@ -363,7 +363,8 @@ export default {
     'respawnIn': '{n} san. sonra yoxlama nöqtəsinə qayıdış',
     'retryCheckpoint': 'Yoxlama nöqtəsindən yenidən başla',
     'freeReboot': 'Pulsuz yenidən başla',
-    'freeRebootNote': 'İlk Nüvə Ustası döyüşün: bir dəfə pulsuz yenidən başla, elə burada.'
+    'freeRebootNote': 'İlk Nüvə Ustası döyüşün: bir dəfə pulsuz yenidən başla, elə burada.',
+    'freeBadge': 'PULSUZ'
   },
   'ending': {
     'fall': 'Böyük Usta yıxılır. Vexin Qırmızı Siqnalı da onunla birgə sönür.',

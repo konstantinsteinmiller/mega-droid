@@ -51,6 +51,8 @@ export interface Enemy {
   /** A boss before its entrance: not in the arena yet, so it is not drawn,
    *  hit, aimed at, woken or bumped into. Its intro drops it in. */
   offstage?: boolean
+  /** The tutorial's ambush (#Event-Analysis): held offstage until it strikes. */
+  ambush?: boolean
   /** Under the floor (a Mole Driller between surfacings, the Drill Master's
    *  burrow): not drawn, hit or aimed at; it still moves and acts. */
   buried?: boolean

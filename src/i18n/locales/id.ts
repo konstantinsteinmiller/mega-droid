@@ -247,7 +247,7 @@ export default {
     'grandMaster': 'Kalahkan {boss}',
     'tutorial': 'Kalahkan {boss}',
     'walk': {
-      'charge': 'Tembak drone dengan tembakan bermuatan',
+      'charge': 'Tahan tembak untuk mengisi, lalu kenai drone',
       'crate': 'Hancurkan kotaknya',
       'block': 'Blok tembakan dengan perisaimu',
       'gap': 'Jalan melewati tepi untuk melompati celah',
@@ -363,7 +363,8 @@ export default {
     'respawnIn': 'Kembali ke titik cek dalam {n} dtk',
     'retryCheckpoint': 'Ulangi dari checkpoint',
     'freeReboot': 'Reboot gratis',
-    'freeRebootNote': 'Duel pertamamu dengan Master Inti: satu reboot gratis, langsung di sini.'
+    'freeRebootNote': 'Duel pertamamu dengan Master Inti: satu reboot gratis, langsung di sini.',
+    'freeBadge': 'GRATIS'
   },
   'banner': {
     'cleared': 'Level selesai',

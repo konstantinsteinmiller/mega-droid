@@ -2,7 +2,7 @@
   FModal(:model-value="open" :title="t('defeat.title')" :is-closable="false")
     div.defeat
       p.lead {{ t('defeat.body') }}
-      p.free(v-if="freeReboot") {{ t('defeat.freeRebootNote') }}
+      p.free(v-if="freeBoss") {{ t('defeat.freeRebootNote') }}
       //- What is kept, as the same signed chips the job board promises.
       div.keep
         span {{ t('defeat.kept') }}
@@ -18,14 +18,18 @@
           span.fill(:style="{ width: (100 * respawnLeft / RESPAWN_WAIT) + '%' }")
     template(#footer)
       div.actions
-        //- Down in the first boss fight: one free reboot on the spot, no ad.
+        //- The mission's first down (and the first boss fight's): one free
+        //- reboot on the spot, no ad, marked with the FREE badge where the
+        //- video mark would be.
         FButton(
           v-if="freeReboot"
           type="primary"
-          icon="replay"
           :label="t('defeat.freeReboot')"
           @click="rebootFree"
         )
+          span.ad-label
+            span.free-badge {{ t('defeat.freeBadge') }}
+            span {{ t('defeat.freeReboot') }}
         //- The Fortress: back to the last checkpoint, free, at full health.
         FButton(
           v-if="canRetry"
@@ -79,6 +83,7 @@ import { claimReward, canOfferReward, adInFlight } from '@/use/useAdGate'
 import { resumeMusicAfterAd } from '@/use/useSound'
 import { platformPolicy } from '@/platforms/capabilities'
 import { RESPAWN_AFTER, DEFEAT_DELAY } from '@/game/sim/respawn'
+import * as playtest from '@/game/playtestLog'
 
 /**
  * "System down" — Blades' defeat choice, casual-friendly: reboot on the spot
@@ -94,9 +99,10 @@ const canAd = computed(() => canOfferReward.value)
 /** Portal rule (Poki): the free choice before the rewarded one. */
 const freeFirst = platformPolicy.freeOptionFirst
 /** The first boss's free reboot (read when the modal opens). */
-const freeReboot = computed(() => open.value && !!currentMission()?.freeBossReboot)
+const freeReboot = computed(() => open.value && !!currentMission()?.freeReboot)
+const freeBoss = computed(() => open.value && !!currentMission()?.freeBossReboot)
 const offerReboot = computed(() => canAd.value && !revivedByAd.value && !freeReboot.value)
-const rebootFree = () => { currentMission()?.rebootFree() }
+const rebootFree = () => { playtest.defeatChoice('free'); currentMission()?.rebootFree() }
 const tally = computed(() => {
   const m = currentMission()
   return { xp: m?.xp ?? 0, bolts: m?.bolts ?? 0 }
@@ -105,6 +111,7 @@ const tally = computed(() => {
 // Read when the modal opens (the mission is not reactive).
 const canRetry = computed(() => open.value && !!currentMission()?.canRetryCheckpoint)
 const retryCheckpoint = () => {
+  playtest.defeatChoice('retry')
   currentMission()?.retryFromCheckpoint()
 }
 
@@ -112,10 +119,12 @@ const useTank = () => {
   if (profile.inv.tanks <= 0) return
   profile.inv.tanks--
   saveProfile()
+  playtest.defeatChoice('tank')
   currentMission()?.revive()
 }
 const rebootAd = async () => {
   try {
+    playtest.defeatChoice('ad')
     await claimReward(() => {
       revivedByAd.value = true
       currentMission()?.revive()
@@ -128,6 +137,7 @@ const rebootAd = async () => {
   }
 }
 const retreat = () => {
+  playtest.defeatChoice('retreat')
   flow.modal = ''
   currentMission()?.retreat()
 }
@@ -219,6 +229,20 @@ onUnmounted(stopTimer)
   .mini
     width: 1.1em
     height: 1.1em
+// The FREE mark: the rewarded-video chip's sibling (`RewardAdBadge`) — the
+// same dark machined plate, a gold edge and gold letters where the clapper
+// would be, so "no video follows this click" reads in the same language.
+.free-badge
+  flex: none
+  display: inline-grid
+  place-items: center
+  padding: 0.28em 0.5em 0.22em
+  color: var(--ui-gold-hi)
+  font-weight: 800
+  font-size: 0.78em
+  letter-spacing: 0.06em
+  line-height: 1
+  +tech-plate(var(--ui-gold), linear-gradient(180deg, var(--ui-deep-2), var(--ui-deep-3)), 0.35em, 1px, false)
 .actions
   display: flex
   flex-wrap: wrap

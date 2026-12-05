@@ -247,7 +247,7 @@ export default {
     'grandMaster': 'Besegra {boss}',
     'tutorial': 'Besegra {boss}',
     'walk': {
-      'charge': 'Skjut drönaren med ett laddskott',
+      'charge': 'Håll skjut för att ladda, träffa sedan drönaren',
       'crate': 'Krossa lådan',
       'block': 'Blockera ett skott med skölden',
       'gap': 'Gå över kanten för att hoppa över',
@@ -363,7 +363,8 @@ export default {
     'respawnIn': 'Tillbaka vid kontrollpunkten om {n} s',
     'retryCheckpoint': 'Försök igen från kontrollpunkt',
     'freeReboot': 'Starta om gratis',
-    'freeRebootNote': 'Din första strid mot en Kärnmästare: starta om gratis en gång, här och nu.'
+    'freeRebootNote': 'Din första strid mot en Kärnmästare: starta om gratis en gång, här och nu.',
+    'freeBadge': 'GRATIS'
   },
   'ending': {
     'fall': 'Stormästaren faller. Vex röda signal dör med den.',

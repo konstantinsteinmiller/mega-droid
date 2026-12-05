@@ -285,7 +285,8 @@ export class LessonDirector {
   placeTarget(): void {
     const h = this.host
     if (!h.setup.tutorial || this.target) return
-    const { x: sx, z: sz, yaw } = h.map.start
+    // The charge lesson's own pose (a built tutorial's charge room), else the pad.
+    const { x: sx, z: sz, yaw } = h.map.chargeAt ?? h.map.start
     const startRoom = roomAt(h.map, sx, sz)
     const fx = -Math.sin(yaw)
     const fz = -Math.cos(yaw)

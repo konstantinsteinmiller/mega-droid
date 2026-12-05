@@ -1,0 +1,130 @@
+// #Event-Analysis (2026-12-05): what the 2.0.2 Fit test asked for. The new
+// playtest rows (intro seen, tutorial rooms, live play time, defeat choices,
+// breaks), the opening's ship (no coplanar faces), the free first reboot and
+// the weapon tease.
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+
+const measured: string[] = []
+vi.mock('@/use/useUser', () => ({ isPoki: true }))
+vi.mock('@/utils/pokiPlugin', () => ({
+  pokiMeasure: (c: string, w: string, a: string) => { measured.push(`${c}|${w}|${a}`) }
+}))
+
+import * as log from '@/game/playtestLog'
+import { __resetAnalytics } from '@/use/useAnalytics'
+import type { Quest } from '@/game/data/quests'
+import { vexShipParts, SHIP_AT, AMBUSH_AT, CRASH_AT, SHIP_LEN, CRASH_LEN, frame, shipPoint, crashPoint } from '@/game/sim/tutorialOpening'
+import { PerspectiveCamera, Vector3 } from 'three'
+import { EYE_H } from '@/game/sim/constants'
+import { WALL_H } from '@/game/world/levelGen'
+import { coplanarOverlaps } from './coplanar'
+import { generateWakeUpCall } from '@/game/world/stages/tutorial'
+import { planBorrowed } from '@/game/sim/borrowed'
+import { scrapArenaParts } from '@/game/models/scrapArena'
+
+const tutorial = { id: 'q', kind: 'story', template: 'tutorial', sector: 'scrapyard', seed: 1, level: 1, target: null, count: 0, rooms: 6, reward: { xp: 0, bolts: 0, rarityBias: 0 } } as unknown as Quest
+const rows = (cat: string) => measured.filter(m => m.startsWith(`${cat}|`) && m.endsWith('|start')).map(m => m.split('|')[1])
+
+beforeEach(() => {
+  measured.length = 0
+  __resetAnalytics()
+  log.__resetPlaytestLog()
+})
+
+describe('the new playtest rows', () => {
+  it('the intro: started (short cut or not), then skipped or played out, with the seconds seen', () => {
+    log.introStart(true)
+    log.introEnd('skip', 4.2)
+    expect(rows('intro')).toEqual(['start-short'])
+    expect(rows('intro-seen')).toEqual(['skip-3-5s'])
+    expect(log.introBucket(80)).toBe('75s+')
+    expect(log.introBucket(0.5)).toBe('0-3s')
+  })
+
+  it('counts each tutorial room once a mission, and only in the tutorial', () => {
+    log.missionStart(tutorial, false)
+    for (const r of [0, 0, 1, 1, 2, 1, -1]) log.tutorialRoom(r)
+    expect(rows('tutorial-room')).toEqual(['r0', 'r1', 'r2'])
+    log.missionStart({ ...tutorial, template: 'boss', sector: 'blaze' } as Quest, false)
+    log.tutorialRoom(5)
+    expect(rows('tutorial-room')).toEqual(['r0', 'r1', 'r2'])
+  })
+
+  it('sends the live play-time milestones once each, while playing', () => {
+    for (let s = 0; s < 200; s += 5) log.alive(5)
+    expect(rows('alive')).toEqual(['30s', '1m', '2m', '3m'])
+    log.alive(400)
+    expect(rows('alive')).toEqual(['30s', '1m', '2m', '3m', '5m', '8m'])
+  })
+
+  it('names the defeat choice and the break by the mission', () => {
+    log.missionStart({ ...tutorial, template: 'boss', sector: 'blaze', kind: 'story' } as Quest, false)
+    log.defeatChoice('free')
+    log.breakBefore('cryo')
+    expect(rows('defeat')).toEqual(['blaze-free'])
+    expect(rows('break')).toEqual(['before-cryo'])
+  })
+
+  it('never puts a "/" or "^" in a label', () => {
+    log.introStart(false)
+    log.introEnd('end', 12)
+    log.missionStart(tutorial, false)
+    log.tutorialRoom(3)
+    log.alive(2000)
+    for (const m of measured) expect(m.split('|')[1]).not.toMatch(/[/^]/)
+  })
+})
+
+describe('the opening', () => {
+  it('the window arena (the Scrapyard boss room replica) has no two coplanar faces', () => {
+    const p = scrapArenaParts()
+    expect(coplanarOverlaps([...p.flat, ...p.inked, ...p.glow])).toBe(0)
+  })
+
+  it("Vex's ship has no two coplanar faces", () => {
+    const p = vexShipParts()
+    expect(coplanarOverlaps([...p.toon, ...p.glow])).toBe(0)
+  })
+
+  // Seen from the landing spot, looking at the pad's wall 9 m ahead (half
+  // the 6-cell pad), with the game's own camera, on a phone in portrait too.
+  it('puts the ship and the burst on screen, above the pad wall, whichever way Flux looks', () => {
+    for (const aspect of [16 / 9, 9 / 19.5]) {
+      for (const yaw of [0, 1.3, Math.PI, -2.2]) {
+        const cam = new PerspectiveCamera(70, aspect, 0.05, 500)
+        cam.position.set(4, EYE_H, 7)
+        cam.rotation.set(0, yaw, 0, 'YXZ')
+        cam.updateMatrixWorld()
+        const f = frame({ x: 4, y: EYE_H, z: 7, yaw })
+        const ndc = (p: { x: number; y: number; z: number }) => new Vector3(p.x, p.y, p.z).project(cam)
+        // The wall line: the pad's wall top 9 m ahead.
+        const wallY = new Vector3(4 - Math.sin(yaw) * 9, WALL_H, 7 - Math.cos(yaw) * 9).project(cam).y
+        const mid = ndc(shipPoint(f, SHIP_LEN * 0.4))
+        expect(Math.abs(mid.x), `ship x, yaw ${yaw}, aspect ${aspect}`).toBeLessThan(1)
+        expect(mid.y, `ship y`).toBeLessThan(1)
+        expect(mid.y).toBeGreaterThan(wallY)
+        const burst = ndc(crashPoint(f, CRASH_LEN))
+        expect(Math.abs(burst.x), `burst x, yaw ${yaw}, aspect ${aspect}`).toBeLessThan(1)
+        expect(burst.y, 'burst y').toBeLessThan(1)
+        expect(burst.y, 'burst above the wall').toBeGreaterThan(wallY)
+      }
+    }
+  })
+
+  it('runs in the first ten seconds: the ship, then the ambush, then the crash', () => {
+    expect(SHIP_AT).toBeLessThan(AMBUSH_AT)
+    expect(AMBUSH_AT).toBeLessThan(CRASH_AT)
+    expect(CRASH_AT).toBeLessThan(10)
+  })
+})
+
+describe('the weapon tease', () => {
+  it("lends the Blaze Master's flame from one capsule on the start pad, and nothing else in the tutorial", () => {
+    const map = generateWakeUpCall(1)
+    const spots = planBorrowed(map, { tutorial: true, owned: [], slots: [] })
+    expect(spots).toHaveLength(1)
+    expect(spots[0]!.weapon).toBe('flameWave')
+    expect(spots[0]!.room).toBe(0)
+    expect(planBorrowed({ ...map, teaseCapsule: undefined }, { tutorial: true })).toEqual([])
+  })
+})

@@ -30,7 +30,7 @@ const PIN_HEIGHT = 2.7
 const CITY_STREAM_MS = 3
 import { getRenderer, fovForAspect } from '../engine/renderer'
 import type { Input } from '../engine/input'
-import { consumeEdges } from '../engine/input'
+import { consumeEdges, touchFirst } from '../engine/input'
 import { generateMap, type MapData, type SecretSpec, CELL, WALL_H, pitKindOf } from '../world/levelGen'
 import { createSlicer, type Slice } from '../engine/slicer'
 import { botHook } from '../bot/hook'
@@ -59,6 +59,7 @@ import { updateEnemy, syncEnemyVisual, parryWindow, wake, wakeGolem, createEnemy
 import { spawnEncounters, spawnTutorial, type EncounterTable } from './spawn'
 import { baseStats, chargeInfo, type ChargeInfo, type PlayerStats } from './stats'
 import { ChargeShow, showHoldFor } from './chargeShow'
+import { TutorialOpening } from './tutorialOpening'
 import { Particles } from '../fx/particles'
 import { FloorMarkers, ShockRings, makeBlobShadow } from '../fx/markers'
 import { ObjectiveTrail, type TrailInput, createTrailPath, buildTrailPath, projectOnPath } from '../fx/objectiveTrail'
@@ -355,6 +356,22 @@ const COMPASS_AHEAD = 3
  *  top of the tutorial's own softening of an unblocked hit). Traps and the
  *  boss keep theirs. */
 export const TUTORIAL_ENEMY_DAMAGE = 0.34
+/** #Event-Analysis (2.0.2 Fit test): Blaze's machines while Flux is level
+ *  1–2 (16 machine downs from 23 players there, most of them quitting at that
+ *  first down). The tutorial's boss keeps its bite (the owner, 2026-10-07: a
+ *  fall there is forgiven by a free reboot instead). */
+export const BLAZE_ROOKIE_DAMAGE = 0.7
+export const BLAZE_ROOKIE_LEVEL = 2
+/** The onboarding curve (one place): the share of a hit's damage that lands. */
+/** The Scrapper on a touch-first device: the thumbs' aim and dodge are
+ *  harder, and it was the wall there (the owner, 2026-12-05). */
+export const SCRAPPER_TOUCH_DAMAGE = 0.7
+export const onboardDamage = (o: { tutorial: boolean; sector: string; boss: boolean; level: number; bossId?: string; touch?: boolean }): number => {
+  if (o.boss && o.bossId === 'scrapper' && o.touch) return SCRAPPER_TOUCH_DAMAGE
+  if (o.tutorial) return o.boss ? 1 : TUTORIAL_ENEMY_DAMAGE
+  if (o.sector === 'blaze' && !o.boss && o.level <= BLAZE_ROOKIE_LEVEL) return BLAZE_ROOKIE_DAMAGE
+  return 1
+}
 /** A wall nearer than this ahead of the eye (m)… */
 const EYE_WALL_NEAR = 1.35
 /** …and the eye eases back from it up to this far (m). */
@@ -505,6 +522,7 @@ export class Mission implements GameMode, CombatHost, ObjectiveHost, ExitHost, T
   private playtestRoom(): number {
     try { return this.roomAtXZ(this.player.x, this.player.z) } catch { return -1 }
   }
+  private playtestRoomT = 0
   /** What hurt Flux last (#Analytics-1: what took him down). */
   private lastHitCause: playtest.DownCause = 'other'
   itemsFound: Item[] = []
@@ -530,6 +548,8 @@ export class Mission implements GameMode, CombatHost, ObjectiveHost, ExitHost, T
   private bossFightAt = -1
   /** The first boss's free reboot has been taken (`freeBossReboot`). */
   private freeRebootUsed = false
+  /** The mission's first down was rebooted for free (`freeReboot`). */
+  private firstDownFreeUsed = false
   /** A voiced story scene running (`story/vexScene.ts`, #117), if any. */
   private storyScene: StoryScene | null = null
   /** Scans known said in this save (`noteSighting`): one profile lookup each. */
@@ -727,6 +747,8 @@ export class Mission implements GameMode, CombatHost, ObjectiveHost, ExitHost, T
   /** The tutorial's first charged shot, fired by the game right after the
    *  landing (`sim/chargeShow.ts`); null once over, or never due. */
   private chargeShow: ChargeShow | null = null
+  /** The tutorial's first seconds (`sim/tutorialOpening.ts`); null elsewhere. */
+  private opening: TutorialOpening | null = null
   /** The weapon lesson room behind the boss (`map.exit`): its pedestal (lit
    *  once the lesson is done: walking onto it beams Flux out), the weapon
    *  copied from the boss, whether its lesson has begun, and the arm
@@ -1116,6 +1138,12 @@ export class Mission implements GameMode, CombatHost, ObjectiveHost, ExitHost, T
     this.lessons = new LessonDirector(this, { guided: !!plan })
     if (plan) this.walk = new Walkthrough(this, plan, chest)
     if (setup.snapshot) this.applySnapshot(setup.snapshot)
+    // The Wake-Up Call's first seconds (#Event-Analysis): the ship, the ambush,
+    // the crash. A resume skips the show; its ambush is in the room at once.
+    if (setup.tutorial && this.map.chargeAt) {
+      if (setup.snapshot) this.revealAmbush(true)
+      else this.opening = new TutorialOpening(this.scene, this.fx, (n, x, z) => this.sfx(n, x, z))
+    }
     // The sky shoot's ring (#178): after the snapshot (its drones are not on
     // the build's list a resume marks), before the precompile (their
     // materials compile with the rest). Won earlier this run: no ring.
@@ -1553,7 +1581,9 @@ export class Mission implements GameMode, CombatHost, ObjectiveHost, ExitHost, T
     // shield soldier took a first-timer from full health in three seconds).
     // Not its boss: the first Core Master must still feel like one — a fall
     // there gets a free reboot instead (`freeBossReboot`).
-    if (e && !e.boss && this.setup.tutorial) dmg *= TUTORIAL_ENEMY_DAMAGE
+    // The onboarding curve (#Event-Analysis): the tutorial's machines (not its
+    // boss), and Blaze's machines for a level 1–2 Flux. Traps keep theirs.
+    if (e) dmg *= onboardDamage({ tutorial: !!this.setup.tutorial, sector: this.setup.sector, boss: !!e.boss, level: profile.level, bossId: e.bossId, touch: this.input.device === 'touch' || touchFirst() })
     // A boss attack reached Flux: the arena's run of blocked ones is over.
     if (e?.boss) this.arena?.attackLanded()
     const toSrc = Math.atan2(-(o.fromX - p.x), -(o.fromZ - p.z))
@@ -2716,6 +2746,26 @@ export class Mission implements GameMode, CombatHost, ObjectiveHost, ExitHost, T
     this.shocks.spawn(d.x, 0.05, d.z, 2.4, PAL.glowYellow, 0.5)
   }
 
+  /** The start pad's ambush (#Event-Analysis): its drones, held offstage
+   *  since the build, beam in awake (`quiet`: a resume, no show). */
+  private revealAmbush(quiet: boolean): void {
+    let any = false
+    for (const e of this.enemies) {
+      if (!e.ambush || !e.offstage || e.state === 'dead') continue
+      e.offstage = false
+      any = true
+      if (quiet) continue
+      this.fx.riseRing(e.x, 0.1, e.z, '#ff3048', 0.8, 18)
+      this.fx.sparks(e.x, e.y, e.z, '#ff6a6a', 10, 5, 0.18)
+      wake(this, e)
+    }
+    if (any && !quiet) {
+      this.sfx('beamIn')
+      sfx('alarm')
+    }
+    this.opening?.ambushDone()
+  }
+
   /** Beam a stand-in teacher into `roomId`, in view of the player: the
    *  Trooper fell before a single block, the Stomper before a slide. */
   bringIn(kind: 'heli' | 'hopper', roomId: number): boolean {
@@ -3303,10 +3353,18 @@ export class Mission implements GameMode, CombatHost, ObjectiveHost, ExitHost, T
     return !!this.setup.tutorial && this.bossStarted && !!b && b.state !== 'dead' && !this.freeRebootUsed
   }
 
-  /** The free first-boss reboot (`freeBossReboot`). */
+  /** A free reboot on offer: the first boss's, or the mission's first down
+   *  (#Event-Analysis: one down ended most Blaze sessions; it is free now,
+   *  in place of the first rewarded reboot). */
+  get freeReboot(): boolean {
+    return !this.finished && (this.freeBossReboot || !this.firstDownFreeUsed)
+  }
+
+  /** Take the free reboot (`freeReboot`). */
   rebootFree(): void {
-    if (!this.freeBossReboot) return
-    this.freeRebootUsed = true
+    if (!this.freeReboot) return
+    if (this.freeBossReboot) this.freeRebootUsed = true
+    else this.firstDownFreeUsed = true
     this.revive()
   }
 
@@ -3567,6 +3625,17 @@ export class Mission implements GameMode, CombatHost, ObjectiveHost, ExitHost, T
     this.shocks.update(dt)
     this.updateDoors(dt)
     this.stepBackfill()
+    // The tutorial's opening (#Event-Analysis): the ship, the ambush, the crash.
+    const op = this.opening
+    if (op && first && hud.phase === 'play') {
+      op.update(dt, { x: p.x, y: p.y + EYE_H, z: p.z, yaw: p.yaw })
+      if (op.ambushDue) this.revealAmbush(false)
+    }
+    // Tutorial rooms reached (#Event-Analysis), a few times a second.
+    if (first && this.setup.tutorial && (this.playtestRoomT -= dt) <= 0) {
+      this.playtestRoomT = 0.4
+      playtest.tutorialRoom(this.playtestRoom())
+    }
     this.updateRoomCulling()
     this.markerT = Math.max(0, this.markerT - dt)
     ;(this.marker.material as MeshBasicMaterial).opacity = p.path ? 0.55 + Math.sin(this.time * 8) * 0.25 : this.markerT * 2
@@ -4185,12 +4254,10 @@ export class Mission implements GameMode, CombatHost, ObjectiveHost, ExitHost, T
     const gel = walk.plan.gel
     if (gel) this.lessonSpots.set('gel', { x: cellCenter(gel.spot.i), y: 0, z: cellCenter(gel.spot.j) })
     this.buildHolograms()
-    // A built tutorial walls its first room in: the way on (the corridor
-    // and its door) is behind a wall like any other until the charge lesson
-    // is done, then that wall sinks (players took a shut door for the way on
-    // and never met the drone; an open doorway onto nothing looked broken).
-    const first = walk.plan.gates[0]
-    if (first && this.map.walkSteps && walk.passed === 0) this.hideDoor(first.door)
+    // (The start pad's door used to hide behind a wall until the charge
+    // lesson was done. #Event-Analysis 2026-12-05: the walled-in pad was the
+    // Fit test's top quit point, so the pad's door is in sight from the
+    // first frame now, and the charge lesson has a room of its own.)
     this.buildGapArrows()
   }
 
@@ -4278,7 +4345,7 @@ export class Mission implements GameMode, CombatHost, ObjectiveHost, ExitHost, T
     }
     for (let n = this.guardDoors.length - 1; n >= 0; n--) {
       const g = this.guardDoors[n]!
-      if (this.enemies.some(e => e.room === g.room && e.state !== 'dead' && !e.offstage && !this.guardWaived.has(e))) continue
+      if (this.enemies.some(e => e.room === g.room && e.state !== 'dead' && (!e.offstage || e.ambush) && !this.guardWaived.has(e))) continue
       // Spawned and all down (a room still waiting on its spawns has none).
       if (!this.enemies.some(e => e.room === g.room)) continue
       this.guardDoors.splice(n, 1)
@@ -4734,7 +4801,7 @@ export class Mission implements GameMode, CombatHost, ObjectiveHost, ExitHost, T
   private chargeHoloSpot(): HoloSpot | null {
     const a = this.lessons.droneAt
     if (!a) return null
-    const s = this.map.start
+    const s = this.map.chargeAt ?? this.map.start
     const fx = -Math.sin(s.yaw)
     const fz = -Math.cos(s.yaw)
     const ahead = (a.x - s.x) * fx + (a.z - s.z) * fz
@@ -4807,7 +4874,7 @@ export class Mission implements GameMode, CombatHost, ObjectiveHost, ExitHost, T
   private chargeLessonDue(): boolean {
     const a = this.lessons.droneAt
     if (!a || this.training.done.has('charge') || this.lessons.droneShot) return true
-    return steppedToward(a, this.map.start, this.player)
+    return steppedToward(a, this.map.chargeAt ?? this.map.start, this.player)
   }
 
   /** Does a slide tick the slide lesson off? In the tutorial, only one made
@@ -4991,7 +5058,8 @@ export class Mission implements GameMode, CombatHost, ObjectiveHost, ExitHost, T
       this.startStoryBeat()
       // The tutorial's start room: the game fires the first charged shot
       // itself, at the side drone, before the player's turn.
-      if (this.setup.tutorial && !this.setup.snapshot && this.lessons.demoTargetAt && !this.training.done.has('charge')) {
+      // (A tutorial with a charge room of its own plays it on the way in there.)
+      if (this.setup.tutorial && !this.setup.snapshot && !this.map.chargeAt && this.lessons.demoTargetAt && !this.training.done.has('charge')) {
         this.chargeShow = new ChargeShow(showHoldFor(this.stats.chargeTimeMul, this.stats.perfectMul))
       }
       // The lab's rewarded gift pays out as he lands, where the fly-in is
@@ -5607,8 +5675,10 @@ export class Mission implements GameMode, CombatHost, ObjectiveHost, ExitHost, T
     }
     // The training drones are not machines, so the lock-on never found them:
     // aim at the one near the crosshair like at one.
+    // Only one in sight: the charge room's drones stand just past the start
+    // pad's door, and the shots bent through the wall at them (#Event-Analysis).
     const lt = this.lessons.aimTarget(p.x, p.z, p.yaw, this.input.locked ? 0.14 : 0.45)
-    if (lt) {
+    if (lt && hasLineOfSight(this.nav, p.x, p.z, lt.x, lt.z) && hasLineOfSight(this.nav, from[0], from[2], lt.x, lt.z)) {
       const ax = lt.x - from[0]
       const ay = lt.y - from[1]
       const az = lt.z - from[2]
@@ -6973,6 +7043,8 @@ export class Mission implements GameMode, CombatHost, ObjectiveHost, ExitHost, T
 
   dispose(): void {
     this.disposed = true
+    this.opening?.dispose()
+    this.opening = null
     playtest.setLiveMission(null)
     this.warmRt?.dispose()
     this.warmRt = null

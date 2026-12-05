@@ -43,24 +43,22 @@
       div.logo(ref="logoEl" v-html="LOGO_HTML")
     //- Skip: a labelled button, bottom corner (thumb reach on a phone); with a
     //- keyboard, also "hold Space", its ring filling as it is held.
+    //- The intro skips on any press anywhere (#Event-Analysis); the button
+    //- stays as the visible sign that it can be skipped.
+    div.skip-anywhere(v-if="cine.skip && flow.screen === 'intro'" aria-hidden="true" @pointerdown.stop="skipCutscene()")
     Transition(name="skip")
       div.skip-dock(v-if="cine.skip")
-        div.hold-hint(v-if="keyboard" ref="holdEl" aria-hidden="true")
-          span.hold-key
-            svg.hold-ring(viewBox="0 0 48 48")
-              circle.ring-track(cx="24" cy="24" r="21")
-              circle.ring-fill(ref="ringEl" cx="24" cy="24" r="21" pathLength="1")
-            span.spacebar
-          span.hold-text {{ t('ui.holdToSkip', { key: t('pause.keys.space') }) }}
         button.cutscene-skip(
           type="button"
-          aria-keyshortcuts="Escape"
+          aria-keyshortcuts="Space Escape"
           @click.stop="skipCutscene()"
           @pointerdown.stop
         )
           span.skip-label {{ t('ui.skip') }}
           span.skip-icon(aria-hidden="true")
             GameIcon(name="skip-forward")
+          //- Its key: Space (any key skips; Space is the one to name).
+          KeyCap.skip-kc(v-if="keyboard" code="Space")
     div.sr-only(aria-live="polite") {{ cine.line ? t(`story.intro.${cine.line}`) : '' }}
     //- The start gate: no press on the page yet, so the browser would mute
     //- the film's opening. The whole screen is the button.
@@ -84,11 +82,13 @@ import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { addHudTicker } from '@/game/state/hud'
 import { cine, cineLive, openGate, skipCutscene } from '@/game/story/cine'
+import { flow } from '@/game/flow'
 import { ATLAS_HOLD, VEX_ON, OVER_STATS, ramp } from '@/game/story/introScript'
 import { chargeInfo } from '@/game/sim/stats'
 import { initChargeRing, paintChargeRing } from '@/components/hud/chargeRing'
 import { KRANCK_LIFE, kranckTransform } from '@/components/hud/kranck'
 import GameIcon from '@/components/icons/GameIcon.vue'
+import KeyCap from '@/components/hud/KeyCap.vue'
 import { LOGO_HTML } from './logoLockup'
 import SplashBackdrop from '@/components/atoms/SplashBackdrop.vue'
 
@@ -585,6 +585,12 @@ onUnmounted(() => {
     transform: translate3d(0, 100%, 0)
 
 // ── Skip: bottom right, clear of the safe area, a thumb-sized target ──
+.skip-anywhere
+  position: absolute
+  inset: 0
+  pointer-events: auto
+  z-index: 1
+
 .skip-dock
   position: absolute
   bottom: calc(env(safe-area-inset-bottom, 0px) + clamp(12px, 2.6vmin, 22px))
@@ -619,6 +625,11 @@ onUnmounted(() => {
     --plate-fill: #{tech-fill(var(--ui-cyan), 36%)}
   &:focus-visible
     --plate-edge: var(--ui-gold)
+.skip-kc
+  position: relative
+  inset: auto
+  margin-inline-start: 0.2em
+  transform: none
 .skip-icon
   display: block
   width: 1.1em

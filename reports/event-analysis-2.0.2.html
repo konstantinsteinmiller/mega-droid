@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Mega Droid 2.0.2 — Fit test event analysis</title>
+<style>
+  :root { --bg:#0f1830; --card:#17223f; --ink:#e8eefc; --mute:#9fb0d6; --blue:#4da3ff; --red:#ff6b6b; --amber:#ffc24d; --green:#5fd68a; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:15px/1.55 system-ui, Segoe UI, sans-serif; color:var(--ink);
+         background: var(--bg) repeating-linear-gradient(0deg, transparent 0 39px, #ffffff10 39px 40px),
+                     repeating-linear-gradient(90deg, transparent 0 39px, #ffffff10 39px 40px); }
+  main { max-width: 1060px; margin: 0 auto; padding: 32px 20px 80px; }
+  h1 { font-size: 28px; margin: 0 0 4px; }
+  h2 { font-size: 20px; margin: 36px 0 12px; border-bottom: 2px solid var(--blue); padding-bottom: 6px; }
+  h3 { font-size: 16px; margin: 18px 0 6px; }
+  .sub { color: var(--mute); margin-bottom: 20px; }
+  .card { background: var(--card); border-radius: 12px; padding: 16px 20px; margin: 12px 0; box-shadow: 0 2px 10px #0006; }
+  .tldr li { margin: 6px 0; }
+  .kpis { display:grid; grid-template-columns: repeat(auto-fit, minmax(170px,1fr)); gap: 12px; }
+  .kpi { background: var(--card); border-radius: 12px; padding: 14px; }
+  .kpi b { display:block; font-size: 26px; }
+  .kpi span { color: var(--mute); font-size: 13px; }
+  table { width:100%; border-collapse: collapse; font-size: 14px; }
+  th, td { text-align:left; padding: 6px 8px; border-bottom: 1px solid #ffffff1a; }
+  th { color: var(--mute); font-weight: 600; }
+  td.n { text-align:right; font-variant-numeric: tabular-nums; }
+  .bar { height: 14px; background: var(--blue); border-radius: 3px; }
+  .bar.red { background: var(--red); } .bar.amber { background: var(--amber); }
+  .tag { display:inline-block; font-size: 12px; padding: 1px 8px; border-radius: 99px; margin-right: 6px; font-weight:600; }
+  .p1 { background: var(--red); color:#200; } .p2 { background: var(--amber); color:#210; } .p3 { background: var(--green); color:#021; }
+  .note { color: var(--mute); font-size: 13px; }
+  .warn { border-left: 4px solid var(--amber); }
+  ol li, ul li { margin: 4px 0; }
+</style>
+</head>
+<body>
+<main>
+<h1>Mega Droid 2.0.2: why Fit-test players leave</h1>
+<div class="sub">Poki Player Fit test (average playtime 2 min 30 s; the goal is 8 min). Source: P4D → Mega Droid → Game Events → Progress Events, all versions, all devices, read on 5 Dec 2026. The roadmap's link pointed at Volt Ball's game; this report uses Mega Droid's own page.</div>
+
+<div class="card tldr">
+<h3>In short</h3>
+<ol>
+  <li><b>More than half the players never reach gameplay.</b> 1,284 finished loading, but only 575 started the tutorial. Between the two sits the 57-second intro cutscene. This is the biggest leak by far.</li>
+  <li><b>The tutorial is too long and too gated to hold the rest.</b> Only 24 of 575 finished it. A clear takes 5–8 minutes (the middle bucket), and the most common quit point is <i>room 0</i>, the walled-in charged-shot lesson. Most tutorial quitters never went down, so the cause is boredom or confusion, not difficulty.</li>
+  <li><b>The first story stage kills, then loses, players.</b> In Blaze, 9 of 11 recorded quits came after exactly one down. The defeat modal is where they leave.</li>
+  <li><b>The "exactly 5 minutes" cohort lines up with the tutorial's end.</b> A clear takes about 5 minutes, and the game's first commercial break then plays before Blaze starts.</li>
+  <li><b>The quit data is thin.</b> The teardown events reach Poki from only about 7% of sessions. The next build should report live time milestones as well.</li>
+</ol>
+</div>
+
+<h2>1. The funnel</h2>
+<div class="kpis">
+  <div class="kpi"><b>1,381</b><span>game loads</span></div>
+  <div class="kpi"><b>1,284</b><span>finished loading (93%)</span></div>
+  <div class="kpi"><b>575</b><span>started the tutorial (45% of loaded)</span></div>
+  <div class="kpi"><b>24</b><span>cleared the tutorial (4.2%)</span></div>
+  <div class="kpi"><b>23</b><span>started Blaze, the first story stage</span></div>
+  <div class="kpi"><b>3</b><span>cleared Blaze</span></div>
+</div>
+<div class="card">
+<table>
+  <tr><th>Step</th><th class="n">Players</th><th style="width:55%">Share of loads</th></tr>
+  <tr><td>Game loaded</td><td class="n">1,381</td><td><div class="bar" style="width:100%"></div></td></tr>
+  <tr><td>Loading finished</td><td class="n">1,284</td><td><div class="bar" style="width:93%"></div></td></tr>
+  <tr><td>Tutorial started (after the intro)</td><td class="n">575</td><td><div class="bar red" style="width:41.6%"></div></td></tr>
+  <tr><td>First input within 2 s of landing</td><td class="n">545</td><td><div class="bar" style="width:39.5%"></div></td></tr>
+  <tr><td>Tutorial cleared</td><td class="n">24</td><td><div class="bar red" style="width:1.7%"></div></td></tr>
+  <tr><td>Blaze started</td><td class="n">23</td><td><div class="bar" style="width:1.7%"></div></td></tr>
+  <tr><td>Blaze cleared</td><td class="n">3</td><td><div class="bar red" style="width:0.3%"></div></td></tr>
+</table>
+<p class="note">"Tutorial started" fires when the tutorial goes live, that is, after the intro. A few returning players boot to the hub instead, and weak devices skip the intro, so the true intro loss is somewhat smaller than 709. In a Fit test almost every player is new, though, so most of that gap is the intro.</p>
+</div>
+
+<h2>2. Finding: the intro loses half the players <span class="tag p1">P1</span></h2>
+<div class="card">
+<ul>
+  <li>A new player watches a 57-second cutscene (six shots of story captions, see <i>story.md § Intro</i>) before touching anything. Skipping it means holding a button, which a new player has no reason to look for.</li>
+  <li>About 709 players finished loading but never started the tutorial. Of the teardown events that did arrive, 21 were <code>quit / intro</code>, the second-largest quit point after tutorial room 0.</li>
+  <li>Once players reach the game they engage fast: 95% give their first input within 2 seconds of landing. So the problem is the wait <i>before</i> control, not the controls.</li>
+</ul>
+<h3>What to change</h3>
+<ul>
+  <li><b>Start with the lightning-strike beam-in, in control within about 5 seconds.</b> Cut the intro to one 8–10 s shot at most (Vex's red signal sweeping over the city), or play it later as a reward (for example, after the tutorial boss).</li>
+  <li>Tell the story in play: Atlas's lines, Vex's face on a screen, the frozen Gauss capsule in the hub. These already exist and cost the player no waiting.</li>
+  <li>If a cutscene stays, make skipping a single tap with a visible "Skip" from the first frame.</li>
+</ul>
+</div>
+
+<h2>3. Finding: the tutorial is long, and room 0 is a wall <span class="tag p1">P1</span></h2>
+<div class="card">
+<h3>Where tutorial players quit (teardown sample)</h3>
+<table>
+  <tr><th>Room</th><th>What happens there</th><th class="n">Quits</th><th style="width:30%"></th></tr>
+  <tr><td>0 Start pad</td><td>The charged-shot lesson. The room is walled in until a charged shot pops the player's drone.</td><td class="n">27</td><td><div class="bar red" style="width:100%"></div></td></tr>
+  <tr><td>1 Salvage bay</td><td>A Hardhat, then the glowing crate</td><td class="n">10</td><td><div class="bar amber" style="width:37%"></div></td></tr>
+  <tr><td>2 Shield hall</td><td>Block and the perfect block</td><td class="n">7</td><td><div class="bar amber" style="width:26%"></div></td></tr>
+  <tr><td>3 Crossing hall</td><td>A fighting room</td><td class="n">5</td><td><div class="bar" style="width:19%"></div></td></tr>
+  <tr><td>4–8</td><td>Chest, slide, drones, wheel, golem</td><td class="n">9</td><td><div class="bar" style="width:33%"></div></td></tr>
+  <tr><td>11, 14, other</td><td>Arena and corridors</td><td class="n">7</td><td><div class="bar" style="width:26%"></div></td></tr>
+</table>
+<h3>How long it takes</h3>
+<table>
+  <tr><th>Tutorial clear time</th><th class="n">Players</th></tr>
+  <tr><td>3–5 min</td><td class="n">5</td></tr>
+  <tr><td>5–8 min</td><td class="n">13</td></tr>
+  <tr><td>8–12 min</td><td class="n">6</td></tr>
+</table>
+<p>Eleven teaching rooms plus a boss arena take a typical player 5–8 minutes, longer than the whole average session. Tutorial quitters mostly never went down: 8 quit with 0 downs, 4 with 1, 2 with 2 and 1 with 3–4. They were not frustrated by deaths; they ran out of patience or did not know what to do. Inside the tutorial, the boss is the main killer (14 downs against 24 clears).</p>
+<h3>What to change</h3>
+<ul>
+  <li><b>Room 0: never wall the player in behind a technique.</b> Let normal shots clear the first drones and open the way at once. Teach the charged shot as a bonus ("hold for a big one") on a target that rewards it, not as a gate.</li>
+  <li><b>Cut the tutorial to about 3 minutes:</b> move, shoot, charge, one fight, the boss. Block, slide, chests, lock-on, the gel and the wall-kick become first-use prompts inside the story missions, where the Atlas hologram system already works.</li>
+  <li><b>Pay out in the first 60 seconds:</b> a loot burst, a level-up and a weapon pickup in the first two rooms, so the first minute ends on a reward.</li>
+  <li>Soften the tutorial boss for a first try (the onboarding curves can do that without touching later fights).</li>
+</ul>
+</div>
+
+<h2>4. Finding: one down in Blaze ends the session <span class="tag p1">P1</span></h2>
+<div class="card">
+<table>
+  <tr><th>Blaze</th><th class="n">Count</th></tr>
+  <tr><td>Started</td><td class="n">23</td></tr>
+  <tr><td>Cleared</td><td class="n">3</td></tr>
+  <tr><td>Recorded quits</td><td class="n">11</td></tr>
+  <tr><td>… of them after exactly 1 down</td><td class="n">9</td></tr>
+  <tr><td>Downs by machines / falls / the boss</td><td class="n">16 / 3 / 3</td></tr>
+</table>
+<p>A down stops the game with the "System down" modal: a respawn countdown, then a choice between a checkpoint retry, a Repair Tank, a rewarded reboot or retreat. That stop is where most Blaze players closed the tab. Rewarded videos were watched only 3 times in the whole test, so the modal does not earn much either.</p>
+<h3>What to change</h3>
+<ul>
+  <li><b>The first down in a mission is free and instant:</b> reboot on the spot after about 1.5 s with a short invulnerability, no modal. Offer the modal (and the rewarded reboot) from the second down on.</li>
+  <li>Ease Blaze's machine pressure for players at level 1–2 (16 machine downs from 23 players), for example with fewer enemies attacking at once in its first rooms.</li>
+</ul>
+</div>
+
+<h2>5. Finding: the 5-minute cohort <span class="tag p2">P2</span></h2>
+<div class="card">
+<p>The typical tutorial clear takes about 5 minutes. What follows is the hub and its upgrade tour, then the <b>first commercial break of the session</b>. It plays the moment Blaze is loaded, because the break between levels fires as soon as the 2-minute gap allows, and before the tutorial it never had a chance. So players who finish the tutorial meet a non-gameplay stretch plus an ad at about minute 5. That fits the cohort you see quitting at exactly 5 minutes. The event data cannot prove it yet; see section 7.</p>
+<h3>What to change</h3>
+<ul>
+  <li>No commercial break before the second story mission, or before about 8 minutes of play.</li>
+  <li>From the tutorial's end, go straight into Blaze with a "Next: Blaze" beam and one tap. Keep the hub tour for after Blaze.</li>
+</ul>
+</div>
+
+<h2>6. An attention hook for the first 30 seconds <span class="tag p2">P2</span></h2>
+<div class="card">
+<p>The lightning-strike entrance is a strong first frame. Then the tutorial starts with a training drone, so the next 30 seconds have nothing at stake. Ideas, ordered by cost:</p>
+<ol>
+  <li><b>Vex's ship passes overhead</b> right after the beam-in: a big red silhouette across the sky, with Vex's face on the city screens taunting Flux by name. It sets up the villain and the stakes in 4 seconds, with no input taken away.</li>
+  <li><b>An ambush in room 0:</b> the wall bursts open and three weak machines pour in. The first fight happens at second 10, the player wins it with plain shots and gets a loot shower plus an instant level-up (the level-up banner already exists).</li>
+  <li><b>A visible goal from the first room:</b> the tutorial boss seen through a window early ("the Scrapper is holding the exit"), so the player knows what they are heading for. The window system from #221 already does this.</li>
+  <li><b>A weapon tease:</b> a glowing special-weapon capsule in the first minute (for example, the Blaze Master's flame for 20 shots), showing that weapons will be won.</li>
+  <li><b>Background life:</b> the ad blimp and the traffic over the walls, plus a crashing drone or sparks in the distance, so the world moves even before the fight starts.</li>
+</ol>
+</div>
+
+<h2>7. The analytics need a fix before the next test <span class="tag p2">P2</span></h2>
+<div class="card warn">
+<ul>
+  <li><b>The teardown events barely arrive.</b> The session rows (downs, peak level, Masters) came from about 91 sessions out of more than 1,300, so roughly 7%. Closing a Poki tab or the playground frame does not reliably get <code>measure</code> out on <code>pagehide</code>. Every quit count above is a sample, not a full count.</li>
+  <li><b>Fix:</b> send events while the player is still playing:
+    <ul>
+      <li><code>alive / 30s, 1m, 2m, 3m, 5m, 8m, 12m</code>, which gives the playtime curve directly;</li>
+      <li><code>intro / start, skip, end</code>;</li>
+      <li><code>tutorial-room / r0…r11</code> on entering each room, plus <code>lesson / &lt;name&gt;-done</code>;</li>
+      <li><code>defeat / retry, tank, ad, retreat</code>;</li>
+      <li><code>break / before-&lt;mission&gt;</code> when a commercial break plays.</li>
+    </ul>
+    A funnel of rows that arrive while the player is still there cannot be lost on exit.</li>
+  <li>Filter the next analysis by version: the table here mixes every version since #Analytics-1 shipped.</li>
+</ul>
+</div>
+
+<h2>8. Suggested order</h2>
+<div class="card">
+<table>
+  <tr><th>#</th><th>Change</th><th>Leak it targets</th><th>Expected effect</th></tr>
+  <tr><td><span class="tag p1">1</span></td><td>Intro down to about 10 s, or moved after the tutorial; in control within 5 s</td><td>~709 lost before play</td><td>The biggest: up to twice as many players reach gameplay</td></tr>
+  <tr><td><span class="tag p1">2</span></td><td>Room 0 not gated; tutorial about 3 min; rewards in the first minute</td><td>551 of 575 do not finish the tutorial</td><td>More players into the story stages</td></tr>
+  <tr><td><span class="tag p1">3</span></td><td>First down free and instant; Blaze eased at levels 1–2</td><td>9 of 11 Blaze quits after one down</td><td>Story stages actually played</td></tr>
+  <tr><td><span class="tag p2">4</span></td><td>No break before mission 2 or minute 8; tutorial goes straight on to Blaze</td><td>The 5-minute cohort</td><td>Removes a natural exit at minute 5</td></tr>
+  <tr><td><span class="tag p2">5</span></td><td>Vex fly-over and a room-0 ambush</td><td>The first 30 s</td><td>Early surprise and stakes</td></tr>
+  <tr><td><span class="tag p2">6</span></td><td>Live <code>alive / intro / room / defeat</code> events</td><td>Blind spots</td><td>A trustworthy curve for the next test</td></tr>
+</table>
+<p class="note">Reaching 8 minutes on average needs players to get to the story stages and play two or three of them. Today 98% of players never see one.</p>
+</div>
+</main>
+</body>
+</html>

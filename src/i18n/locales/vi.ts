@@ -247,7 +247,7 @@ export default {
     'grandMaster': 'Hạ {boss}',
     'tutorial': 'Đánh bại {boss}',
     'walk': {
-      'charge': 'Bắn phát tụ lực vào drone',
+      'charge': 'Giữ nút bắn để nạp, rồi bắn trúng drone',
       'crate': 'Phá thùng',
       'block': 'Dùng khiên chặn một phát bắn',
       'gap': 'Bước khỏi mép để nhảy qua khe',
@@ -363,7 +363,8 @@ export default {
     'respawnIn': 'Trở lại điểm kiểm tra sau {n} giây',
     'retryCheckpoint': 'Thử lại từ điểm lưu',
     'freeReboot': 'Khởi động lại miễn phí',
-    'freeRebootNote': 'Trận đầu với Chúa Tể Lõi: một lần khởi động lại miễn phí, ngay tại đây.'
+    'freeRebootNote': 'Trận đầu với Chúa Tể Lõi: một lần khởi động lại miễn phí, ngay tại đây.',
+    'freeBadge': 'MIỄN PHÍ'
   },
   'banner': {
     'cleared': 'Hoàn thành màn',

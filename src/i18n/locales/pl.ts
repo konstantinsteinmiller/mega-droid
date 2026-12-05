@@ -247,7 +247,7 @@ export default {
     'grandMaster': 'Pokonaj: {boss}',
     'tutorial': 'Pokonaj bossa: {boss}',
     'walk': {
-      'charge': 'Traf drona strzałem naładowanym',
+      'charge': 'Przytrzymaj strzał, by naładować, i traf drona',
       'crate': 'Rozbij skrzynkę',
       'block': 'Zablokuj strzał tarczą',
       'gap': 'Zejdź z krawędzi, by przeskoczyć przepaść',
@@ -363,7 +363,8 @@ export default {
     'respawnIn': 'Powrót do punktu kontrolnego za {n} s',
     'retryCheckpoint': 'Wznów od punktu kontrolnego',
     'freeReboot': 'Darmowy restart',
-    'freeRebootNote': 'Twoje pierwsze starcie z Mistrzem Rdzenia: jeden darmowy restart, tu i teraz.'
+    'freeRebootNote': 'Twoje pierwsze starcie z Mistrzem Rdzenia: jeden darmowy restart, tu i teraz.',
+    'freeBadge': 'ZA DARMO'
   },
   'banner': {
     'cleared': 'Poziom ukończony',

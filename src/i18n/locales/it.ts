@@ -247,7 +247,7 @@ export default {
     'grandMaster': 'Sconfiggi il {boss}',
     'tutorial': 'Sconfiggi il {boss}',
     'walk': {
-      'charge': 'Colpisci il drone con un colpo caricato',
+      'charge': 'Tieni premuto spara per caricare, poi colpisci il drone',
       'crate': 'Rompi la cassa',
       'block': 'Blocca un colpo con lo scudo',
       'gap': 'Scendi dal bordo per saltare il vuoto',
@@ -363,7 +363,8 @@ export default {
     'respawnIn': 'Di nuovo al checkpoint tra {n} s',
     'retryCheckpoint': 'Riprova dal checkpoint',
     'freeReboot': 'Riavvio gratuito',
-    'freeRebootNote': 'La tua prima sfida con un Maestro del Nucleo: un riavvio gratuito, proprio qui.'
+    'freeRebootNote': 'La tua prima sfida con un Maestro del Nucleo: un riavvio gratuito, proprio qui.',
+    'freeBadge': 'GRATIS'
   },
   'banner': {
     'cleared': 'Livello completato',

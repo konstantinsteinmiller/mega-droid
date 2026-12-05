@@ -10,6 +10,7 @@ import type { Slice } from '../engine/slicer'
 import { TEACHER, doorwayOf, roomHoloSpot, type WalkPlan } from './walkthrough'
 import { HOLO_TROOPER_X } from '../fx/lessonHologram'
 import { THEMES, type SectorId } from '../world/themes'
+import { AMBUSH_COLORS } from '../world/stages/tutorial'
 
 /**
  * Encounter placement: which machines stand in which room. Deterministic from
@@ -156,8 +157,12 @@ export const spawnTutorial = async (
 ): Promise<Enemy[]> => {
   const out: Enemy[] = []
   for (const room of map.rooms) {
-    if (room.role === 'start' || room.role === 'boss' || room.role === 'challenge') continue
+    if (room.role === 'boss' || room.role === 'challenge') continue
     const gate = plan.gates.find(g => g.room === room.id)
+    // The start pad casts only the ambush a built tutorial names for it
+    // (#Event-Analysis): small red drones, held offstage until they strike.
+    const ambush = room.role === 'start'
+    if (ambush && !(gate && map.walkCast?.[plan.gates.indexOf(gate)]?.length)) continue
     const kinds: EnemyKind[] = []
     // A built tutorial casts some rooms itself (the fighting rooms after the lessons).
     const cast = gate ? map.walkCast?.[plan.gates.indexOf(gate)] : undefined
@@ -208,8 +213,11 @@ export const spawnTutorial = async (
         ?? (slideTeacher ? pounceSpot(nav, map, room, dx, dz) : null) ?? teachSpot(nav, room, dx, dz, taken)
       if (!at) break
       taken.push(at)
-      const e = createEnemy(kind, level, at[0], at[1], room.id)
-      e.hp = e.maxHp = Math.round(e.maxHp * TUTORIAL_HP_MUL)
+      const e = ambush
+        ? createEnemy(kind, level, at[0], at[1], room.id, { weak: true, colors: AMBUSH_COLORS })
+        : createEnemy(kind, level, at[0], at[1], room.id)
+      e.hp = e.maxHp = ambush ? 1 : Math.round(e.maxHp * TUTORIAL_HP_MUL)
+      if (ambush) { e.offstage = true; e.ambush = true }
       e.yaw = Math.atan2(dx - at[0], dz - at[1])
       // Held in its own room: an unleashed Hardhat wandered back into an
       // earlier room, and a gate waiting for its room to go quiet sent the

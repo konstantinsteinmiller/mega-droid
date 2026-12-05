@@ -247,7 +247,7 @@ export default {
     'grandMaster': 'Derrota el {boss}',
     'tutorial': 'Derrota {boss}',
     'walk': {
-      'charge': 'Dispara un tret carregat al dron',
+      'charge': 'Mantén disparar per carregar i encerta el dron',
       'crate': 'Trenca la caixa',
       'block': 'Bloqueja un tret amb l’escut',
       'gap': 'Surt per la vora per saltar el buit',
@@ -363,7 +363,8 @@ export default {
     'respawnIn': 'De tornada al punt de control en {n} s',
     'retryCheckpoint': 'Torna-hi des del punt de control',
     'freeReboot': 'Reinici gratuït',
-    'freeRebootNote': 'El teu primer combat contra un Mestre del Nucli: un reinici gratuït, aquí mateix.'
+    'freeRebootNote': 'El teu primer combat contra un Mestre del Nucli: un reinici gratuït, aquí mateix.',
+    'freeBadge': 'GRATIS'
   },
   'ending': {
     'fall': 'El Gran Mestre cau. El Senyal Vermell d\'en Vex s\'apaga amb ell.',

@@ -62,6 +62,14 @@ export const chestBucket = (opened: number, total: number): string => {
   if (p === 100) return '100pct'
   return p <= 25 ? '1-25pct' : p <= 50 ? '26-50pct' : p <= 75 ? '51-75pct' : '76-99pct'
 }
+/** Seconds of the intro seen. */
+export const introBucket = (seconds: number): string => bucket(seconds, [3, 5, 10, 15, 20, 30, 45, 60, 75], 's')
+/** Live play-time milestones (s) and their labels (#Event-Analysis: the
+ *  teardown rows reached only ~7% of sessions; these are sent while the
+ *  player is still there). */
+export const ALIVE_AT: ReadonlyArray<readonly [number, string]> = [
+  [30, '30s'], [60, '1m'], [120, '2m'], [180, '3m'], [300, '5m'], [480, '8m'], [720, '12m'], [1200, '20m'], [1800, '30m']
+]
 /** A mission's stable id: the tutorial, a story stage by its sector, a job by sector and kind. */
 export const missionKey = (q: Pick<Quest, 'kind' | 'template' | 'sector'>): string =>
   q.template === 'tutorial' ? 'tutorial' : q.kind === 'story' ? q.sector : `${q.sector}-${q.template}`
@@ -76,7 +84,9 @@ interface Current {
   inputSent: boolean
 }
 
-const session = { downs: 0, ended: false }
+const session = { downs: 0, ended: false, played: 0, alive: 0 }
+/** Tutorial rooms already counted this mission. */
+const roomsSeen = new Set<number>()
 let current: Current | null = null
 /** The last mission that ended, for a quit on its results screen. */
 let lastKey = ''
@@ -99,8 +109,51 @@ const milestone = (category: string, what: string): void => {
 export const missionStart = (quest: Quest, resumed: boolean): void => {
   const key = missionKey(quest)
   current = { key, downs: 0, landedAt: null, inputSent: false }
+  roomsSeen.clear()
   track('mission_start', { mission: key, level: quest.level, resumed })
   measure('mission', key, 'start')
+}
+
+/** The intro film went live (`short`: the shortened cut). */
+export const introStart = (short: boolean): void => {
+  track('intro_start', { short })
+  milestone('intro', short ? 'start-short' : 'start')
+}
+
+/** The intro ended: `skip` by the player, `end` played out; `seconds` seen. */
+export const introEnd = (how: 'skip' | 'end', seconds: number): void => {
+  track('intro_end', { how, seconds })
+  milestone('intro-seen', `${how}-${introBucket(seconds)}`)
+}
+
+/** Flux walked into a tutorial room (counted once per room per mission). */
+export const tutorialRoom = (room: number): void => {
+  if (!current || current.key !== 'tutorial' || room < 0 || roomsSeen.has(room)) return
+  roomsSeen.add(room)
+  track('tutorial_room', { room })
+  milestone('tutorial-room', `r${room}`)
+}
+
+/** The defeat screen's choice. */
+export const defeatChoice = (kind: 'free' | 'retry' | 'tank' | 'ad' | 'retreat'): void => {
+  const key = current?.key ?? 'none'
+  track('defeat_choice', { mission: key, kind })
+  milestone('defeat', `${key}-${kind}`)
+}
+
+/** A commercial break played before a mission. */
+export const breakBefore = (missionId: string): void => {
+  track('break', { before: missionId })
+  milestone('break', `before-${missionId}`)
+}
+
+/** Seconds of visible play since boot: sends each `ALIVE_AT` milestone once. */
+export const alive = (seconds: number): void => {
+  session.played += seconds
+  while (session.alive < ALIVE_AT.length && session.played >= ALIVE_AT[session.alive]![0]) {
+    milestone('alive', ALIVE_AT[session.alive]![1])
+    session.alive++
+  }
 }
 
 /** Flux is down on the floor (beam-in over): the first-input clock starts. */
@@ -195,6 +248,10 @@ export const installPlaytestLog = (where: () => string, peak: () => SessionPeak)
   installed = true
   const end = (): void => { try { sessionEnd(where(), peak()) } catch { /* never load-bearing */ } }
   window.addEventListener('pagehide', end)
+  // Live play time, while the page is visible: the curve the teardown rows
+  // could not give (they reach Poki from a small share of sessions).
+  const STEP = 5
+  setInterval(() => { if (document.visibilityState === 'visible') alive(STEP) }, STEP * 1000)
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') end() })
 }
 
@@ -202,6 +259,9 @@ export const installPlaytestLog = (where: () => string, peak: () => SessionPeak)
 export const __resetPlaytestLog = (): void => {
   session.downs = 0
   session.ended = false
+  session.played = 0
+  session.alive = 0
+  roomsSeen.clear()
   current = null
   lastKey = ''
   live = null

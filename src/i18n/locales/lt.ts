@@ -247,7 +247,7 @@ export default {
     'grandMaster': 'Nugalėk: {boss}',
     'tutorial': 'Nugalėk: {boss}',
     'walk': {
-      'charge': 'Pataikyk į droną įkrautu šūviu',
+      'charge': 'Laikyk šūvį įkrovimui ir pataikyk į droną',
       'crate': 'Sudaužyk dėžę',
       'block': 'Atremk šūvį skydu',
       'gap': 'Nueik nuo krašto ir peršok tarpą',
@@ -363,7 +363,8 @@ export default {
     'respawnIn': 'Grįžtama į kontrolinį tašką po {n} s',
     'retryCheckpoint': 'Kartoti nuo kontrolinio taško',
     'freeReboot': 'Nemokamas paleidimas',
-    'freeRebootNote': 'Tavo pirmoji kova su šerdies meistru: vieną kartą paleisk iš naujo nemokamai, čia pat.'
+    'freeRebootNote': 'Tavo pirmoji kova su šerdies meistru: vieną kartą paleisk iš naujo nemokamai, čia pat.',
+    'freeBadge': 'NEMOKAMAI'
   },
   'ending': {
     'fall': 'Didysis meistras krinta. Kartu su juo užgęsta Vexo Raudonasis signalas.',

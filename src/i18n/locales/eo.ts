@@ -247,7 +247,7 @@ export default {
     'grandMaster': 'Venku la {boss}n',
     'tutorial': 'Venku: {boss}',
     'walk': {
-      'charge': 'Pafu ŝarĝitan pafon al la drono',
+      'charge': 'Tenu pafi por ŝargi, poste trafu la dronon',
       'crate': 'Rompu la keston',
       'block': 'Bloku pafon per via ŝildo',
       'gap': 'Paŝu de la rando por transsalti la breĉon',
@@ -363,7 +363,8 @@ export default {
     'respawnIn': 'Reen ĉe la kontrolpunkto post {n} s',
     'retryCheckpoint': 'Reprovi de kontrolpunkto',
     'freeReboot': 'Senpaga restartigo',
-    'freeRebootNote': 'Via unua batalo kontraŭ Kerna Majstro: unu senpaga restartigo, ĝuste ĉi tie.'
+    'freeRebootNote': 'Via unua batalo kontraŭ Kerna Majstro: unu senpaga restartigo, ĝuste ĉi tie.',
+    'freeBadge': 'SENPAGE'
   },
   'ending': {
     'fall': 'La Grandmajstro falas. La Ruĝa Signalo de Vex estingiĝas kune kun ĝi.',

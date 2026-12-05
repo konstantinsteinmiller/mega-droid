@@ -247,7 +247,7 @@ export default {
     'grandMaster': 'Derrote o {boss}',
     'tutorial': 'Derrote o {boss}',
     'walk': {
-      'charge': 'Acerte o drone com um tiro carregado',
+      'charge': 'Segure atirar para carregar e acerte o drone',
       'crate': 'Quebre a caixa',
       'block': 'Bloqueie um tiro com seu escudo',
       'gap': 'Saia pela beirada para pular o vão',
@@ -363,7 +363,8 @@ export default {
     'respawnIn': 'De volta ao checkpoint em {n} s',
     'retryCheckpoint': 'Tentar do checkpoint',
     'freeReboot': 'Reinício grátis',
-    'freeRebootNote': 'Sua primeira luta contra um Mestre do Núcleo: um reinício grátis, aqui mesmo.'
+    'freeRebootNote': 'Sua primeira luta contra um Mestre do Núcleo: um reinício grátis, aqui mesmo.',
+    'freeBadge': 'GRÁTIS'
   },
   'banner': {
     'cleared': 'Fase concluída',

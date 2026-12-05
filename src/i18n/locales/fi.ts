@@ -247,7 +247,7 @@ export default {
     'grandMaster': 'Päihitä {boss}',
     'tutorial': 'Kukista {boss}',
     'walk': {
-      'charge': 'Ammu drooniin latauslaukaus',
+      'charge': 'Pidä ammu pohjassa ladataksesi ja osu droneen',
       'crate': 'Riko laatikko',
       'block': 'Torju laukaus kilvelläsi',
       'gap': 'Kävele reunan yli ja hyppää kuilun yli',
@@ -363,7 +363,8 @@ export default {
     'respawnIn': 'Takaisin tarkistuspisteessä {n} s kuluttua',
     'retryCheckpoint': 'Yritä tarkistuspisteestä',
     'freeReboot': 'Ilmainen käynnistys',
-    'freeRebootNote': 'Ensimmäinen Ydinmestari-taistelusi: yksi ilmainen käynnistys, tässä ja nyt.'
+    'freeRebootNote': 'Ensimmäinen Ydinmestari-taistelusi: yksi ilmainen käynnistys, tässä ja nyt.',
+    'freeBadge': 'ILMAINEN'
   },
   'ending': {
     'fall': 'Suurmestari kaatuu. Vexin Punainen Signaali sammuu sen mukana.',

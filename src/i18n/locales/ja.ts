@@ -247,7 +247,7 @@ export default {
     'grandMaster': '{boss}を倒せ',
     'tutorial': '{boss}を倒せ',
     'walk': {
-      'charge': 'ドローンにチャージショットを撃て',
+      'charge': 'ショットを長押しでチャージ、ドローンに当てよう',
       'crate': 'コンテナを壊せ',
       'block': 'シールドで弾をガードしろ',
       'gap': '足場の端から歩いて穴を飛び越えろ',
@@ -363,7 +363,8 @@ export default {
     'respawnIn': '{n}秒後にチェックポイントへ',
     'retryCheckpoint': 'チェックポイントから再開',
     'freeReboot': '無料で再起動',
-    'freeRebootNote': '初めてのコアマスター戦：ここで一度だけ無料で再起動できる。'
+    'freeRebootNote': '初めてのコアマスター戦：ここで一度だけ無料で再起動できる。',
+    'freeBadge': '無料'
   },
   'banner': {
     'cleared': 'ステージクリア',

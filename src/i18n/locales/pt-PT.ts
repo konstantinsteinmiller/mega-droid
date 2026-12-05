@@ -247,7 +247,7 @@ export default {
     'grandMaster': 'Derrota o {boss}',
     'tutorial': 'Derrota o {boss}',
     'walk': {
-      'charge': 'Acerta no drone com um tiro carregado',
+      'charge': 'Mantém disparar para carregar e acerta no drone',
       'crate': 'Parte a caixa',
       'block': 'Bloqueia um tiro com o escudo',
       'gap': 'Sai pela borda para saltar o vão',
@@ -363,7 +363,8 @@ export default {
     'respawnIn': 'De volta ao ponto de controlo em {n} s',
     'retryCheckpoint': 'Voltar ao ponto de controlo',
     'freeReboot': 'Reinício grátis',
-    'freeRebootNote': 'O teu primeiro combate com um Mestre do Núcleo: um reinício grátis, aqui mesmo.'
+    'freeRebootNote': 'O teu primeiro combate com um Mestre do Núcleo: um reinício grátis, aqui mesmo.',
+    'freeBadge': 'GRÁTIS'
   },
   'ending': {
     'fall': 'O Grão-Mestre cai. O Sinal Vermelho do Vex morre com ele.',

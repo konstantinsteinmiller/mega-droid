@@ -104,6 +104,11 @@ export interface MapData {
   /** A built tutorial's cast per walkthrough room (by its place on the path),
    *  where the lesson's own teacher is not enough (`spawnTutorial`). */
   walkCast?: string[][]
+  /** A built tutorial's charge-lesson pose, where it is not the start pad
+   *  (#Event-Analysis: the lesson moved to the second room). */
+  chargeAt?: { x: number; z: number; yaw: number }
+  /** A built tutorial's one borrowed-weapon capsule (the weapon tease). */
+  teaseCapsule?: { x: number; z: number; room: number; weapon: string }
   /** A built tutorial's machines in rooms OFF the walkthrough's path (#220's hidden
    *  way), by room id: each at a cell of its own (`spawnTutorial`). */
   sideCast?: Record<number, Array<{ kind: string; i: number; j: number; leash?: [number, number, number, number] }>>
@@ -445,6 +450,9 @@ export interface NeonSwitch {
   j: number
   side: 'n' | 's' | 'e' | 'w'
   room: number
+  /** What lies beyond: the show-off fight (#221, default) or the sealed arena
+   *  where the tutorial's boss waits (`sim/stages/bossPreview.ts`). */
+  show?: 'fight' | 'boss'
 }
 
 /** A lever on a wall of cell (i, j)'s `side` (#219, the Meltdown's hammer gallery):

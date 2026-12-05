@@ -473,9 +473,11 @@ export class Walkthrough {
     return this.plan.gates[this.gate] ?? null
   }
 
-  /** Step one still needs its training drone (the mission places it at build). */
+  /** A charge lesson is still ahead (the mission places its training drone
+   *  at build; a built tutorial teaches it in its second room). */
   get needsDrone(): boolean {
-    return this.current?.steps.includes('charge') ?? false
+    for (let k = this.gate; k < this.plan.gates.length; k++) if (this.plan.gates[k]!.steps.includes('charge')) return true
+    return false
   }
 
   /** Lock every door not yet earned: at build, after a resume restored the

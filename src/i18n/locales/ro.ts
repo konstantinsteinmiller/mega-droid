@@ -247,7 +247,7 @@ export default {
     'grandMaster': 'Învinge: {boss}',
     'tutorial': 'Învinge-l pe {boss}',
     'walk': {
-      'charge': 'Lovește drona cu o lovitură încărcată',
+      'charge': 'Ține tragerea pentru încărcare, apoi lovește drona',
       'crate': 'Sparge lada',
       'block': 'Blochează o lovitură cu scutul',
       'gap': 'Pășește peste margine ca să sari golul',
@@ -363,7 +363,8 @@ export default {
     'respawnIn': 'Înapoi la punctul de control în {n} s',
     'retryCheckpoint': 'Reia de la checkpoint',
     'freeReboot': 'Repornire gratuită',
-    'freeRebootNote': 'Prima ta luptă cu un Maestru al Nucleului: o repornire gratuită, chiar aici.'
+    'freeRebootNote': 'Prima ta luptă cu un Maestru al Nucleului: o repornire gratuită, chiar aici.',
+    'freeBadge': 'GRATUIT'
   },
   'ending': {
     'fall': 'Marele Maestru cade. Semnalul Roșu al lui Vex moare odată cu el.',

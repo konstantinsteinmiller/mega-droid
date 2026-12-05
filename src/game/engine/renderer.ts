@@ -1,5 +1,5 @@
 import {
-  WebGLRenderer, SRGBColorSpace, NoToneMapping, PerspectiveCamera
+  WebGLRenderer, SRGBColorSpace, NoToneMapping, PerspectiveCamera, Vector2
 } from 'three'
 import { deviceClass } from '@/use/deviceProfile'
 import { watchContextLoss } from './glContext'
@@ -17,20 +17,38 @@ import { watchContextLoss } from './glContext'
 let renderer: WebGLRenderer | null = null
 
 /**
- * The canvas's pixel ratio: the display's own ratio, except on a WEAK device
- * (weak GPU, little RAM or few cores), where it is capped at 2 (user decision,
- * 2026-12-04). A 3x phone then draws 2x: 56 % fewer pixels for a picture that
- * is slightly softer than native. The HUD and all text are DOM and stay at the
- * display's full resolution. Never below 1.
+ * The canvas's pixel ratio: always the display's own ratio, EXCEPT on a weak
+ * device that has been measured running under 15 fps in a mission (the
+ * frame watchdog, `outlineWatch.ts`) on a display above 2.5x. Only then is
+ * it capped at 2 (user
+ * decision 2026-12-05: a 2.625x phone at 60 fps was drawn soft by a blanket
+ * weak-device cap). The HUD and all text are DOM and stay sharp. Never below 1.
  */
 export const WEAK_DPR_CAP = 2
-export const pixelRatioFor = (deviceRatio: number, weak: boolean): number => {
+/** Displays at or below this ratio are never capped, however slow. */
+export const DPR_CAP_FLOOR = 2.5
+export const pixelRatioFor = (deviceRatio: number, capped: boolean): number => {
   const native = Math.max(1, deviceRatio || 1)
-  return weak ? Math.min(native, Math.max(WEAK_DPR_CAP, 1)) : native
+  return capped && native > DPR_CAP_FLOOR ? WEAK_DPR_CAP : native
 }
 
+let ratioCapped = false
 export const dprCap = (): number =>
-  pixelRatioFor(window.devicePixelRatio || 1, deviceClass() === 'weak')
+  pixelRatioFor(window.devicePixelRatio || 1, ratioCapped)
+
+/** The watchdog measured a slow weak device: draw at most 2x from now on.
+ *  Returns whether that changed anything (false on a <= 2x display). */
+export const capPixelRatio = (): boolean => {
+  if (ratioCapped) return false
+  ratioCapped = true
+  if (!renderer) return false
+  const dpr = dprCap()
+  if (renderer.getPixelRatio() === dpr) return false
+  const size = renderer.getSize(new Vector2())
+  renderer.setPixelRatio(dpr)
+  renderer.setSize(size.x, size.y, false)
+  return true
+}
 
 export const getRenderer = (): WebGLRenderer => {
   if (renderer) return renderer

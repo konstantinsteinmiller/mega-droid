@@ -423,3 +423,21 @@ script time (unchanged by this): paint -25..30 %, style recalc -0..18 %.
 The ~14 style updates a frame remain: they come from Blink's animation-timing
 step, not from these loops (likely per-frame HUD writes onto elements with
 CSS transitions). Next lever if needed.
+
+## 2026-12-05 — 2x pixel cap only when measured slow
+
+A Poki player on an Adreno 840 (2.625x, 60 fps) was classed weak and drawn at
+2x: visibly soft. The cap no longer applies by device class. Weak devices start
+at the native ratio; the mission watchdog (median fps over ~3 s after landing)
+caps at 2 only under 15 fps AND only on a display above 2.5x (2.5x and below
+are never capped), re-measures, and only then drops the outlines.
+
+Beam-in at 1 fps on a Mali-G52 (2.0.1): shaders compiling after the loader.
+Logged every program linked after the mission was set: three (the core toon,
+basic and glow programs) compiled ~2-4 s in, mid beam-in. Cause: the GPU
+warm-up renders into an off-screen target, which three.js always draws in
+linear colour, so it compiled the linear variants and the screen's sRGB twins
+waited for the first live frames. Also the beam-in Atlas, hidden at boot, had
+its own material copies that the precompile skipped. Fix: warm-up ends with a
+compile against the screen, and the precompile shows hidden viewmodel props.
+After: zero programs linked after the loader (`--progs` in perf-mission).

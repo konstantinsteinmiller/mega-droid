@@ -1278,6 +1278,16 @@ export class Mission implements GameMode, CombatHost, ObjectiveHost, ExitHost, T
       r.setRenderTarget(prev)
       rt.dispose()
     }
+    // An off-screen target always draws in linear colour, so every program
+    // above is the target's variant; the screen needs its sRGB twin. Compile
+    // those now, behind the loader, or the first live frames compile them
+    // (measured: the three core materials, mid beam-in).
+    if (!prev) {
+      try {
+        r.compile(this.scene, this.camera)
+        r.compile(this.vmScene, this.vmCamera)
+      } catch { /* compiles on first draw */ }
+    }
   }
 
   /** The room under a point, −1 off the map. */

@@ -250,6 +250,7 @@ const runOnce = async (arm) => {
       })
       for (const r of rows) console.log(r)
     }
+    if (argv.includes('--progs')) console.log('programs', JSON.stringify(await page.evaluate(() => ({ log: window.__progLog, fresh: window.__progNew||[], loader: performance.getEntriesByType('mark').filter(m => /loader|setMode/i.test(m.name)).map(m => [m.name, Math.round(m.startTime)]) }))))
     const raw = { ...(await page.evaluate(() => window.__fpsRead())), draws: await page.evaluate(() => window.__draws ?? null) }
     const s = { ...(await page.evaluate(() => window.__perfProbe?.summary())), raw }
     if (SHOT) await page.screenshot({ path: SHOT.replace('.png', `-${arm}.png`) })

@@ -108,7 +108,17 @@ const precompile = async (
       await slice()
     }
     if (overlay) {
-      for (const m of renderer.compile(overlay.scene, overlay.camera)) pending.add(m)
+      // Same rule for the overlay: the viewmodel scene holds props hidden
+      // until their moment (Atlas for the beam-in), with materials of their
+      // own (no fog), so they must be shown for the call or they compile on
+      // their first draw, in the middle of the beam-in.
+      const shown: Object3D[] = []
+      overlay.scene.traverse((o) => { if (!o.visible) { shown.push(o); o.visible = true } })
+      try {
+        for (const m of renderer.compile(overlay.scene, overlay.camera)) pending.add(m)
+      } finally {
+        for (const o of shown) o.visible = false
+      }
     }
     // KHR_parallel_shader_compile: poll completion without blocking.
     const started = performance.now()

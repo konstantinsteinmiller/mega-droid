@@ -87,6 +87,7 @@ class GameApp {
   }
 
   setMode(mode: GameMode | null): void {
+    if (COUNT_DRAWS) performance.mark("app:setMode")
     if (this.mode && this.mode !== mode) this.mode.dispose()
     this.mode = mode
     if (mode) {
@@ -163,6 +164,15 @@ class GameApp {
       const i = getRenderer().info.render
       const w = window as unknown as Record<string, unknown>
       w.__draws = { calls: i.calls, triangles: i.triangles }
+      // Programs linked after boot, with when: a mid-play compile shows here.
+      const progs = getRenderer().info.programs?.length ?? 0
+      const log = (w.__progLog ??= []) as Array<[number, number]>
+      if (!log.length || log[log.length - 1]![1] !== progs) {
+        log.push([Math.round(performance.now()), progs])
+        const seen = (w.__progSeen ??= new Set()) as Set<unknown>
+        const fresh = (w.__progNew ??= []) as unknown[]
+        for (const p of getRenderer().info.programs ?? []) if (!seen.has(p)) { seen.add(p); fresh.push([Math.round(performance.now()), (p as { cacheKey?: string }).cacheKey]) }
+      }
       w.__perfMode = mode
     }
     phaseEnd('draw')

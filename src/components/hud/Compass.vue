@@ -12,12 +12,15 @@
         //- Behind: an arrow off the strip's end says which way to turn.
         span.turn(v-if="Math.abs(m.bearing) > HALF && i === 0")
         span.dist(v-if="labels[i]") {{ Math.round(m.dist) }}
+    //- How far the boss room is: the level track (LevelProgress.vue).
+    LevelProgress
 </template>
 
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { hud } from '@/game/state/hud'
 import { compassLabelsShown } from './compassLabels'
+import LevelProgress from './LevelProgress.vue'
 
 /**
  * The objective compass: a strip across the top showing where objective

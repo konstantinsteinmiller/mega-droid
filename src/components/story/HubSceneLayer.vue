@@ -4,12 +4,11 @@
   //- scene bubble (SceneBubble.vue); this layer is the picture and the skip.
   div.hub-scene(v-if="hubSceneUi.active" :class="[hubSceneUi.id, { cine }]")
     HubHologram(v-if="hubSceneUi.id && hubSceneUi.id !== 'broadcast'" :id="hubSceneUi.id" :stage="hubSceneUi.stage")
-    button.skip(type="button" @click="skip") {{ t('ui.skip') }}
+    SkipButton.skip(@skip="skip")
 </template>
 
 <script setup lang="ts">
-import { computed, onUnmounted, watch } from 'vue'
-import { useI18n } from 'vue-i18n'
+import { computed, onMounted, onUnmounted, watch } from 'vue'
 import { flow } from '@/game/flow'
 import { profile } from '@/game/state/profile'
 import { isAnyModalOpen } from '@/use/useModalState'
@@ -20,6 +19,7 @@ import { Scene, markVexSeen, prefetchScene, vexSeen } from '@/game/story/vexScen
 import { hubSceneFor } from '@/game/story/vexScenes'
 import { hubSceneUi } from '@/game/story/hubSceneUi'
 import HubHologram from './HubHologram.vue'
+import SkipButton from '@/components/atoms/SkipButton.vue'
 
 /**
  * The hub's voiced scenes: after a Master falls, back in the Lab, Vex
@@ -27,7 +27,6 @@ import HubHologram from './HubHologram.vue'
  * waits its turn behind anything else on screen (a modal, the upgrade tour,
  * a load, an ad) and Pip's notices wait for it. Skip ends it (it stays seen).
  */
-const { t } = useI18n()
 
 /** The first freed Master, in story order, whose scene has not played. */
 const due = computed(() => {
@@ -77,6 +76,16 @@ const skip = (): void => {
   scene?.skip()
   finish()
 }
+// Space or Esc skips, as in every cutscene. Caught first, so the Lab's own
+// keys (Space jumps) never see it.
+const onKey = (e: KeyboardEvent): void => {
+  if (!scene || !hubSceneUi.active || e.repeat) return
+  if (e.code !== 'Space' && e.key !== 'Escape') return
+  e.preventDefault()
+  e.stopImmediatePropagation()
+  skip()
+}
+onMounted(() => window.addEventListener('keydown', onKey, true))
 
 // Due and free: a short beat after the Lab settles, then Vex cuts in.
 watch([due, free], ([d, f]) => {
@@ -86,6 +95,7 @@ watch([due, free], ([d, f]) => {
 }, { immediate: true })
 
 onUnmounted(() => {
+  window.removeEventListener('keydown', onKey, true)
   if (wait) clearTimeout(wait)
   scene?.skip()
   finish()
@@ -103,16 +113,6 @@ onUnmounted(() => {
     pointer-events: auto
 .skip
   position: absolute
-  right: calc(env(safe-area-inset-right, 0px) + 16px)
+  inset-inline-end: calc(max(env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px)) + 16px)
   bottom: calc(env(safe-area-inset-bottom, 0px) + 16px)
-  pointer-events: auto
-  padding: 0.45em 1.2em
-  color: var(--ui-text)
-  font-weight: 700
-  letter-spacing: 0.04em
-  text-transform: uppercase
-  font-family: var(--font-ui)
-  +tech-plate(var(--ui-gold), tech-fill(var(--ui-gold), 24%), 0.6em, var(--ui-edge), false)
-  font-size: clamp(13px, 2.4vmin, 18px)
-  cursor: pointer
 </style>

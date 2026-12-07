@@ -2,15 +2,7 @@
   //- The ending (#102): its captions, Skip, the credits and the end card over
   //- the film (`story/ending.ts`). A tap on the film jumps to the next line.
   div.ending(v-if="endingUi.on" @pointerdown="onTap")
-    button.skip(
-      v-if="!endingUi.card"
-      type="button"
-      :aria-label="t('ui.skip')"
-      @pointerdown.stop
-      @click="endingLive?.skip()"
-    )
-      span {{ t('ui.skip') }}
-      GameIcon.si(name="skip-forward")
+    SkipButton.skip(v-if="!endingUi.card" @skip="endingLive?.skip()")
     Transition(name="cap" mode="out-in")
       div.caption(v-if="endingUi.caption && !endingUi.credits && !endingUi.card" :key="endingUi.seq" role="status")
         span.who(v-if="endingUi.speaker") {{ t(`ending.speaker.${endingUi.speaker}`) }}
@@ -54,8 +46,8 @@
 <script setup lang="ts">
 import { onMounted, onUnmounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import GameIcon from '@/components/icons/GameIcon.vue'
 import FButton from '@/components/atoms/FButton.vue'
+import SkipButton from '@/components/atoms/SkipButton.vue'
 import MasterPortrait from '@/components/atoms/MasterPortrait.vue'
 import { endingUi } from '@/game/story/endingUi'
 import { endingLive } from '@/game/flow'
@@ -74,8 +66,9 @@ const onTap = (): void => {
 }
 const onKey = (e: KeyboardEvent): void => {
   if (endingUi.card) return
-  if (e.key === 'Escape') endingLive?.skip()
-  else if (e.code === 'Space' || e.key === 'Enter') endingLive?.advance()
+  // Space or Esc skips, as in every cutscene; Enter steps to the next line.
+  if (e.code === 'Space' || e.key === 'Escape') { e.preventDefault(); endingLive?.skip() }
+  else if (e.key === 'Enter') endingLive?.advance()
 }
 onMounted(() => window.addEventListener('keydown', onKey))
 onUnmounted(() => window.removeEventListener('keydown', onKey))
@@ -93,21 +86,8 @@ onUnmounted(() => window.removeEventListener('keydown', onKey))
 .skip
   position: absolute
   top: calc(env(safe-area-inset-top, 0px) + 12px)
-  right: calc(env(safe-area-inset-right, 0px) + 12px)
-  display: flex
-  align-items: center
-  gap: 6px
-  padding: 0.5em 1.2em
-  color: var(--ui-text)
-  font-weight: 700
-  letter-spacing: 0.04em
-  text-transform: uppercase
-  font-size: clamp(13px, 2.6vmin, 16px)
-  cursor: pointer
-  +tech-plate(var(--ui-blue), tech-fill(var(--ui-blue), 24%), 0.6em, var(--ui-edge), false)
-  .si
-    width: 18px
-    height: 18px
+  inset-inline-end: calc(max(env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px)) + 12px)
+  z-index: 2
 .caption
   position: absolute
   left: 50%

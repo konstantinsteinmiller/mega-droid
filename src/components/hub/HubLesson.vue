@@ -44,6 +44,7 @@ import {
 import { equipped } from '@/game/state/profile'
 import { flow } from '@/game/flow'
 import { isAnyModalOpen } from '@/use/useModalState'
+import { coverBanners } from '@/use/useAdBanners'
 import { input, currentHub } from '@/game/boot'
 import { sfx } from '@/game/audio/sfx'
 
@@ -87,6 +88,12 @@ watch(() => hubLesson.catchUp, (on) => { if (!on) pipSaid.value = false })
 /** The spotlight is on: every step but the walk to the forge (`hubLesson.ts`:
  *  the hall's trail leads there while it is 'workshop'). */
 const dimmed = computed(() => visible.value && hubLesson.step !== 'workshop')
+// The dim covers the screen: a station's ad banner is hidden under it.
+let uncover: (() => void) | null = null
+watch(dimmed, (d) => {
+  if (d && !uncover) uncover = coverBanners()
+  else if (!d && uncover) { uncover(); uncover = null }
+}, { immediate: true })
 const device = ref<'touch' | 'mouse'>(input.device)
 
 // ── Start: the lab has been calm for a moment ──
@@ -246,6 +253,8 @@ onMounted(() => {
   armStart()
 })
 onUnmounted(() => {
+  uncover?.()
+  uncover = null
   if (pipTimer) clearTimeout(pipTimer)
   cancelAnimationFrame(raf)
   if (startTimer !== null) clearTimeout(startTimer)

@@ -1,6 +1,6 @@
 <template lang="pug">
   Transition(name="tf")
-    div.target(v-if="hud.targetName" :class="{ elite: hud.targetElite, lost: hud.targetHidden }")
+    div.target(v-if="hud.targetName" :class="{ elite: hud.targetElite, lost: hud.targetHidden, 'under-track': underTrack }")
       div.row
         span.lv {{ t('enemy.level', { n: hud.targetLevel }) }}
         span.name
@@ -14,6 +14,7 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { hud } from '@/game/state/hud'
+import { levelTrackShown } from './levelTrack'
 
 /**
  * The locked target's name, level and energy, top-centre (Blades-style). The
@@ -29,6 +30,8 @@ import { hud } from '@/game/state/hud'
  */
 const { t } = useI18n()
 const CELLS = 20
+/** The level track hangs under the compass: the frame steps down under it. */
+const underTrack = computed(levelTrackShown)
 /** At or below this share of HP the last lit cell blinks. */
 const NEARLY_DOWN = 0.2
 const hp01 = computed(() => Math.min(1, Math.max(0, hud.targetHp01)))
@@ -45,6 +48,10 @@ const nearlyDown = computed(() => hp01.value > 0 && hp01.value <= NEARLY_DOWN)
   transform: translateX(-50%)
   width: clamp(170px, 42vmin, 300px)
   pointer-events: none
+// Wide screens: the compass is on the top row, the level track under it.
+@media (min-aspect-ratio: 1/1) and (min-width: 1101px)
+  .target.under-track
+    top: calc(env(safe-area-inset-top, 0px) + clamp(32px, 7vmin, 46px) + clamp(18px, 3.4vmin, 24px))
 .row
   display: flex
   justify-content: center

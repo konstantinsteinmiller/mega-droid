@@ -12,15 +12,7 @@
   //- A tap on the film jumps to the next line.
   div.debrief(v-if="debriefUi.on" @pointerdown="debriefLive?.advance()")
     HubHologram(v-if="holo" :id="holo" :stage="hubSceneUi.stage")
-    button.skip(
-      type="button"
-      :aria-label="t('ui.skip')"
-      aria-keyshortcuts="Escape"
-      @pointerdown.stop
-      @click="debriefLive?.skip()"
-    )
-      span {{ t('ui.skip') }}
-      GameIcon.si(name="skip-forward")
+    SkipButton.skip(@skip="debriefLive?.skip()")
     Transition(name="card" mode="out-in")
       div.card.weapon(v-if="debriefUi.stage === 'weapon' && weapon" key="weapon")
         span.w-icon
@@ -42,7 +34,7 @@ import GameIcon from '@/components/icons/GameIcon.vue'
 import MasterPortrait from '@/components/atoms/MasterPortrait.vue'
 import HubHologram from './HubHologram.vue'
 import { debriefUi } from '@/game/story/debriefUi'
-import { HOLD_TO_SKIP_S } from '@/game/story/holdSkip'
+import SkipButton from '@/components/atoms/SkipButton.vue'
 import { hubSceneUi } from '@/game/story/hubSceneUi'
 import { debriefLive } from '@/game/flow'
 import { SECTOR_BY_ID } from '@/game/data/regions'
@@ -60,38 +52,21 @@ const next = computed(() => {
 /** Vex's part, where it is a hologram scene (the blueprint, the reserve, the breach). */
 const holo = computed(() => (debriefUi.stage === 'vex' && hubSceneUi.id && hubSceneUi.id !== 'broadcast' ? hubSceneUi.id : null))
 
-// Esc skips (the button's key); Space or Enter is a tap, and Space HELD for
-// HOLD_TO_SKIP_S skips the whole debrief, as it skips the intro. Space never
+// Space or Esc skips the debrief, as Space skips every cutscene (the
+// button names it); Enter or a tap steps to the next line. Space never
 // scrolls here.
-let holdTimer: ReturnType<typeof setTimeout> | null = null
-const stopHold = (): void => {
-  if (holdTimer !== null) clearTimeout(holdTimer)
-  holdTimer = null
-}
 const onKey = (e: KeyboardEvent): void => {
   if (!debriefUi.on || e.repeat) return
-  if (e.key === 'Escape') debriefLive?.skip()
-  else if (e.code === 'Space' || e.key === 'Enter') {
+  if (e.code === 'Space' || e.key === 'Escape') {
+    e.preventDefault()
+    debriefLive?.skip()
+  } else if (e.key === 'Enter') {
     e.preventDefault()
     debriefLive?.advance()
-    if (e.code === 'Space') {
-      stopHold()
-      holdTimer = setTimeout(() => { holdTimer = null; if (debriefUi.on) debriefLive?.skip() }, HOLD_TO_SKIP_S * 1000)
-    }
   }
 }
-const onKeyUp = (e: KeyboardEvent): void => { if (e.code === 'Space') stopHold() }
-onMounted(() => {
-  window.addEventListener('keydown', onKey)
-  window.addEventListener('keyup', onKeyUp)
-  window.addEventListener('blur', stopHold)
-})
-onUnmounted(() => {
-  window.removeEventListener('keydown', onKey)
-  window.removeEventListener('keyup', onKeyUp)
-  window.removeEventListener('blur', stopHold)
-  stopHold()
-})
+onMounted(() => window.addEventListener('keydown', onKey))
+onUnmounted(() => window.removeEventListener('keydown', onKey))
 </script>
 
 <style scoped lang="sass">
@@ -131,21 +106,8 @@ onUnmounted(() => {
 .skip
   position: absolute
   top: calc(env(safe-area-inset-top, 0px) + 12px)
-  right: calc(env(safe-area-inset-right, 0px) + 12px)
-  display: flex
-  align-items: center
-  gap: 6px
-  padding: 0.5em 1.2em
-  color: var(--ui-text)
-  font-weight: 700
-  letter-spacing: 0.04em
-  text-transform: uppercase
-  font-size: clamp(13px, 2.6vmin, 16px)
-  cursor: pointer
-  +tech-plate(var(--ui-blue), tech-fill(var(--ui-blue), 24%), 0.6em, var(--ui-edge), false)
-  .si
-    width: 18px
-    height: 18px
+  inset-inline-end: calc(max(env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px)) + 12px)
+  z-index: 2
 .card
   position: absolute
   left: 50%

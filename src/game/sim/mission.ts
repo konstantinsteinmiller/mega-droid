@@ -377,6 +377,8 @@ const EYE_WALL_NEAR = 1.35
 /** …and the eye eases back from it up to this far (m). */
 const EYE_BACK_MAX = 0.45
 const COMPASS_REPATH = 0.4
+/** The level track's walk to the boss door is searched this often (s). */
+const PROGRESS_REPATH = 0.4
 /** After a manual look, the soft lock-on stands aside this long (s). */
 const LOCK_YIELD = 1.1
 /** A lock-on target out of sight keeps the lock this long (s), so a machine
@@ -618,6 +620,10 @@ export class Mission implements GameMode, CombatHost, ObjectiveHost, ExitHost, T
   private readonly compassPath = createTrailPath()
   private compassSearchAt = -Infinity
   private compassOk = false
+  /** The level track (`levelProgress`): the walk start → boss door, and Flux's. */
+  private readonly progressPath = createTrailPath()
+  private progressTotal = -1
+  private progressAt = -Infinity
   /** The eye's ease back from a wall ahead (m, `wallEyeBack`). */
   private eyeBack = 0
   private trailIn: TrailInput = { enabled: false, px: 0, pz: 0, target: null, time: 0 }
@@ -1454,6 +1460,7 @@ export class Mission implements GameMode, CombatHost, ObjectiveHost, ExitHost, T
     hud.phase = 'beamIn'
     this.phaseT = 0
     hud.missionBoss = this.boss?.bossId ?? ''
+    hud.levelProgress = -1
     hud.skyT = -1
     hud.skyLeft = 0
     hud.cineSkip = false
@@ -6329,6 +6336,7 @@ export class Mission implements GameMode, CombatHost, ObjectiveHost, ExitHost, T
     }
     if (ob.done) marks.push({ bearing: -angDiff(Math.atan2(-(this.map.start.x - p.x), -(this.map.start.z - p.z)), p.yaw), kind: 'exit', dist: Math.hypot(this.map.start.x - p.x, this.map.start.z - p.z) })
     hud.compass = marks
+    this.writeLevelProgress()
     // Special weapon slots
     for (let i = 0; i < 2; i++) {
       const id = profile.hero.slots[i] as WeaponId | ''
@@ -6389,6 +6397,35 @@ export class Mission implements GameMode, CombatHost, ObjectiveHost, ExitHost, T
     want = Math.max(0, want)
     this.eyeBack += (want - this.eyeBack) * Math.min(1, dt * 10)
     return this.eyeBack
+  }
+
+  /**
+   * The level track (`components/hud/LevelProgress.vue`): how much of the walk
+   * from the start to the boss room's door is behind Flux, so a player always
+   * knows how far the end is (and does not quit just short of it). Walks, not
+   * straight lines (the maps snake): A* as the compass. 1 once he is in the
+   * boss room or the fight has begun; −1 on a map without a boss room.
+   */
+  private writeLevelProgress(): void {
+    // (A sliver of a map, as some tests build, has no doors list.)
+    const door = this.map.doors?.find(d => d.boss)
+    if (!door) { hud.levelProgress = -1; return }
+    const p = this.player
+    const cell = Math.floor(p.z / CELL) * this.map.w + Math.floor(p.x / CELL)
+    if (this.bossStarted || this.map.room[cell] === door.to) { hud.levelProgress = 1; return }
+    if (this.time - this.progressAt < PROGRESS_REPATH) return
+    this.progressAt = this.time
+    const dx = cellCenter(door.i)
+    const dz = cellCenter(door.j)
+    const path = this.progressPath
+    if (this.progressTotal < 0) {
+      // Once: the whole walk, from where the mission starts.
+      const s = this.map.start
+      if (!buildTrailPath(this.nav, s.x, s.z, dx, dz, path) || path.len <= 0) return
+      this.progressTotal = path.len
+    }
+    if (!buildTrailPath(this.nav, p.x, p.z, dx, dz, path)) return
+    hud.levelProgress = Math.max(0, Math.min(1, 1 - path.len / this.progressTotal))
   }
 
   /**

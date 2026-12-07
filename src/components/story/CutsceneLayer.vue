@@ -48,17 +48,8 @@
     div.skip-anywhere(v-if="cine.skip && flow.screen === 'intro'" aria-hidden="true" @pointerdown.stop="skipCutscene()")
     Transition(name="skip")
       div.skip-dock(v-if="cine.skip")
-        button.cutscene-skip(
-          type="button"
-          aria-keyshortcuts="Space Escape"
-          @click.stop="skipCutscene()"
-          @pointerdown.stop
-        )
-          span.skip-label {{ t('ui.skip') }}
-          span.skip-icon(aria-hidden="true")
-            GameIcon(name="skip-forward")
-          //- Its key: Space (any key skips; Space is the one to name).
-          KeyCap.skip-kc(v-if="keyboard" code="Space")
+        //- The same skip as every cutscene (`SkipButton`); any key skips here.
+        SkipButton.cutscene-skip(@skip="skipCutscene()")
     div.sr-only(aria-live="polite") {{ cine.line ? t(`story.intro.${cine.line}`) : '' }}
     //- The start gate: no press on the page yet, so the browser would mute
     //- the film's opening. The whole screen is the button.
@@ -88,7 +79,7 @@ import { chargeInfo } from '@/game/sim/stats'
 import { initChargeRing, paintChargeRing } from '@/components/hud/chargeRing'
 import { KRANCK_LIFE, kranckTransform } from '@/components/hud/kranck'
 import GameIcon from '@/components/icons/GameIcon.vue'
-import KeyCap from '@/components/hud/KeyCap.vue'
+import SkipButton from '@/components/atoms/SkipButton.vue'
 import { LOGO_HTML } from './logoLockup'
 import SplashBackdrop from '@/components/atoms/SplashBackdrop.vue'
 
@@ -599,47 +590,6 @@ onUnmounted(() => {
   align-items: center
   gap: clamp(10px, 2vmin, 16px)
   z-index: 2
-.cutscene-skip
-  display: inline-flex
-  align-items: center
-  gap: 0.45em
-  min-width: 48px
-  min-height: 48px
-  padding: 0 1.3em
-  box-sizing: border-box
-  color: var(--ui-text)
-  font-family: var(--font-ui)
-  font-weight: 700
-  font-size: clamp(15px, 2.6vmin, 19px)
-  line-height: 1
-  letter-spacing: 0.04em
-  text-transform: uppercase
-  text-shadow: var(--ui-text-outline)
-  cursor: pointer
-  touch-action: manipulation
-  +tech-plate(var(--ui-cyan), tech-fill(var(--ui-cyan), 24%), 0.6em, var(--ui-edge), false)
-  @media (hover: hover)
-    &:hover
-      --plate-edge: var(--ui-cyan-hi)
-  &:active
-    --plate-fill: #{tech-fill(var(--ui-cyan), 36%)}
-  &:focus-visible
-    --plate-edge: var(--ui-gold)
-.skip-kc
-  position: relative
-  inset: auto
-  margin-inline-start: 0.2em
-  transform: none
-.skip-icon
-  display: block
-  width: 1.1em
-  height: 1.1em
-  :deep(svg)
-    display: block
-    width: 100%
-    height: 100%
-[dir="rtl"] .skip-icon
-  transform: scaleX(-1)
 .hold-hint
   display: inline-flex
   align-items: center
@@ -708,7 +658,7 @@ onUnmounted(() => {
 .skip-enter-from, .skip-leave-to
   opacity: 0
 @media (prefers-reduced-motion: reduce)
-  .skip-enter-active, .skip-leave-active, .cutscene-skip
+  .skip-enter-active, .skip-leave-active
     transition: none
 
 .sr-only

@@ -14,6 +14,7 @@
 import { onMounted, onUnmounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import FButton from './FButton.vue'
+import { coverBanners } from '@/use/useAdBanners'
 
 /**
  * A yes-or-no before something that cannot be undone (salvaging an item):
@@ -26,8 +27,10 @@ const { t } = useI18n()
 const onKey = (e: KeyboardEvent) => {
   if (e.key === 'Escape') { e.stopPropagation(); emit('cancel') }
 }
-onMounted(() => window.addEventListener('keydown', onKey, true))
-onUnmounted(() => window.removeEventListener('keydown', onKey, true))
+// It covers the screen: any ad banner under it is hidden meanwhile.
+let uncover: (() => void) | null = null
+onMounted(() => { window.addEventListener('keydown', onKey, true); uncover = coverBanners() })
+onUnmounted(() => { window.removeEventListener('keydown', onKey, true); uncover?.(); uncover = null })
 </script>
 
 <style scoped lang="sass">

@@ -1,10 +1,11 @@
 <script setup lang="ts">
-import { ref, watch, onMounted, onUnmounted, nextTick } from 'vue'
+import { ref, computed, watch, onMounted, onUnmounted, nextTick } from 'vue'
 import { useI18n } from 'vue-i18n'
 import FTabs, { type TabOption } from '@/components/atoms/FTabs.vue'
 import GameIcon from '@/components/icons/GameIcon.vue'
 import { sfx } from '@/game/audio/sfx'
-import { acquireModalOpen } from '@/use/useModalState'
+import { acquireModalOpen, type ModalHold } from '@/use/useModalState'
+import { modalBannerShown, modalMayBringBanner } from '@/use/useAdBanners'
 import { isSdkActive, requestBanner, clearBanner } from '@/use/useCrazyGames'
 import { isCrazyWeb } from '@/use/useUser'
 
@@ -78,9 +79,11 @@ const attachObserver = async (): Promise<void> => {
 // ─── Modal-open signal (CrazyGames gameplayStop/Start) ──────────────────────
 // Centralised here so every FModal consumer participates without per-modal
 // wiring. Refcounted; held once per open, dropped on close or unmount.
-let releaseModalOpen: (() => void) | null = null
-const markOpen = (): void => { if (!releaseModalOpen) releaseModalOpen = acquireModalOpen() }
-const markClosed = (): void => { releaseModalOpen?.(); releaseModalOpen = null }
+let releaseModalOpen: ModalHold | null = null
+/** This modal's place in the open stack (0 = closed): its banner shows only on top. */
+const modalId = ref(0)
+const markOpen = (): void => { if (!releaseModalOpen) { releaseModalOpen = acquireModalOpen(); modalId.value = releaseModalOpen.id } }
+const markClosed = (): void => { releaseModalOpen?.(); releaseModalOpen = null; modalId.value = 0 }
 
 watch(() => props.modelValue, (open, prev) => {
   if (open && !prev) sfx('uiOpen')
@@ -117,7 +120,20 @@ const BANNER_GAP = 10
 /** CrazyGames' fixed banner sizes, largest first. */
 const BANNER_SIZES = [{ w: 728, h: 90 }, { w: 468, h: 60 }, { w: 320, h: 50 }]
 const bannerPreview = import.meta.env.DEV && typeof location !== 'undefined' && new URLSearchParams(location.search).has('bannerpreview')
-const bannerOn = (): boolean => !!props.banner && ((isCrazyWeb && isSdkActive.value) || bannerPreview)
+// One banner at a time: none of its own while a Lab station's is up (CG QA).
+const bannerOn = (): boolean => !!props.banner && modalMayBringBanner() && ((isCrazyWeb && isSdkActive.value) || bannerPreview)
+/** Covered by a modal or overlay above it, the banner is hidden, not cleared
+ *  (`useAdBanners.ts`): the SDK refreshes only what shows. */
+const bannerShown = computed(() => modalBannerShown(modalId.value))
+/** A request asked for while covered: sent once the banner shows. */
+let bannerPending = false
+const askBanner = (): void => {
+  if (bannerPreview || !bannerBox.value || !document.getElementById(BANNER_ID)) { bannerPending = false; return }
+  if (!bannerShown.value) { bannerPending = true; return }
+  bannerPending = false
+  void requestBanner(BANNER_ID)
+}
+watch(bannerShown, (v) => { if (v && bannerPending) void nextTick(askBanner) })
 
 const zoomOf = (el: HTMLElement): number => {
   const z = parseFloat(getComputedStyle(el).zoom || '1')
@@ -155,7 +171,8 @@ const fit = (): void => {
   bannerBox.value = pick
   clearBanner(BANNER_ID)
   // The box mounts on the next tick; the SDK looks it up by id.
-  if (pick && !bannerPreview) void nextTick(() => { if (document.getElementById(BANNER_ID)) void requestBanner(BANNER_ID) })
+  bannerPending = false
+  if (pick) void nextTick(askBanner)
 }
 const fitSoon = (): void => { void nextTick(fit) }
 let fitObserver: ResizeObserver | null = null
@@ -173,6 +190,7 @@ const stopFit = (): void => {
   fitObserver?.disconnect(); fitObserver = null
   if (lastBannerKey) clearBanner(BANNER_ID)
   lastBannerKey = ''
+  bannerPending = false
   bannerBox.value = null
 }
 watch(() => props.modelValue, (open) => { if (open) void startFit(); else stopFit() })
@@ -258,7 +276,7 @@ const handleTabChange = (val: string | number): void => emit('update:activeTab',
         div.f-modal__banner(
           v-if="bannerBox"
           :id="BANNER_ID"
-          :class="{ preview: bannerPreview }"
+          :class="{ preview: bannerPreview, covered: !bannerShown }"
           :style="{ width: bannerBox.w + 'px', height: bannerBox.h + 'px' }"
         )
 </template>
@@ -316,6 +334,9 @@ const handleTabChange = (val: string | number): void => emit('update:activeTab',
   bottom: calc(env(safe-area-inset-bottom, 0px) + 4px)
   translate: -50% 0
   z-index: 5
+  &.covered
+    visibility: hidden
+    pointer-events: none
   &.preview
     outline: 2px dashed #ffd84a
     background: rgba(255, 216, 74, 0.12)

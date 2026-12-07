@@ -2,15 +2,17 @@
   //- A CrazyGames banner under Flux, beside a station's panel (Armory, Smithy,
   //- Chip lab). The box is sized from the room the panel leaves; the SDK's
   //- responsive banner fills it. No room (a phone on its side) = no banner.
-  div.hub-banner(v-if="box.w > 0" :id="BANNER_ID" :style="{ width: box.w + 'px', height: box.h + 'px', left: box.x + 'px', top: box.y + 'px' }")
+  //- Covered by a menu it is hidden, not cleared (`useAdBanners.ts`).
+  div.hub-banner(v-if="box.w > 0" :id="BANNER_ID" :class="{ covered: !shown }" :style="{ width: box.w + 'px', height: box.h + 'px', left: box.x + 'px', top: box.y + 'px' }")
     span.ph(v-if="isDev") {{ box.w }}×{{ box.h }}
 </template>
 
 <script setup lang="ts">
-import { reactive, nextTick, onMounted, onUnmounted } from 'vue'
+import { computed, reactive, nextTick, onMounted, onUnmounted, watch } from 'vue'
 import { isSdkActive, requestBanner, clearBanner } from '@/use/useCrazyGames'
 import { isCrazyWeb } from '@/use/useUser'
 import { hubUi } from '@/game/state/hubUi'
+import { adBanners, stationBannerShown } from '@/use/useAdBanners'
 
 const props = defineProps<{ panel: HTMLElement | null }>()
 const BANNER_ID = 'hub-station-banner'
@@ -28,6 +30,16 @@ const GAP = 10
 const box = reactive({ x: 0, y: 0, w: 0, h: 0 })
 let timer: ReturnType<typeof setTimeout> | null = null
 let lastKey = ''
+const shown = computed(() => stationBannerShown.value)
+/** A request asked for while covered: sent once the banner shows. */
+let pending = false
+const ask = (): void => {
+  if (box.w <= 0 || isDev || !document.getElementById(BANNER_ID)) { pending = false; return }
+  if (!shown.value) { pending = true; return }
+  pending = false
+  void requestBanner(BANNER_ID)
+}
+watch(shown, (v) => { if (v && pending) void nextTick(ask) })
 
 /** The free rectangle: landscape = right of the panel, under Flux; portrait (tablet) = the strip under the top bar. */
 const measure = (): void => {
@@ -61,6 +73,7 @@ const measure = (): void => {
 const refresh = async (): Promise<void> => {
   measure()
   hubUi.bannerH = box.w > 0 ? box.h + GAP : 0
+  adBanners.station = box.w > 0
   const key = `${box.x},${box.y},${box.w},${box.h}`
   if (key === lastKey) return
   lastKey = key
@@ -68,7 +81,7 @@ const refresh = async (): Promise<void> => {
   // The box is drawn (v-if) on the next tick: the SDK looks the element up by
   // id when asked, so asking before it exists got no ad at all.
   await nextTick()
-  if (box.w > 0 && !isDev && document.getElementById(BANNER_ID)) void requestBanner(BANNER_ID)
+  ask()
 }
 const schedule = (): void => {
   if (timer) clearTimeout(timer)
@@ -84,6 +97,8 @@ onUnmounted(() => {
   if (timer) clearTimeout(timer)
   window.removeEventListener('resize', schedule)
   hubUi.bannerH = 0
+  adBanners.station = false
+  pending = false
   clearBanner(BANNER_ID)
 })
 </script>
@@ -97,6 +112,10 @@ onUnmounted(() => {
   align-items: center
   justify-content: center
   overflow: hidden
+.hub-banner.covered
+  // Hidden, not cleared: the SDK keeps the ad and refreshes only what shows.
+  visibility: hidden
+  pointer-events: none
 .ph
   font: 700 12px/1 monospace
   color: var(--ui-dim)

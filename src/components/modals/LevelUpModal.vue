@@ -1,5 +1,6 @@
 <template lang="pug">
-  FModal(:model-value="open" :title="t('levelUp.title')" :is-closable="false" banner)
+  //- No banner: the pick follows the results and is left within seconds (CG QA).
+  FModal(:model-value="open" :title="t('levelUp.title')" :is-closable="false")
     div.lu(ref="root" :class="{ busy, finished: allDone }")
       div.top
         //- The level being SPENT, not the level reached: with three banked it

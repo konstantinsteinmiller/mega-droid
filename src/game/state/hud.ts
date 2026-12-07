@@ -56,6 +56,9 @@ export const hud = shallowReactive({
   /** The mission's Core Master ('' = a map without a boss): the objective
    *  locator wears a skull when it leads to one. */
   missionBoss: '',
+  /** How far along the walk from the start to the boss room Flux is (0–1;
+   *  −1: no boss room on this map). The level track under the compass. */
+  levelProgress: -1,
   /** The sky shoot's clock (#178): seconds left (−1: not running), and the
    *  drones still up. */
   skyT: -1,

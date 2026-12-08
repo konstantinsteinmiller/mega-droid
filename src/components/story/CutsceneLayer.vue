@@ -277,7 +277,8 @@ onUnmounted(() => {
   margin: 0
   padding: 0
   border: 0
-  background: radial-gradient(ellipse at 50% 42%, #24306e 0%, #141a33 55%, #0a0d1f 100%)
+  // See-through: the film's opening loops silently behind it (#Event-Analysis P1).
+  background: radial-gradient(ellipse at 50% 42%, rgba(36, 48, 110, 0.35) 0%, rgba(20, 26, 51, 0.55) 55%, rgba(10, 13, 31, 0.85) 100%)
   color: #fff
   font-family: var(--font-ui)
   cursor: pointer

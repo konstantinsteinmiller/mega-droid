@@ -42,6 +42,8 @@ const CRASH_D1 = 17
 const CRASH_H0 = 15
 const CRASH_H1 = 6
 export const CRASH_LEN = 2.6
+/** The encore's ship comes this long after Flux enters its room (s). */
+export const ENCORE_SHIP_IN = 0.8
 
 /** The ship's parts: toon (inked) and glow lists, nose along +x. Exported for
  *  the z-fighting test. */
@@ -90,6 +92,11 @@ export class TutorialOpening {
   private crashed = false
   ambushDue = false
   private ambushSent = false
+  /** When the ship and the crash start (s): the opening's, then an encore's. */
+  private shipAt = SHIP_AT
+  private crashAt = CRASH_AT
+  /** The encore has been asked for (`encore`): once a mission. */
+  encored = false
 
   constructor(private readonly scene: Scene, private readonly fx: Particles, private readonly sfx: (name: string, x?: number, z?: number) => void) {
     const parts = vexShipParts()
@@ -113,24 +120,41 @@ export class TutorialOpening {
     return this.t > CRASH_AT + CRASH_LEN + 1 && this.ambushSent
   }
 
+  /**
+   * The encore (#Event-Analysis 2026-12-07: the Fit test lost players steadily
+   * through the lesson rooms; the sky's show was over in the first ten
+   * seconds): as Flux walks into the Crossing hall, ~3 min in, Vex's ship
+   * crosses again and another stricken drone bursts in the air, laid out from
+   * where he looks then. No ambush with it. Once a mission.
+   */
+  encore(): void {
+    if (this.encored) return
+    this.encored = true
+    this.shipFrame = null
+    this.crashFrame = null
+    this.crashed = false
+    this.shipAt = this.t + ENCORE_SHIP_IN
+    this.crashAt = this.shipAt + (CRASH_AT - SHIP_AT)
+  }
+
   /** Each play step from the landing on. */
   update(dt: number, c: Ctx): void {
     const t0 = this.t
     this.t += dt
     const t = this.t
     if (t0 < AMBUSH_AT && t >= AMBUSH_AT && !this.ambushSent) this.ambushDue = true
-    if (t0 < SHIP_AT && t >= SHIP_AT) {
+    if (t0 < this.shipAt && t >= this.shipAt) {
       this.shipFrame = frame(c)
       this.ship.visible = true
       this.sfx('vexGlitch')
     }
-    if (t0 < CRASH_AT && t >= CRASH_AT) {
+    if (t0 < this.crashAt && t >= this.crashAt) {
       this.crashFrame = frame(c)
       this.drone.root.visible = true
       this.sfx('alert')
     }
-    if (this.shipFrame) this.stepShip(t - SHIP_AT)
-    if (this.crashFrame && !this.crashed) this.stepCrash(t - CRASH_AT)
+    if (this.shipFrame) this.stepShip(t - this.shipAt)
+    if (this.crashFrame && !this.crashed) this.stepCrash(t - this.crashAt)
   }
 
   private stepShip(s: number): void {

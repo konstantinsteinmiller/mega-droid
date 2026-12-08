@@ -71,6 +71,11 @@ const CLIMB_SPEED = 3.3
 export const KICK_UP = 1.6
 const KICK_SPEED = 7
 const KICK_SLIP = 0.9
+/** How far to the side of a kick shaft's line (m) and out from its wall a
+ *  slide still kicks: a secret's tower (tight), every other (its foot cell). */
+const KICK_SIDE = 0.95
+export const KICK_SIDE_WIDE = 1.35
+export const KICK_REACH_WIDE = 2.1
 /** Fallen this far under the last floor over a pit: it is a pit fall. */
 const PIT_DROP = 4.5
 /** No fall is longer than this (m), wherever it happens: the rescue comes. */
@@ -1013,11 +1018,19 @@ export class ClimbRun {
       if (!L.def.kick) continue
       const rx = p.x - L.ex
       const rz = p.z - L.ez
-      if (Math.abs(rx * L.ax + rz * L.az) > 0.95) continue
+      // The reach: anywhere in the shaft's foot cell (#Event-Analysis
+      // 2026-12-07: the Fit test lost two in five main-path players in the
+      // cliff hall, its first required kick; a slide a stride off the wall,
+      // or a little to its side, did nothing). The climb pulls Flux onto the
+      // shaft as he rises. A secret's tower (`branch`) keeps the tight reach:
+      // it is found by sliding at the wall itself.
+      const side = L.def.branch ? KICK_SIDE : KICK_SIDE_WIDE
+      const reach = L.def.branch ? PLAYER_R + 0.6 : KICK_REACH_WIDE
+      if (Math.abs(rx * L.ax + rz * L.az) > side) continue
       const d = rx * L.nx + rz * L.nz
       // At the foot, facing the wall.
       const face = -(-Math.sin(p.yaw) * L.nx - Math.cos(p.yaw) * L.nz)
-      if (Math.abs(p.y - L.def.y0) > 0.35 || d <= 0 || d > PLAYER_R + 0.6 || face < 0.5) continue
+      if (Math.abs(p.y - L.def.y0) > 0.35 || d <= 0 || d > reach || face < 0.5) continue
       p.ladder = n
       p.ground = false
       p.vx = 0

@@ -31,6 +31,11 @@ const DRONE_HP = 1
 const HOVER_UP = 1.1
 /** The arrow over it: big, it is read from across the pit. */
 const ARROW_SIZE = 1.7
+/** The arrows over the kick shafts once the decks are out (#Event-Analysis
+ *  2026-12-07: "up here"), and how long Flux may stand on the hall floor
+ *  with the decks out before Atlas says the kick again (s). */
+const KICK_ARROW_SIZE = 1.2
+export const KICK_REMIND_AFTER = 18
 
 interface BridgeRt {
   def: DrawbridgeSpec
@@ -41,6 +46,15 @@ interface BridgeRt {
   group: number
   x: number
   z: number
+}
+
+/** A tower's kick shaft: the arrow hangs over its lip. */
+interface KickRt {
+  x: number
+  z: number
+  /** The shaft's top (m). */
+  y1: number
+  arrow: TargetArrow
 }
 
 interface DroneRt {
@@ -61,6 +75,12 @@ export class DrawbridgeFeature implements StageFeature {
   readonly bridges: BridgeRt[] = []
   readonly drones: DroneRt[] = []
   private readonly cues: AtlasCue[] = []
+  readonly kicks: KickRt[] = []
+  /** Flux has been up on a tower or a deck: the kick arrows are done. */
+  climbed = false
+  /** Seconds on the hall floor with the decks out (the kick reminder). */
+  private stuckT = 0
+  private reminded = false
   private spawned = false
 
   constructor(host: ClimbHost, t: Terrain) {
@@ -104,6 +124,18 @@ export class DrawbridgeFeature implements StageFeature {
         this.cues.push(new AtlasCue(host, 'hint.scrapyard.bridge', cx, cz, floorAt(nav, cx, cz), 8, 3))
       }
     }
+    // The way up once the decks are out: each tower's kick shaft in the
+    // drones' rooms (the hall's climbs), an arrow over its lip.
+    const rooms = new Set(this.drones.map(d => d.room))
+    for (const c of t.climbs ?? []) {
+      const L = rooms.has(c.room) ? t.ladders[c.ladders[0]!] : undefined
+      if (!L?.kick) continue
+      const x = L.di ? (L.di > 0 ? (L.i + 1) * CELL : L.i * CELL) : (L.i + 0.5) * CELL
+      const z = L.dj ? (L.dj > 0 ? (L.j + 1) * CELL : L.j * CELL) : (L.j + 0.5) * CELL
+      const arrow = new TargetArrow(KICK_ARROW_SIZE)
+      host.propParent(x, z).add(arrow.root)
+      this.kicks.push({ x, z, y1: L.y1, arrow })
+    }
   }
 
   update(dt: number, _time: number, p: ClimbBody, playing: boolean): void {
@@ -125,6 +157,29 @@ export class DrawbridgeFeature implements StageFeature {
       }
     }
     for (const c of this.cues) c.update(p, playing)
+    this.pointKicks(dt, p, playing)
+  }
+
+  /**
+   * The decks are out and Flux is still on the hall floor: an arrow over each
+   * kick shaft, and after KICK_REMIND_AFTER there Atlas says the kick once
+   * more. Up on a tower or a deck once, and both are done.
+   */
+  private pointKicks(dt: number, p: ClimbBody, playing: boolean): void {
+    if (!this.kicks.length) return
+    const map = this.host.map
+    const here = map.room[Math.floor(p.z / CELL) * map.w + Math.floor(p.x / CELL)]
+    const inHall = this.drones.some(d => d.room === here)
+    const out = this.bridges.some(b => b.p >= 1)
+    if (out && inHall && p.y > this.kicks[0]!.y1 - 0.3) this.climbed = true
+    const show = out && inHall && !this.climbed
+    for (const k of this.kicks) k.arrow.update(dt, show, k.x, k.y1, k.z)
+    if (!show || !playing || p.ladder >= 0) return
+    this.stuckT += dt
+    if (!this.reminded && this.stuckT >= KICK_REMIND_AFTER) {
+      this.reminded = true
+      this.host.say('hint.neon.kick')
+    }
   }
 
   private spawn(): void {
@@ -162,6 +217,7 @@ export class DrawbridgeFeature implements StageFeature {
 
   dispose(): void {
     for (const d of this.drones) d.arrow.dispose()
+    for (const k of this.kicks) k.arrow.dispose()
   }
 
   save(): unknown {

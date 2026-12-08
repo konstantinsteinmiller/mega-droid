@@ -14,14 +14,15 @@ import { Builder, finish, YAW_PX, YAW_NX, YAW_PZ } from './builder'
  *   0 Start pad        (#Event-Analysis 2026-12-05) the ambush: three small red
  *                      Rotor Drones beam in a moment after landing, one shot
  *                      each; Vex's ship passes overhead, a drone crashes
- *                      beyond the wall, and a weapon capsule (the Blaze
- *                      Master's flame) waits by the door. Its door is in
- *                      plain sight from the first frame (no wall in front)
+ *                      beyond the wall. Its door is in plain sight from the
+ *                      first frame (no wall in front)
  *   1 Charge room      the charge shot: two blue training drones (a demo one
  *                      and the player's); the lesson starts with Flux's first
  *                      step toward them. A window in its north wall looks
  *                      into a sealed arena where the Scrapper waits: the goal,
- *                      seen from the first minute (`sim/stages/bossPreview.ts`)
+ *                      seen from the first minute (`sim/stages/bossPreview.ts`).
+ *                      A weapon capsule (the Blaze Master's flame) by its
+ *                      way out (moved off the pad 2026-12-08: too much at once)
  *   2 Salvage bay      a Hardhat, then the glowing crate (charge's second use)
  *   2 Shield hall      the Shield Trooper: block (and the perfect block)
  *   3 Crossing hall    a fighting room, no lesson (the gap lesson was cut):
@@ -260,9 +261,20 @@ export const generateWakeUpCall = (seed: number): MapData => {
   // The charge lesson's pose (its drones are placed ahead of it, its demo
   // shot plays from it): just inside the charge room's door, facing in.
   map.chargeAt = { x: cellCenter(9), z: cellCenter(4), yaw: YAW_PX }
-  // The weapon tease: a borrowed-weapon capsule on the pad's way out, the
-  // Blaze Master's flame (the next Core Master's power, a taste of it).
-  map.teaseCapsule = { x: cellCenter(5), z: cellCenter(6), room: 0, weapon: 'flameWave' }
+  // The weapon tease: a borrowed-weapon capsule, the Blaze Master's flame (the
+  // next Core Master's power, a taste of it). In the charge room's south-east
+  // corner by its way out, clear of the lesson's drones (straight in from the
+  // door): on the pad, with the ambush, the ship and the crash, it was too much
+  // at once (owner, 2026-12-08). The training drones pop only to a charged
+  // shot, so the flame cannot skip the lesson.
+  map.teaseCapsule = { x: cellCenter(14), z: cellCenter(6), room: 1, weapon: 'flameWave' }
+  // (#Event-Analysis 2026-12-07) A second Master's power in the Shield hall,
+  // reached ~2.5 min in: the Cryo Master's Ice Lance, against the north wall
+  // off the way from door to door. A borrowed weapon cannot hold the block
+  // lesson's door (it waits on the shield raised once, `Walkthrough.blockRoomDone`).
+  map.wayCapsules = [{ x: cellCenter(28), z: cellCenter(2), room: 3, weapon: 'iceLance' }]
+  // …and the sky's show again as Flux walks into the Crossing hall (~3 min in).
+  map.encoreRoom = 4
   // The hidden way's machines, each at a cell of its own (`spawnTutorial`).
   map.sideCast = {
     // The long corridor down the east edge (i = 55, j = 9..27) was empty for 57 m:

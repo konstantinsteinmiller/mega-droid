@@ -61,6 +61,8 @@ import { audio, audioAllowed } from '../audio/engine'
 
 
 /** `VITE_APP_SHORTENED_INTRO`: a first-timer sees the valley shot only (#Event-Analysis). */
+/** The silent loop behind the start gate: the valley and the cut-in (s). */
+const PREVIEW_TO = LAB_FROM
 export const SHORT_INTRO = String(import.meta.env.VITE_APP_SHORTENED_INTRO ?? '').toLowerCase() === 'true'
 /** How far ahead of an Atlas line its recording starts loading (s). */
 const VOICE_LEAD = 1.5
@@ -95,6 +97,8 @@ export interface IntroOptions {
   onStart?: () => void
   /** The film itself began to run (at once, or on the start gate's press). */
   onLive?: () => void
+  /** The start gate went up (no argument), or was pressed after `seconds`. */
+  onGate?: (pressedAfter?: number) => void
   /** It ended (`skipped`: by the player). Called once. */
   onEnd?: (skipped: boolean) => void
   /** Flux's gear colours (the hub's refresh passes the player's). */
@@ -358,6 +362,11 @@ export class IntroMode implements GameMode {
   t = 0
   private started = false
   private ended = false
+  /** The start gate is up and the film's opening plays behind it, silent and
+   *  looping (#Event-Analysis P1, 2026-12-08: ~30 % of fresh sessions never
+   *  pressed a gate over a dark backdrop). The press starts it from the top. */
+  private preview = false
+  private gateAt = 0
   private readonly opts: IntroOptions
   private fx: Particles
   private hemi = new HemisphereLight(new Color('#ffffff'), new Color('#202040'), 1)
@@ -697,6 +706,9 @@ export class IntroMode implements GameMode {
     const afterReset = consumeResetGate()
     if (audioAllowed() && !afterReset) return this.begin()
     cine.gate = true
+    this.preview = true
+    this.gateAt = performance.now()
+    this.opts.onGate?.()
     // Only a press the browser counts as one opens it (Esc is not one: the
     // film would start and stay silent).
     setGateHandler(() => { if (audioAllowed()) this.begin() })
@@ -706,7 +718,11 @@ export class IntroMode implements GameMode {
   private begin(): void {
     if (this.started || this.ended) return
     setGateHandler(null)
+    if (cine.gate) this.opts.onGate?.((performance.now() - this.gateAt) / 1000)
     cine.gate = false
+    // The silent loop behind the gate: the film starts again from the top.
+    if (this.preview) this.t = 0
+    this.preview = false
     this.started = true
     // The score ("Wake-Up Call", `audio/songs.ts`) follows this clock: if the
     // audio only unlocks later (the first tap), it joins at the shot on screen.
@@ -750,6 +766,12 @@ export class IntroMode implements GameMode {
   }
 
   update(dt: number, first = true): void {
+    // Behind the start gate: the valley and Vex's signal, on a silent loop
+    // (no events: no sound, no lines, no voice).
+    if (this.preview && !this.started && !this.ended) {
+      this.t = (this.t + dt) % PREVIEW_TO
+      return
+    }
     if (!this.started || this.ended) return
     if (first) this.streamSets()
     const t0 = this.t
@@ -883,6 +905,7 @@ export class IntroMode implements GameMode {
 
   render(alpha: number, dt: number): void {
     this.frameDt = dt
+    const live = this.started || this.preview
     const t = this.ended || !this.started ? this.t : Math.min(INTRO_END, this.t + alpha * STEP)
     const shot = SHOTS[shotIndexAt(t)]!.id
     // The valley opens it (its set and the cut-in's first); the lab's from
@@ -893,7 +916,7 @@ export class IntroMode implements GameMode {
     const cutin = t >= CUTIN_FROM && t < CUTIN_TO
     // Only the live set is drawn (before the first live frame: all of them,
     // for the precompile).
-    if (this.started) {
+    if (live) {
       this.streetSet.visible = shot === 'coldOpen'
       this.valleySet.visible = shot === 'valley' && !cutin
       this.cutinSet.visible = cutin

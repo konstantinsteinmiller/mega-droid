@@ -61,7 +61,10 @@ describe('a mission on Poki', () => {
       'mission|blaze|start',
       'first-input|blaze-3-5s|start', 'first-input|blaze-3-5s|complete',
       'down|blaze-fall|start', 'down|blaze-fall|complete',
+      // …and the room it was in (#Event-Analysis P3, 2026-12-08).
+      'down-at|blaze-r2|start', 'down-at|blaze-r2|complete',
       'down|blaze-boss|start', 'down|blaze-boss|complete',
+      'down-at|blaze-r5|start', 'down-at|blaze-r5|complete',
       'mission|blaze|complete',
       'mission-time|blaze-clear-3-5m|start', 'mission-time|blaze-clear-3-5m|complete',
       'mission-downs|blaze-clear-2|start', 'mission-downs|blaze-clear-2|complete',

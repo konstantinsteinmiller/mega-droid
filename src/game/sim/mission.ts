@@ -366,6 +366,20 @@ export const BLAZE_ROOKIE_LEVEL = 2
 /** The Scrapper on a touch-first device: the thumbs' aim and dodge are
  *  harder, and it was the wall there (the owner, 2026-12-05). */
 export const SCRAPPER_TOUCH_DAMAGE = 0.7
+/**
+ * The Blaze Master's stage (the first story stage, #Event-Analysis P3,
+ * 2026-12-08, the owner): a Flux losing health fast takes less of every hit
+ * and every pit fall — a third less under 75 % of his bar, half under 50 % —
+ * so a bad room is survived instead of quit.
+ */
+export const BLAZE_HURT_TIERS: ReadonlyArray<readonly [number, number]> = [[0.5, 0.5], [0.75, 0.67]]
+export const blazeRelief = (hp01: number): number => {
+  for (const [under, share] of BLAZE_HURT_TIERS) if (hp01 < under) return share
+  return 1
+}
+/** …and once Flux has gone down to the Blaze Master and is back up in its
+ *  arena, the Master deals this share of its damage for the rest of the fight. */
+export const BLAZE_BOSS_EASED = 0.4
 export const onboardDamage = (o: { tutorial: boolean; sector: string; boss: boolean; level: number; bossId?: string; touch?: boolean }): number => {
   if (o.boss && o.bossId === 'scrapper' && o.touch) return SCRAPPER_TOUCH_DAMAGE
   if (o.tutorial) return o.boss ? 1 : TUTORIAL_ENEMY_DAMAGE
@@ -552,6 +566,9 @@ export class Mission implements GameMode, CombatHost, ObjectiveHost, ExitHost, T
   private freeRebootUsed = false
   /** The mission's first down was rebooted for free (`freeReboot`). */
   private firstDownFreeUsed = false
+  /** Down to the Blaze Master and back up in its arena: it hits at
+   *  BLAZE_BOSS_EASED from now on (`revive`). */
+  bossEased = false
   /** A voiced story scene running (`story/vexScene.ts`, #117), if any. */
   private storyScene: StoryScene | null = null
   /** Scans known said in this save (`noteSighting`): one profile lookup each. */
@@ -1591,6 +1608,12 @@ export class Mission implements GameMode, CombatHost, ObjectiveHost, ExitHost, T
     // The onboarding curve (#Event-Analysis): the tutorial's machines (not its
     // boss), and Blaze's machines for a level 1–2 Flux. Traps keep theirs.
     if (e) dmg *= onboardDamage({ tutorial: !!this.setup.tutorial, sector: this.setup.sector, boss: !!e.boss, level: profile.level, bossId: e.bossId, touch: this.input.device === 'touch' || touchFirst() })
+    // The Blaze Master's stage: less of every hit as the bar runs low, and its
+    // Master eased after a down to it (#Event-Analysis P3).
+    if (this.blazeStage) {
+      dmg *= blazeRelief(c.hp / c.maxHp)
+      if (e?.boss && this.bossEased) dmg *= BLAZE_BOSS_EASED
+    }
     // A boss attack reached Flux: the arena's run of blocked ones is over.
     if (e?.boss) this.arena?.attackLanded()
     const toSrc = Math.atan2(-(o.fromX - p.x), -(o.fromZ - p.z))
@@ -1903,7 +1926,7 @@ export class Mission implements GameMode, CombatHost, ObjectiveHost, ExitHost, T
     const c = this.combat
     const p = this.player
     const cl = this.climb!
-    const dmg = Math.max(1, Math.round(c.maxHp * cl.pitCost))
+    const dmg = Math.max(1, Math.round(c.maxHp * cl.pitCost * (this.blazeStage ? blazeRelief(c.hp / c.maxHp) : 1)))
     this.lastHitCause = 'fall'
     c.hp -= dmg
     sfx('hurt')
@@ -2972,6 +2995,11 @@ export class Mission implements GameMode, CombatHost, ObjectiveHost, ExitHost, T
     return this.lessons.gelEnded
   }
 
+  /** A tutorial door opened (`Walkthrough`): the playtest's lesson row. */
+  gatePassed(room: number, waived: boolean, seconds: number): void {
+    playtest.lessonGate(room, waived, seconds)
+  }
+
   /** Slam a door that already opened (the gel trap's lockdown): held like a
    *  walkthrough gate, its panels driven shut (`updateDoors`, closing). */
   shutDoor(id: number): void {
@@ -3084,9 +3112,18 @@ export class Mission implements GameMode, CombatHost, ObjectiveHost, ExitHost, T
     this.writeSnap()
   }
 
+  /** The Blaze Master's story stage (`blazeRelief`, `BLAZE_BOSS_EASED`). */
+  get blazeStage(): boolean {
+    return !this.setup.tutorial && this.quest?.kind === 'story' && this.quest.sector === 'blaze'
+  }
+
   /** Defeat modal → "Reboot": back on your feet where you fell, full repair. */
   revive(): void {
     const c = this.combat
+    // Down to the Blaze Master with its fight still on: back up in its arena
+    // (in place, or at its door: `respawnSpot`), it hits at BLAZE_BOSS_EASED.
+    const b = this.boss
+    if (this.blazeStage && this.lastHitCause === 'boss' && this.bossStarted && b && b.state !== 'dead') this.bossEased = true
     c.dead = false
     c.hp = c.maxHp
     c.power = c.maxPower
@@ -3639,9 +3676,14 @@ export class Mission implements GameMode, CombatHost, ObjectiveHost, ExitHost, T
       if (op.ambushDue) this.revealAmbush(false)
     }
     // Tutorial rooms reached (#Event-Analysis), a few times a second.
-    if (first && this.setup.tutorial && (this.playtestRoomT -= dt) <= 0) {
+    if (first && (this.playtestRoomT -= dt) <= 0) {
       this.playtestRoomT = 0.4
-      playtest.tutorialRoom(this.playtestRoom())
+      const room = this.playtestRoom()
+      // Any other mission's rooms too (#Event-Analysis P3: where Blaze loses them).
+      if (this.setup.tutorial) playtest.tutorialRoom(room)
+      else if (this.quest?.kind === 'story') playtest.missionRoom(room)
+      // The sky's show again at the map's encore room (#Event-Analysis 2026-12-07).
+      if (op && !op.encored && room >= 0 && room === this.map.encoreRoom) op.encore()
     }
     this.updateRoomCulling()
     this.markerT = Math.max(0, this.markerT - dt)
@@ -4284,10 +4326,10 @@ export class Mission implements GameMode, CombatHost, ObjectiveHost, ExitHost, T
     const c = t?.climbs?.find(x => x.tier === 0)
     const L = c ? t!.ladders[c.ladders[0]!] : undefined
     if (!c || !L) return
-    // In front of the tower's other cell: the face it kicks up is the real one.
-    const i = c.top.i - L.di
-    const j = c.top.j - L.dj
-    this.addHolo('kick', c.room, cellCenter(i), cellCenter(j), Math.atan2(-L.dj, L.di))
+    // In the shaft's own foot cell, kicking up the shaft itself: a player
+    // copies where it stands (#Event-Analysis 2026-12-07: it used to stand a
+    // cell aside, at a bare face, and a slide there did nothing).
+    this.addHolo('kick', c.room, cellCenter(L.i), cellCenter(L.j), Math.atan2(-L.dj, L.di))
   }
 
   /** The guard rooms' exits, held at the start (`Terrain.guards`). */
@@ -5488,6 +5530,12 @@ export class Mission implements GameMode, CombatHost, ObjectiveHost, ExitHost, T
     if (first && inp.slideQueued && this.slideMissed && !kicked) {
       c.slideCd = 0
       c.power = Math.max(c.power, st.slideCost)
+    }
+    // A slide that runs into a kick wall's foot kicks up it (#Event-Analysis
+    // 2026-12-07): one press, whether it began at the wall or a few strides off.
+    if (!kicked && c.slideT > 0 && p.ladder < 0 && this.climb && !this.fumble.stunned && this.climb.kick(p)) {
+      c.slideT = 0
+      this.learnedHere.add('kick')
     }
     if (first && inp.slideQueued && !kicked && c.slideCd <= 0 && c.slideT <= 0 && this.frozenT <= 0 && c.power >= st.slideCost && !this.fumble.stunned && this.flatT <= 0 && (!this.climb || this.climb.canSlide(p))) {
       let dx = 0

@@ -470,6 +470,12 @@ const beginIntro = async (replay: boolean): Promise<IntroHandle> => {
       performance.mark('boot:intro-start')
       if (!replay) buildBehindIntro()
     },
+    // The start gate (#Event-Analysis P1): shown, and pressed.
+    onGate: (after) => {
+      if (replay) return
+      if (after === undefined) playtest.gateShown()
+      else playtest.gatePressed(after)
+    },
     // The film runs (the start gate, if there was one, has been pressed).
     onLive: () => {
       flow.introPlay = !replay

@@ -64,6 +64,10 @@ export const chestBucket = (opened: number, total: number): string => {
 }
 /** Seconds of the intro seen. */
 export const introBucket = (seconds: number): string => bucket(seconds, [3, 5, 10, 15, 20, 30, 45, 60, 75], 's')
+/** Seconds a tutorial door held the player (its room entered to its door open). */
+export const lessonBucket = (seconds: number): string => bucket(seconds, [5, 10, 15, 20, 30, 60], 's')
+/** Seconds on the start gate before the press. */
+export const gateBucket = (seconds: number): string => bucket(seconds, [2, 5, 10, 20, 40], 's')
 /** Live play-time milestones (s) and their labels (#Event-Analysis: the
  *  teardown rows reached only ~7% of sessions; these are sent while the
  *  player is still there). */
@@ -134,6 +138,41 @@ export const tutorialRoom = (room: number): void => {
   milestone('tutorial-room', `r${room}`)
 }
 
+/** A room of any other mission walked into (#Event-Analysis P3, 2026-12-08:
+ *  where Blaze loses its players), once per room per mission. */
+export const missionRoom = (room: number): void => {
+  if (!current || current.key === 'tutorial' || room < 0 || roomsSeen.has(room)) return
+  roomsSeen.add(room)
+  track('mission_room', { mission: current.key, room })
+  milestone('room', `${current.key}-r${room}`)
+}
+
+/** A tutorial door opened (#Event-Analysis P2, 2026-12-08): its room (`gel`
+ *  for the gel corridor's), whether its lesson was done or the door was
+ *  waived (`Walkthrough`: 15 s at the latest), and how long it held him. */
+export const lessonGate = (room: number, waived: boolean, seconds: number): void => {
+  const where = room < 0 ? 'gel' : `r${room}`
+  track('lesson_gate', { room, waived, seconds })
+  milestone('lesson', `${where}-${waived ? 'waived' : 'done'}-${lessonBucket(seconds)}`)
+}
+
+/** The start gate ("Tap to start") went up, and was pressed after `seconds`
+ *  (#Event-Analysis P1, 2026-12-08: ~30 % of fresh sessions never started the
+ *  intro). Once a page each. */
+let gateSent = 0
+export const gateShown = (): void => {
+  if (gateSent & 1) return
+  gateSent |= 1
+  track('gate_shown', {})
+  milestone('gate', 'shown')
+}
+export const gatePressed = (seconds: number): void => {
+  if (gateSent & 2) return
+  gateSent |= 2
+  track('gate_pressed', { seconds })
+  milestone('gate', `pressed-${gateBucket(seconds)}`)
+}
+
 /** The defeat screen's choice. */
 export const defeatChoice = (kind: 'free' | 'retry' | 'tank' | 'ad' | 'retreat'): void => {
   const key = current?.key ?? 'none'
@@ -179,6 +218,8 @@ export const playerDown = (cause: DownCause, room: number, missionSeconds: numbe
   const key = c?.key ?? 'none'
   track('down', { mission: key, cause, room, seconds: missionSeconds })
   milestone('down', `${key}-${cause}`)
+  // Where (#Event-Analysis P3): the room of the mission he went down in.
+  if (room >= 0) milestone('down-at', `${key}-r${room}`)
 }
 
 /** The mission ended: cleared (beamed out with the objective done) or abandoned. */
@@ -265,4 +306,5 @@ export const __resetPlaytestLog = (): void => {
   current = null
   lastKey = ''
   live = null
+  gateSent = 0
 }

@@ -20,7 +20,7 @@ import { CAPSULE_HOVER } from '../models/weaponCapsule'
  *     freezes and exploits a boss's weakness exactly like the won weapon, at
  *     the rank Flux has for it (rank 1 when he has never owned it).
  *   - It costs NO Weapon Energy. Every shot spends one charge instead
- *     (`LENT_SHOTS`, fewer for the costly verbs); at 0 it pops and is gone.
+ *     (`LENT_SHOTS`, five each); at 0 it pops and is gone.
  *     Gale Guard's charge is the cast; hurling the leaves is part of it.
  *   - It never enters `profile.hero.weapons` or the slots and never outlives
  *     the mission. A resumed mission keeps the charges left and which
@@ -38,8 +38,8 @@ import { CAPSULE_HOVER } from '../models/weaponCapsule'
  * Where: the climb's harder reward ledge (the crusher bridge's alcove, named
  * `kind: 'weapon'` by `world/climbGen.ts`) holds one as its prize; a regular
  * story or job map has a 35 % chance of one in a treasure room (else a side
- * room off the main path). The tutorial has only the one its map names
- * (`teaseCapsule`, on the start pad).
+ * room off the main path). The tutorial has only the ones its map names
+ * (`teaseCapsule` in the charge room, `wayCapsules` further on).
  * All from the map seed on a stream of its own, so the map, its spawns and
  * every other seeded draw stay exactly as they were.
  *
@@ -54,10 +54,12 @@ import { CAPSULE_HOVER } from '../models/weaponCapsule'
 export const CAPSULE_SALT = 0x2b0e77a1
 /** A regular map's chance of a capsule. */
 export const CAPSULE_CHANCE = 0.35
-/** Charges per capsule: the cheap spread gets the most, the costly verbs fewer
- *  (they are the same shots the Weapon Energy bar would pay 4–6 for). */
+/** Charges per capsule: five for every weapon (owner, 2026-12-08: a borrowed
+ *  power is a short burst, not a second arsenal; was 6–10). */
+export const LENT_CHARGES = 5
 export const LENT_SHOTS: Record<WeaponId, number> = {
-  scrapBurst: 10, flameWave: 8, iceLance: 8, thunderArc: 6, galeGuard: 6, magnetPull: 8, drillBomb: 6, bubbleLance: 8, neonBlade: 8, droneSwarm: 6
+  scrapBurst: LENT_CHARGES, flameWave: LENT_CHARGES, iceLance: LENT_CHARGES, thunderArc: LENT_CHARGES, galeGuard: LENT_CHARGES,
+  magnetPull: LENT_CHARGES, drillBomb: LENT_CHARGES, bubbleLance: LENT_CHARGES, neonBlade: LENT_CHARGES, droneSwarm: LENT_CHARGES
 }
 /** The first-take teach, once per profile (`profile.tips`). */
 export const TEACH_TIP = 'lesson:borrowed'
@@ -199,12 +201,14 @@ export const planBorrowed = (
 ): CapsuleSpot[] => {
   // The tutorial lends nothing at random: only its weapon tease, if the map
   // names one (#Event-Analysis: a taste of a Core Master's power in the first
-  // minute, the Blaze Master's flame).
+  // minute, the Blaze Master's flame, in the charge room).
+  // Further along, the capsules it names on its way (`wayCapsules`): another
+  // Master's power each, a fresh toy at the two-minute mark.
   if (opts.tutorial) {
-    const tc = map.teaseCapsule
-    return tc && (WEAPON_IDS as readonly string[]).includes(tc.weapon)
-      ? [{ x: tc.x, z: tc.z, y: 0, room: tc.room, weapon: tc.weapon as WeaponId }]
-      : []
+    const named = [...(map.teaseCapsule ? [map.teaseCapsule] : []), ...(map.wayCapsules ?? [])]
+    return named
+      .filter(tc => (WEAPON_IDS as readonly string[]).includes(tc.weapon))
+      .map(tc => ({ x: tc.x, z: tc.z, y: 0, room: tc.room, weapon: tc.weapon as WeaponId }))
   }
   const rng = mulberry32((map.seed ^ CAPSULE_SALT) >>> 0)
   const at: LedgeSpot[] = []

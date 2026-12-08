@@ -214,11 +214,8 @@ describe('the slot: grant, top-up, replace', () => {
     expect(s.shots).toBe(LENT_SHOTS.flameWave)
   })
 
-  it('charges are 6–10 per weapon', () => {
-    for (const id of WEAPON_IDS) {
-      expect(LENT_SHOTS[id]).toBeGreaterThanOrEqual(6)
-      expect(LENT_SHOTS[id]).toBeLessThanOrEqual(10)
-    }
+  it('charges are five per weapon: a short burst (owner, 2026-12-08)', () => {
+    for (const id of WEAPON_IDS) expect(LENT_SHOTS[id]).toBe(5)
   })
 })
 

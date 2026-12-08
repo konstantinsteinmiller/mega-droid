@@ -421,6 +421,36 @@ export class LessonDirector {
     return true
   }
 
+  /**
+   * A waived lesson (the walkthrough opened its room's door without it, and
+   * Flux has left the room) stands down quietly: the training drones fold
+   * away (no bolts, no "learned"), a lit crate is just a crate again. A
+   * drone left hovering held every later lesson off the stage (`update`
+   * waits on it), the weapon lesson behind the boss included.
+   */
+  standDown(room: number): void {
+    const h = this.host
+    for (const t of [this.target, this.demoTarget]) {
+      if (!t?.alive || this.targetRoom !== room) continue
+      t.alive = false
+      t.mesh.root.visible = false
+      h.fx.sparks(t.x, t.y, t.z, PAL.glowCyan, 8, 4, 0.16)
+    }
+    if ((this.live === 'charge' && this.targetRoom === room) || (this.live === 'crate' && this.crateRoom === room)) {
+      this.live = null
+      this.nudge = 0
+      this.ring.visible = false
+    }
+  }
+
+  /** The gel lesson stands down (its door was waived): not learned. */
+  standDownGel(): void {
+    if (this.live !== 'gel') return
+    this.live = null
+    this.nudge = 0
+    this.gelEnd = true
+  }
+
   /** A Repair Gel was used (mission.useTank succeeded): learned. */
   gelUsed(): void {
     if (this.live !== 'gel') return

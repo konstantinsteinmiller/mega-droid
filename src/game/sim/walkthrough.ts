@@ -34,8 +34,15 @@ import { plateSpot, type TrapSpot } from './traps'
  * again once a gel is used. Its gate is the corridor, not a room, so it rides
  * beside the gates: `plan.gel`.
  *
- * No lesson can be skipped: a gate opens only once its steps are met, however
- * long that takes. A lesson skipped by accident brings in another teacher —
+ * No lesson holds a player for good (#Event-Analysis 2026-12-08, the owner: the
+ * Fit test lost one player in ten per lesson room). After LESSON_WAIVE_FROM in
+ * a gate's room with only its lesson left (its machines down: a fight is never
+ * waived, `waivable`), the trail leads to its door out and
+ * the door opens the moment Flux faces it (so he sees it open); at
+ * LESSON_WAIVE_BY it opens wherever he looks. Its lesson stands down quietly
+ * once he has left the room (`standDown`), never learned. The gel corridor's
+ * door the same, counted from its trap. Until then a gate opens only once its
+ * steps are met. A lesson skipped by accident brings in another teacher —
  * the Trooper down before a single block: a Rotor Drone rams (blockable); the
  * Stomper down before a slide: another Stomper — one at a time, the next a
  * beat (SETTLE) after the last one fell, for as long as it takes. A shorter
@@ -157,6 +164,14 @@ export const FOLLOW_NEAR = 12
  *  it goes off anyway. A machine that will not come cannot hold the
  *  tutorial shut for good. */
 export const GEL_FORCE_AFTER = 6
+/** In a gate's room this long with its lesson not done (s): the trail leads
+ *  to its door out, and the door opens as soon as Flux faces it… */
+export const LESSON_WAIVE_FROM = 12
+/** …and at the latest this long in, wherever he looks (#Event-Analysis
+ *  2026-12-08, the owner: "at the latest after 15 seconds in the room"). */
+export const LESSON_WAIVE_BY = 15
+/** Facing a door: within this angle of it (rad). */
+export const FACE_DOOR = 0.7
 
 /**
  * Which lessons each of `n` path rooms teaches, start room first. Four rooms
@@ -313,7 +328,9 @@ const roomEmpty = (enemies: Enemy[], room: number): boolean => {
 export interface WalkHost {
   time: number
   map: MapData
-  player: { x: number; z: number }
+  /** `yaw`: where he looks (yaw 0 faces −z); a host without it never "faces"
+   *  a door, and a waived door opens at LESSON_WAIVE_BY. */
+  player: { x: number; z: number; yaw?: number }
   enemies: Enemy[]
   lessons: {
     /** Step one's training drone still hovers. */
@@ -328,6 +345,11 @@ export interface WalkHost {
     startCrate(room: number, exitDoor?: number): boolean
     /** A floor glow under a scripted scene's subject (the chest). */
     spotlight(x: number, z: number, on: boolean): void
+    /** A waived gate's lesson (its room left behind) stands down quietly:
+     *  the training drone folds away, a lit crate is a crate again. */
+    standDown?(room: number): void
+    /** The gel lesson stands down (its door was waived). */
+    standDownGel?(): void
   }
   objects: {
     chests: ReadonlyArray<{ opened: boolean }>
@@ -360,6 +382,12 @@ export interface WalkHost {
   /** The gel lesson has ended: a gel used (in the tutorial nothing else ends
    *  it, `LessonDirector`). */
   gelOver?(): boolean
+  /** A gate opened: its room, how (its lesson done, or waived), and the
+   *  seconds since Flux first stood in it (the playtest's lesson rows). */
+  gatePassed?(room: number, waived: boolean, seconds: number): void
+  /** false: no lesson is ever waived (each gate's own condition, tested over
+   *  minutes). Left out: waived (`LESSON_WAIVE_BY`). */
+  waive?: boolean
 }
 
 /** The chest step's chest: its id in `MissionObjects.chests`, and where. */
@@ -398,6 +426,13 @@ export class Walkthrough {
   private gelLit = false
   /** The plate went off (saved: a resume never springs it twice). */
   private gelFiredFlag = false
+  /** When Flux first stood in the gate's room (-1: not yet)… */
+  private enteredAt = -1
+  /** …and when he first stood in it with only its lesson left (the waiver's
+   *  clock: a fight there never counts toward it). */
+  private roomSince = -1
+  /** A waived gate's room, its lesson to stand down once Flux has left it. */
+  private waivedRoom = -1
   /** Per gate: where its room is entered (just inside the door leading in)
    *  and its door out's cell — `goal()`'s fixed points, found once. */
   private readonly entries: Array<[number, number]>
@@ -518,6 +553,11 @@ export class Walkthrough {
 
   /** Per sim step. Allocation-free. */
   update(playing: boolean, fighting: boolean): void {
+    // A waived gate's lesson goes once its room is behind him.
+    if (this.waivedRoom >= 0 && roomAt(this.h.map, this.h.player.x, this.h.player.z) !== this.waivedRoom) {
+      this.h.lessons.standDown?.(this.waivedRoom)
+      this.waivedRoom = -1
+    }
     // A way round the lessons (#220's hidden way): Flux stands in the room of a gate
     // further on than the one being taught.
     if (playing) this.skipAhead()
@@ -537,6 +577,10 @@ export class Walkthrough {
     // Only this room's machines: a fight next door (machines that saw Flux
     // through the doorway) used to hold the gate shut until he walked away.
     const clear = roomEmpty(h.enemies, g.room)
+    if (this.inGateRoom(g)) {
+      if (this.enteredAt < 0) this.enteredAt = h.time
+      if (this.roomSince < 0 && this.waivable(g, clear)) this.roomSince = h.time
+    }
     if (!clear) this.clearAt = -1
     else if (this.clearAt < 0) this.clearAt = h.time
     this.recallStragglers(g, clear, fighting)
@@ -546,6 +590,8 @@ export class Walkthrough {
       this.readyAt = -1
       const settled = this.clearAt >= 0 && h.time - this.clearAt >= SETTLE
       if (settled && h.time >= this.retryAt && roomAt(h.map, h.player.x, h.player.z) === g.room) this.prompt(s, g)
+      // No lesson holds him for good: waived once he has been here long enough.
+      if (this.waivable(g, clear) && this.waiveDue(this.roomSince, g.door)) this.pass(g, true)
       return
     }
     if (this.readyAt < 0) this.readyAt = h.time
@@ -573,7 +619,7 @@ export class Walkthrough {
     }
     this.gate = k
     this.shut = Math.max(this.shut, k)
-    this.clearAt = this.readyAt = this.retryAt = -1
+    this.clearAt = this.readyAt = this.retryAt = this.roomSince = this.enteredAt = -1
     this.crateLive = false
     h.checkpoint()
   }
@@ -681,6 +727,41 @@ export class Walkthrough {
     return roomAt(this.h.map, this.h.player.x, this.h.player.z) === g.room
   }
 
+  /** What still holds gate `g` is only a lesson, never its fight: no unmet
+   *  'clear' (or 'rest', the gel's own waiver), and the quiet steps' machines
+   *  down. */
+  private waivable(g: WalkGate, clear: boolean): boolean {
+    if (this.h.waive === false) return false
+    for (const s of g.steps) {
+      if (this.done(s, clear)) continue
+      if (s === 'clear' || s === 'rest' || (quietStep(s) && !clear)) return false
+    }
+    return true
+  }
+
+  /** Seconds since `since` (−1: not started) are past LESSON_WAIVE_FROM. */
+  private waiving(since: number): boolean {
+    return this.h.waive !== false && since >= 0 && this.h.time - since >= LESSON_WAIVE_FROM
+  }
+
+  /** A held door may open without its lesson: LESSON_WAIVE_FROM in and Flux
+   *  facing door `id`, or LESSON_WAIVE_BY in wherever he looks. */
+  private waiveDue(since: number, id: number): boolean {
+    if (this.h.waive === false || !this.waiving(since)) return false
+    return this.h.time - since >= LESSON_WAIVE_BY || this.facingDoor(id)
+  }
+
+  /** Flux looks at door `id` (within FACE_DOOR of it). */
+  private facingDoor(id: number): boolean {
+    const p = this.h.player
+    const d = this.h.map.doors[id]
+    if (!d || p.yaw === undefined) return false
+    let a = Math.atan2(-(cellCenter(d.i) - p.x), -(cellCenter(d.j) - p.z)) - p.yaw
+    while (a > Math.PI) a -= Math.PI * 2
+    while (a < -Math.PI) a += Math.PI * 2
+    return Math.abs(a) < FACE_DOOR
+  }
+
   private prompt(s: WalkStep, g: WalkGate): void {
     const h = this.h
     const room = g.room
@@ -722,13 +803,18 @@ export class Walkthrough {
       h.checkpoint()
       return
     }
-    if (!this.gelLit) {
+    // Its door is waived like a gate's (counted from the trap going off).
+    const waived = this.waiveDue(this.gelAt, gel.door)
+    if (!this.gelLit && !waived) {
       if (h.time - this.gelAt >= GEL_DELAY) this.gelLit = h.startGel?.() ?? true
       return
     }
-    if (h.gelOver?.() ?? true) {
+    const over = h.gelOver?.() ?? true
+    if (over || waived) {
+      if (!over) h.lessons.standDownGel?.()
       this.gel = 'done'
       h.releaseDoor(gel.door)
+      h.gatePassed?.(-1, !over, h.time - this.gelAt)
       h.checkpoint()
     }
   }
@@ -770,9 +856,12 @@ export class Walkthrough {
     h.shutDoor?.(prev.door)
   }
 
-  private pass(g: WalkGate): void {
+  private pass(g: WalkGate, waived = false): void {
     const h = this.h
     h.releaseDoor(g.door)
+    h.gatePassed?.(g.room, waived, this.enteredAt >= 0 ? h.time - this.enteredAt : 0)
+    if (waived) this.waivedRoom = g.room
+    this.roomSince = this.enteredAt = -1
     // Out of the gel corridor's room: its plate is armed from now on.
     if (this.gel === 'wait' && this.plan.gel?.gate === this.gate) this.gel = 'armed'
     this.gate++
@@ -811,10 +900,19 @@ export class Walkthrough {
       return t ? this.aim(t.x, t.z, 'objective') : null
     }
     const gel = this.plan.gel
-    if (this.gel === 'sprung') return null
+    if (this.gel === 'sprung') {
+      // Waived soon: the trail shows the way on (`waiveDue`).
+      const d = gel && this.waiving(this.gelAt) ? h.map.doors[gel.door] : undefined
+      return d ? this.aim(cellCenter(d.i), cellCenter(d.j), 'door') : null
+    }
     if (this.gel === 'armed' && gel) return this.aim(gel.spot.x, gel.spot.z, 'plate')
     const inRoom = roomAt(h.map, h.player.x, h.player.z) === g.room
     const clear = roomEmpty(h.enemies, g.room)
+    // Long enough in the room: its door out, lesson or not (it opens as he faces it).
+    if (inRoom && this.waiving(this.roomSince) && this.waivable(g, clear)) {
+      const out = this.exits[this.gate]!
+      return this.aim(out[0], out[1], 'door')
+    }
     for (let k = 0; k < g.steps.length; k++) {
       const s = g.steps[k]!
       if (this.done(s, clear)) continue
@@ -947,6 +1045,7 @@ export class Walkthrough {
     this.slid = s.slide === true
     this.leapt = s.leap === true
     this.gelFiredFlag = s.gel === true
+    this.roomSince = this.enteredAt = -1
     const gel = this.plan.gel
     if (this.gel !== 'done' && gel) {
       // Only past its gate can the plate have gone off (a save that says

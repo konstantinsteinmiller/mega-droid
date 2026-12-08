@@ -65,6 +65,38 @@ describe('the new playtest rows', () => {
     expect(rows('break')).toEqual(['before-cryo'])
   })
 
+  // #Event-Analysis P1–P3 (2026-12-08).
+  it('the start gate: shown, and pressed with the seconds it took, once a page each', () => {
+    log.gateShown()
+    log.gateShown()
+    log.gatePressed(3.2)
+    log.gatePressed(9)
+    expect(rows('gate')).toEqual(['shown', 'pressed-2-5s'])
+    expect(log.gateBucket(50)).toBe('40s+')
+  })
+
+  it('a tutorial door: its room, done or waived, and how long it held him', () => {
+    log.lessonGate(1, false, 7)
+    log.lessonGate(2, true, 15.2)
+    log.lessonGate(-1, true, 16)
+    expect(rows('lesson')).toEqual(['r1-done-5-10s', 'r2-waived-15-20s', 'gel-waived-15-20s'])
+  })
+
+  it("a story stage's rooms once each, and the room of each down", () => {
+    const blaze = { ...tutorial, template: 'stage', sector: 'blaze', kind: 'story' } as Quest
+    log.missionStart(blaze, false)
+    for (const r of [0, 1, 1, 2, -1]) log.missionRoom(r)
+    expect(rows('room').length).toBe(3)
+    expect(rows('room').every(r => /-r[0-2]$/.test(r!))).toBe(true)
+    log.playerDown('machine', 2, 40)
+    expect(rows('down-at').length).toBe(1)
+    expect(rows('down-at')[0]).toMatch(/-r2$/)
+    // The tutorial keeps its own room rows.
+    log.missionStart(tutorial, false)
+    log.missionRoom(4)
+    expect(rows('room').length).toBe(3)
+  })
+
   it('never puts a "/" or "^" in a label', () => {
     log.introStart(false)
     log.introEnd('end', 12)
@@ -119,12 +151,13 @@ describe('the opening', () => {
 })
 
 describe('the weapon tease', () => {
-  it("lends the Blaze Master's flame from one capsule on the start pad, and nothing else in the tutorial", () => {
+  it("lends the Blaze Master's flame from a capsule in the charge room (and only what the map names after it)", () => {
     const map = generateWakeUpCall(1)
     const spots = planBorrowed(map, { tutorial: true, owned: [], slots: [] })
-    expect(spots).toHaveLength(1)
     expect(spots[0]!.weapon).toBe('flameWave')
-    expect(spots[0]!.room).toBe(0)
-    expect(planBorrowed({ ...map, teaseCapsule: undefined }, { tutorial: true })).toEqual([])
+    expect(spots[0]!.room).toBe(1)
+    // The rest: the map's way capsules (2026-12-07, tests/game/tutorialHooks.test.ts).
+    expect(spots.length).toBe(1 + (map.wayCapsules?.length ?? 0))
+    expect(planBorrowed({ ...map, teaseCapsule: undefined, wayCapsules: undefined }, { tutorial: true })).toEqual([])
   })
 })

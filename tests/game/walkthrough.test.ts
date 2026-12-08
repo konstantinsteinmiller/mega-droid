@@ -11,6 +11,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { generateMap, roomCenter, cellCenter, CELL, type MapData } from '@/game/world/levelGen'
 import { createNav, hasLineOfSight, isSolidAt } from '@/game/world/nav'
 import { tutorialQuest } from '@/game/data/quests'
+import { generateWakeUpCall } from '@/game/world/stages/tutorial'
 import { profile, writeSnapshot, type MissionSnapshot } from '@/game/state/profile'
 import { flushPersist } from '@/use/useGameState'
 import { Coach, type CoachContext } from '@/game/sim/coach'
@@ -25,7 +26,7 @@ vi.mock('@/game/sim/enemies', () => ({
   })
 }))
 
-const { Walkthrough, planWalkthrough, stepsFor, doorwayOf, helperSpot, SETTLE, GEL_DELAY, GEL_FORCE_AFTER, STRAGGLE_AFTER } = await import('@/game/sim/walkthrough')
+const { Walkthrough, planWalkthrough, stepsFor, doorwayOf, helperSpot, SETTLE, GEL_DELAY, GEL_FORCE_AFTER, STRAGGLE_AFTER, LESSON_WAIVE_FROM, LESSON_WAIVE_BY } = await import('@/game/sim/walkthrough')
 const { corridorCells } = await import('@/game/sim/traps')
 const { spawnTutorial } = await import('@/game/sim/spawn')
 const { roomAt } = await import('@/game/sim/lessons')
@@ -47,7 +48,7 @@ const shutterOf = (map: MapData): { x: number; z: number } => {
 /** A fake mission: doors as a map of states, a drone flag, a crate flag, one
  *  chest — and, with `gel`, the Repair Gel corridor's hooks (a host without
  *  them skips the corridor, as every case above the gel ones does). */
-const makeWalk = (map: MapData = tutorialMap(), opts: { gel?: boolean } = {}) => {
+const makeWalk = (map: MapData = tutorialMap(), opts: { gel?: boolean; waive?: boolean } = {}) => {
   const plan = planWalkthrough(map)
   const doors = new Map<number, 'held' | 'open'>()
   // The drone hovers a few metres ahead of the pad; a lit crate sits beside
@@ -65,8 +66,11 @@ const makeWalk = (map: MapData = tutorialMap(), opts: { gel?: boolean } = {}) =>
   const host: Host = {
     time: 0,
     map,
-    player: { x: map.start.x, z: map.start.z },
+    player: { x: map.start.x, z: map.start.z } as { x: number; z: number; yaw?: number },
     enemies,
+    // Each gate's own condition is pinned over minutes here: the 15 s waiver
+    // (#Event-Analysis 2026-12-08) has its own cases (`waive: true`).
+    waive: opts.waive ?? false,
     lessons: {
       get droneUp() { return s.droneUp },
       get droneAt() { return s.droneUp ? s.drone : null },
@@ -1481,5 +1485,137 @@ describe('the hidden way skips ahead (#220)', () => {
     enter(s, s.gate(1).room)
     run(s, 0.1)
     expect(s.walk.passed).toBe(3)
+  })
+})
+
+// #Event-Analysis 2026-12-08 (the owner): no lesson holds a player for good.
+describe('a lesson door opens without its lesson at 15 s at the latest', () => {
+  /** A rig that waives, with the mission's stand-down and playtest hooks recorded. */
+  const waiver = (map?: MapData, gel = false) => {
+    const r = makeWalk(map, { waive: true, gel })
+    const downs: number[] = []
+    const gels: number[] = []
+    const passes: Array<[number, boolean, number]> = []
+    r.host.lessons.standDown = (room) => { downs.push(room) }
+    r.host.lessons.standDownGel = () => { gels.push(r.host.time) }
+    r.host.gatePassed = (room, waived, secs) => { passes.push([room, waived, secs]) }
+    return { r, downs, gels, passes }
+  }
+  /** Flux turned toward door `id` (yaw 0 faces −z), or away from it. */
+  const face = (r: Rig, id: number, away = false) => {
+    const d = r.map.doors[id]!
+    const p = r.host.player
+    p.yaw = Math.atan2(-(cellCenter(d.i) - p.x), -(cellCenter(d.j) - p.z)) + (away ? Math.PI : 0)
+  }
+
+  it('looking away: the trail turns to the door at 12 s, the door opens at 15 s, the lesson stands down once he has left', () => {
+    const { r, downs, passes } = waiver()
+    r.walk.start()
+    const g = r.gate(0)
+    face(r, g.door, true)
+    run(r, LESSON_WAIVE_FROM - 0.5)
+    expect(r.walk.goal()?.kind).toBe('drone')
+    run(r, 1)
+    expect(r.walk.goal()?.kind).toBe('door')
+    expect(isOpen(r, 0)).toBe(false)
+    run(r, LESSON_WAIVE_BY - LESSON_WAIVE_FROM)
+    expect(isOpen(r, 0)).toBe(true)
+    expect(r.walk.passed).toBe(1)
+    expect(passes).toHaveLength(1)
+    expect(passes[0]![0]).toBe(g.room)
+    expect(passes[0]![1]).toBe(true)
+    expect(passes[0]![2]).toBeGreaterThanOrEqual(LESSON_WAIVE_BY - 0.1)
+    // Still in the room: the drone stays (he may still pop it on his way).
+    expect(downs).toEqual([])
+    enter(r, r.gate(1).room)
+    run(r, 0.1)
+    expect(downs).toEqual([g.room])
+    run(r, 1)
+    expect(downs).toEqual([g.room])
+  })
+
+  it('facing the door: it opens as soon as the waiver begins, not before', () => {
+    const { r } = waiver()
+    r.walk.start()
+    face(r, r.gate(0).door)
+    run(r, LESSON_WAIVE_FROM - 0.5)
+    expect(isOpen(r, 0)).toBe(false)
+    run(r, 0.6)
+    expect(isOpen(r, 0)).toBe(true)
+  })
+
+  it('a lesson done in time opens its door as before, reported as done', () => {
+    const { r, downs, passes } = waiver()
+    r.walk.start()
+    run(r, 3)
+    r.s.droneUp = false
+    run(r, 1)
+    expect(isOpen(r, 0)).toBe(true)
+    expect(passes.map(p => p[1])).toEqual([false])
+    enter(r, r.gate(1).room)
+    run(r, 0.1)
+    expect(downs).toEqual([])
+  })
+
+  it('a fight is never waived: its clock starts once the room is quiet', () => {
+    // The crate waits on the room's machines first (a quiet step).
+    const { r } = waiver()
+    r.walk.start()
+    passTo(r, 1)
+    const room = r.gate(1).room
+    const e = machine(r, room)
+    enter(r, room)
+    face(r, r.gate(1).door)
+    run(r, 30)
+    expect(isOpen(r, 1)).toBe(false)
+    expect(r.walk.goal()?.kind).not.toBe('door')
+    e.state = 'dead'
+    for (const m of r.enemies) m.state = 'dead'
+    run(r, LESSON_WAIVE_FROM - 1)
+    expect(isOpen(r, 1)).toBe(false)
+    for (const m of r.enemies) m.state = 'dead'
+    run(r, 1.5)
+    expect(isOpen(r, 1)).toBe(true)
+  })
+
+  it("a room to clear holds its door however long, in the real tutorial too", () => {
+    const map = generateWakeUpCall(1)
+    const { r } = waiver(map)
+    r.walk.start()
+    const k = r.plan.gates.findIndex(g => g.steps.length === 1 && g.steps[0] === 'clear')
+    expect(k).toBeGreaterThanOrEqual(0)
+    r.walk.restore({ gate: k })
+    r.walk.start()
+    const room = r.gate(k).room
+    const e = machine(r, room)
+    enter(r, room)
+    face(r, r.gate(k).door)
+    run(r, 40)
+    expect(isOpen(r, k)).toBe(false)
+    e.state = 'dead'
+    run(r, 3)
+    expect(isOpen(r, k)).toBe(true)
+  })
+
+  it('the gel corridor: its held door shows the way at 12 s and opens by 15 s, the gel lesson stood down', () => {
+    const { r, gels, passes } = waiver(undefined, true)
+    r.walk.start()
+    passTo(r, 4)
+    const gel = r.plan.gel!
+    r.host.player.x = gel.spot.x
+    r.host.player.z = gel.spot.z
+    face(r, gel.door, true)
+    run(r, 0.1)
+    expect(r.doors.get(gel.door)).toBe('held')
+    run(r, LESSON_WAIVE_FROM - 0.5)
+    expect(r.walk.goal()).toBeNull()
+    run(r, 1)
+    expect(r.walk.goal()?.kind).toBe('door')
+    expect(r.doors.get(gel.door)).toBe('held')
+    run(r, LESSON_WAIVE_BY - LESSON_WAIVE_FROM)
+    expect(r.doors.get(gel.door)).toBe('open')
+    expect(r.walk.gelPending).toBe(false)
+    expect(gels).toHaveLength(1)
+    expect(passes.at(-1)!.slice(0, 2)).toEqual([-1, true])
   })
 })

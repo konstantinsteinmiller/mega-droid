@@ -8,6 +8,7 @@
 // BOT_SECONDS game seconds before giving up (default 600)
 // BOT_LEVELUP the hero's level when it starts (default: tutorial 1, a stage 6)
 // BOT_TRACE   print the bot's own lines and a position sample every 5 s
+// BOT_ROOMS   print when the bot first enters each room (and each level-up)
 // BOT_SEED    the seed of Math.random (default 1): a run is repeatable
 // BOT_ATTEMPT the quest attempt number (default 0: another one mirrors / reseeds the stage)
 // BOT_ROUTE   a module (relative to src/game/bot/routes) exporting `route`, to try
@@ -63,6 +64,8 @@ const ctx: unknown = new Proxy(function () {}, {
 const level = process.env.BOT_LEVEL
 const seconds = Number(process.env.BOT_SECONDS ?? 600)
 const trace = !!process.env.BOT_TRACE
+/** BOT_ROOMS=1: a line as the bot first enters each room, and at each level-up. */
+const rooms = !!process.env.BOT_ROOMS
 const STEP = Number(process.env.BOT_DT ?? 1 / 60)
 
 const seedRandom = (seed: number): void => {
@@ -100,6 +103,8 @@ describe.skipIf(!level)('the bot plays', () => {
     let wasDead = false
     let deadAt = -1
     let next = 5
+    const roomSeen = new Set<number>()
+    let lastLevel = profile.level
     const t0 = performance.now()
     let t = 0
     for (; t < seconds; t += STEP) {
@@ -119,6 +124,14 @@ describe.skipIf(!level)('the bot plays', () => {
         }
       }
       wasDead = m.combat.dead
+      if (rooms) {
+        const r = (m as unknown as { roomAtXZ(x: number, z: number): number }).roomAtXZ(m.player.x, m.player.z)
+        if (r >= 0 && !roomSeen.has(r)) {
+          roomSeen.add(r)
+          console.log(`[room] r${r} at ${t.toFixed(0)}s  level ${profile.level} xp ${profile.hero.xp}`)
+        }
+        if (profile.level !== lastLevel) { lastLevel = profile.level; console.log(`[level] ${lastLevel} at ${t.toFixed(0)}s`) }
+      }
       if (trace && t >= next) {
         next += 5
         console.log(`t=${t.toFixed(0)} phase=${hud.phase} pos=(${m.player.x.toFixed(1)}, ${m.player.y.toFixed(1)}, ${m.player.z.toFixed(1)}) hp=${Math.round(m.combat.hp)}/${m.combat.maxHp} chg=${m.combat.charging ? m.combat.charge.toFixed(2) : "-"} lesson=${hud.lesson ? "y" : "-"} boss=${m.boss ? `${m.boss.state} ${Math.round(m.boss.hp)}/${m.boss.maxHp}` : '-'}`)

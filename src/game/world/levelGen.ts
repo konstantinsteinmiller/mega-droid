@@ -109,6 +109,13 @@ export interface MapData {
   chargeAt?: { x: number; z: number; yaw: number }
   /** A built tutorial's one borrowed-weapon capsule (the weapon tease). */
   teaseCapsule?: { x: number; z: number; room: number; weapon: string }
+  /** A built tutorial's capsules further along its way, each another Core
+   *  Master's power (#Event-Analysis 2026-12-07: a new toy at the two-minute
+   *  mark, where the Fit test lost a player in ten per lesson room). */
+  wayCapsules?: Array<{ x: number; z: number; room: number; weapon: string }>
+  /** A built tutorial's room whose first entry replays the sky's show (Vex's
+   *  ship, a drone bursting in the air: `TutorialOpening.encore`). */
+  encoreRoom?: number
   /** A built tutorial's machines in rooms OFF the walkthrough's path (#220's hidden
    *  way), by room id: each at a cell of its own (`spawnTutorial`). */
   sideCast?: Record<number, Array<{ kind: string; i: number; j: number; leash?: [number, number, number, number] }>>

@@ -84,9 +84,11 @@ describe('Wake-Up Call (the built tutorial)', () => {
       expect(q.room).toBe(charge)
       expect(map.cell[(q.j - 1) * map.w + q.i]).toBe(Cell.Void)
     }
-    // The weapon tease stands on the pad.
+    // The weapon tease stands in the charge room (off the pad since 2026-12-08:
+    // too much at once there), off the row from the door to the lesson's drones.
     const tc = map.teaseCapsule!
-    expect(map.room[Math.floor(tc.z / CELL) * map.w + Math.floor(tc.x / CELL)]).toBe(pad.id)
+    expect(map.room[Math.floor(tc.z / CELL) * map.w + Math.floor(tc.x / CELL)]).toBe(charge)
+    expect(Math.floor(tc.z / CELL)).not.toBe(Math.floor(map.chargeAt!.z / CELL))
   })
 
   it("finds a corridor's mouth for every door, whichever way it runs", () => {

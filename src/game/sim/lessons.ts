@@ -73,6 +73,9 @@ export interface LessonView {
 
 export interface LessonHost {
   time: number
+  /** A quick shot TINKed off a training drone's bubble at (x, y, z): it
+   *  glances off (`CombatSystem.noteTink`). */
+  noteTink?(x: number, y: number, z: number): void
   map: MapData
   nav: Nav
   scene: Scene
@@ -340,9 +343,10 @@ export class LessonDirector {
       if ((s.x - d.x) ** 2 + (s.y - d.y) ** 2 + (s.z - d.z) ** 2 <= rd * rd) {
         const h = this.host
         if (s.kind === 'pellet') {
+          // The demo's drone holds as the player's does, and says so the same
+          // way (a playtest: a quick shot on it vanished without a word).
           d.hitT = 1
-          h.fx.sparks(s.x, s.y, s.z, PAL.glowCyan, 8, 5, 0.16)
-          h.sfx('tink', d.x, d.z)
+          this.tinkOff(s, d)
           return 'deflect'
         }
         d.alive = false
@@ -366,15 +370,24 @@ export class LessonDirector {
       // for the coach's) and shakes — hold the button instead.
       t.hitT = 1
       this.shotAtDrone = true
-      h.fx.sparks(s.x, s.y, s.z, PAL.glowCyan, 8, 5, 0.16)
-      pushHud({ t: 'kranck', x: s.x, y: s.y + 0.35, z: s.z, key: 'combat.tooWeak' })
-      h.sfx('tink', t.x, t.z)
+      this.tinkOff(s, t)
       this.revealCharge()
       this.nudge++
       return 'deflect'
     }
     this.popTarget(t)
     return 'hit'
+  }
+
+  /** A quick shot on a training drone's bubble: TINK and "TOO WEAK!" over
+   *  it, sparks, and the pellet glances off to the side. */
+  private tinkOff(s: Shot, t: TargetState): void {
+    const h = this.host
+    h.fx.sparks(s.x, s.y, s.z, PAL.glowCyan, 8, 5, 0.16)
+    pushHud({ t: 'text', x: s.x, y: s.y + 0.3, z: s.z, key: 'combat.tink', color: '#dfe7ff' })
+    pushHud({ t: 'kranck', x: s.x, y: s.y + 0.75, z: s.z, key: 'combat.tooWeak' })
+    h.sfx('tink', t.x, t.z)
+    h.noteTink?.(t.x, t.y, t.z)
   }
 
   /** A quick shot bounced off a crate (objectives). */
@@ -714,6 +727,22 @@ export class LessonDirector {
     this.ring.position.set(best.x, 0.04, best.z)
     this.ring.visible = true
     return true
+  }
+
+  /**
+   * The crate room walked into (the walkthrough): its crane brings the
+   * lesson's crate down in front of the way out at once, before the room's
+   * fight; the lesson lights on it later (`startCrate` finds it). Nothing when
+   * the room has a crate already or the lesson is done.
+   */
+  dropCrate(roomId: number, exitDoor = -1): void {
+    const h = this.host
+    if (this.crate || exitDoor < 0) return
+    if (h.crates().some(c => c.kind === 'crate' && roomAt(h.map, c.x, c.z) === roomId)) return
+    const c = this.crateAtExit(roomId, exitDoor)
+    if (!c) return
+    this.crate = c
+    this.crateRoom = roomId
   }
 
   /**

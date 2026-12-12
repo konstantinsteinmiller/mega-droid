@@ -3,6 +3,7 @@ import { bossTempoMul, nextBossTempo, tempoExempt } from './bossTempo'
 import { planDecor } from '../world/decor'
 import { breakDecor, decorTargets, decorHit, DECOR_BOLTS, type DecorDrop, type DecorTarget } from './decorBreak'
 import { RoomCrane, CRANE_G } from './roomCrane'
+import { RepairCrews } from './repairDrones'
 import { SQUASH_HAZARDS, SQUASH_DUR, SQUASH_LIFT, SQUASH_SPRING, SQUASH_FLAT_W, SQUASH_FLAT_Y, squashY } from './squash'
 import {
   Scene, PerspectiveCamera, Fog, HemisphereLight, DirectionalLight, Color, Vector3, Vector2,
@@ -323,6 +324,10 @@ const _stray: [number, number, number] = [0, 0, 0]
 const FUMBLE_SPARKS = ['#ff5a3a', '#ffd84a', '#7ff4ff', '#ffffff']
 /** Under this share of health, the heartbeat plays. */
 const LOW_HP_BEAT = 0.25
+/** The tutorial's supply drops (`stepCraneSupply`): under this share of his
+ *  health, at most once per crane every CRANE_SUPPLY_GAP s. */
+export const CRANE_SUPPLY_HP = 0.75
+export const CRANE_SUPPLY_GAP = 18
 /** The machine kinds Atlas has a scan line for (`atlas.scan.<kind>`). */
 const SCAN_KINDS: ReadonlySet<string> = new Set(['hardhat', 'trooper', 'heli', 'hopper', 'roller', 'brute', 'turret', 'golem', 'polar', 'warden', 'hornet', 'stalker', 'spotter', 'puffer', 'mole'])
 /** True the first time ever a teaching line's flag is asked (kept in the profile's tips), false after. */
@@ -573,6 +578,17 @@ export class Mission implements GameMode, CombatHost, ObjectiveHost, ExitHost, T
   private blockScreen: BlockScreen | null = null
   /** The tutorial's stalker, reward waves, spy cams, cargo pod and scrap pup. */
   private life: TutorialLife | null = null
+  /** Repair Drones rebuilding their rooms' fallen drones (`sim/repairDrones.ts`). */
+  private readonly repairs: RepairCrews = (() => {
+    const self = this
+    return new RepairCrews({
+      get enemies() { return self.enemies },
+      get fx() { return self.fx },
+      get world() { return self },
+      sfx: (n, x, z) => self.sfx(n, x, z),
+      addEnemy: (e) => self.addEnemy(e)
+    })
+  })()
   /** Down to the Blaze Master and back up in its arena: it hits at
    *  BLAZE_BOSS_EASED from now on (`revive`). */
   bossEased = false
@@ -828,6 +844,8 @@ export class Mission implements GameMode, CombatHost, ObjectiveHost, ExitHost, T
   }
   /** The tutorial's golem, held up by its room's crane until Flux comes. */
   private golemDrop: { e: Enemy; crane: RoomCrane; falling: boolean; vy: number } | null = null
+  /** The tutorial's supply drops: when each crane may drop again (`time`). */
+  private craneSupplyAt = new Map<RoomCrane, number>()
   /** Vex's Core Descent (`sim/coreDescent.ts`), in the Fortress only. */
   descent: CoreDescent | null = null
   /** The Grand Master Bot (`sim/grandMaster.ts`): after Vex, on the roof. */
@@ -2136,6 +2154,7 @@ export class Mission implements GameMode, CombatHost, ObjectiveHost, ExitHost, T
     this.objects.onEnemyKilled(e)
     this.sky?.onKilled(e)
     this.life?.onKill(e)
+    this.repairs.onKill(e)
     const pace = this.xpPace
     if (pace && !e.boss) {
       this.gainXp(pace.give(profile.level, profile.hero.xp, xp))
@@ -2396,14 +2415,83 @@ export class Mission implements GameMode, CombatHost, ObjectiveHost, ExitHost, T
       this.fx.sparks(x, y, z, '#ffffff', 6, 4, 0.14)
       pushHud({ t: 'text', x, y: y + 0.3, z, key: 'combat.tink', color: '#dfe7ff' })
       this.sfx('tink', x, z)
+      const c = cr.loadAt()
+      if (c) this.noteTink(c.x, c.y, c.z)
       this.coach.deflected()
       return true
     }
     const c = cr.breakLoad()
     if (!c) return true
     for (let k = 0; k < 2; k++) this.system.spawnPickup('bolt', 2 + Math.floor(Math.random() * 3), c.x, c.y, c.z)
-    if (Math.random() < 0.12) this.system.spawnPickup(Math.random() < 0.6 ? 'hp' : 'we', 0, c.x, c.y, c.z)
+    // The tutorial's crane crates are supply crates: always a health capsule.
+    if (this.setup.tutorial) this.system.spawnPickup('hp', 0, c.x, c.y, c.z)
+    else if (Math.random() < 0.12) this.system.spawnPickup(Math.random() < 0.6 ? 'hp' : 'we', 0, c.x, c.y, c.z)
     return true
+  }
+
+  /**
+   * The tutorial's supply drops (Event-Analysis 2.1.3 follow-up): Flux hurt
+   * (under CRANE_SUPPLY_HP) under a crane with a crate on its hook — the crane
+   * rolls over a free spot a few metres ahead of him and lets the crate go; it
+   * bursts open on the floor with a health capsule and some bolts. Once per
+   * crane every CRANE_SUPPLY_GAP s; the hook refills (`RoomCrane.refills`).
+   */
+  private stepCraneSupply(): void {
+    if (!this.setup.tutorial || hud.phase !== 'play' || this.combat.dead) return
+    const c = this.combat
+    if (c.hp > c.maxHp * CRANE_SUPPLY_HP) return
+    const p = this.player
+    for (const cr of this.roomCranes) {
+      if (!cr.canDrop || !cr.covers(p.x, p.z) || this.time < (this.craneSupplyAt.get(cr) ?? 0)) continue
+      const at = this.supplySpot(cr)
+      if (!at) continue
+      this.craneSupplyAt.set(cr, this.time + CRANE_SUPPLY_GAP)
+      cr.dropLoad(at.x, at.z, at.y, () => {
+        this.system.spawnPickup('hp', 0, at.x, at.y + 0.6, at.z)
+        for (let k = 0; k < 2; k++) this.system.spawnPickup('bolt', 2 + Math.floor(Math.random() * 3), at.x, at.y + 0.6, at.z)
+      })
+      return
+    }
+  }
+
+  /** Where a supply crate may land: open floor under the crane, in its room,
+   *  2.5–4.5 m from Flux (ahead of him first), clear of every crate. */
+  private supplySpot(cr: RoomCrane): { x: number; y: number; z: number } | null {
+    const p = this.player
+    const fx = -Math.sin(p.yaw)
+    const fz = -Math.cos(p.yaw)
+    const props = this.crates()
+    for (const d of [3.2, 2.5, 4.5]) {
+      for (const a of [0, 0.6, -0.6, 1.2, -1.2, 1.9, -1.9, Math.PI]) {
+        const ca = Math.cos(a)
+        const sa = Math.sin(a)
+        const x = p.x + (fx * ca - fz * sa) * d
+        const z = p.z + (fz * ca + fx * sa) * d
+        if (!cr.covers(x, z) || roomAt(this.map, x, z) !== cr.spot.room || isSolidAt(this.nav, x, z)) continue
+        let open = true
+        for (let k = 0; k < 8 && open; k++) {
+          const b = (k / 8) * Math.PI * 2
+          if (isSolidAt(this.nav, x + Math.cos(b) * 0.8, z + Math.sin(b) * 0.8)) open = false
+        }
+        if (!open || props.some(o => !o.broken && Math.hypot(o.x - x, o.z - z) < 1.6)) continue
+        if (!hasLineOfSight(this.nav, p.x, p.z, x, z)) continue
+        const y = floorAt(this.nav, x, z)
+        return { x, y: Number.isFinite(y) ? y : 0, z }
+      }
+    }
+    return null
+  }
+
+  /** How low a crane's load hangs in `room` (null: no crane there). */
+  craneLow(room: number): number | null {
+    let low: number | null = null
+    for (const c of this.roomCranes) if (c.spot.room === room) low = Math.min(low ?? Infinity, c.lowest)
+    return low
+  }
+
+  /** A quick shot TINKed off something at (x, y, z): it glances off. */
+  noteTink(x: number, y: number, z: number): void {
+    this.system.noteTink(x, y, z)
   }
 
   shotHitsLesson(s: Shot): 'hit' | 'deflect' | null {
@@ -2596,7 +2684,8 @@ export class Mission implements GameMode, CombatHost, ObjectiveHost, ExitHost, T
         if (!profile.world.seen.includes(k)) profile.world.seen.push(k)
         saveProfile()
       },
-      showCams: (c) => { hud.spyCams = c }
+      showCams: (c) => { hud.spyCams = c },
+      craneLow: (room) => self.craneLow(room)
     }, path, resumed)
   }
 
@@ -3746,6 +3835,7 @@ export class Mission implements GameMode, CombatHost, ObjectiveHost, ExitHost, T
       this.crane.update(dt, boss, live, hud.phase === 'play' && !flow.modal)
     }
     for (const c of this.roomCranes) c.update(dt, this.time)
+    this.stepCraneSupply()
     this.stepGolemDrop(dt)
     this.arenaDressing(dt)
     this.applyStageLight(dt)
@@ -3820,6 +3910,7 @@ export class Mission implements GameMode, CombatHost, ObjectiveHost, ExitHost, T
     this.walk?.update(lt.playing, hud.combat)
     if (this.setup.tutorial && lt.playing) this.stepGolemCall()
     this.life?.update(dt, lt.playing)
+    if (lt.playing) this.repairs.update(dt)
     this.stepTraining(lt.playing, dt)
     this.sky?.update(dt, lt.playing)
     this.training.update(this.time, lt.playing)
@@ -5275,6 +5366,8 @@ export class Mission implements GameMode, CombatHost, ObjectiveHost, ExitHost, T
     })
     this.decorTargets = decorTargets(plan.props, n => navOf[n]!)
     this.roomCranes = plan.cranes.map(s => new RoomCrane(this, s, this.theme))
+    // The tutorial's cranes keep the supplies coming (`stepCraneSupply`).
+    if (this.setup.tutorial) for (const c of this.roomCranes) c.refills = true
     for (const c of this.roomCranes) {
       // One held golem at a time (`golemDrop`): a second would hang offstage
       // for good, out of reach of every hit — a purge that never ends (#149).
@@ -6407,6 +6500,7 @@ export class Mission implements GameMode, CombatHost, ObjectiveHost, ExitHost, T
       hud.targetLevel = t.level
       hud.targetHp01 = t.hp / t.maxHp
       hud.targetElite = t.elite
+      hud.targetChampion = !!t.champion
       hud.targetHidden = this.targetHidden
     } else {
       hud.targetName = ''
@@ -7120,6 +7214,7 @@ export class Mission implements GameMode, CombatHost, ObjectiveHost, ExitHost, T
     this.opening = null
     this.life?.dispose()
     this.life = null
+    this.repairs.clear()
     hud.spyCams = []
     playtest.setLiveMission(null)
     this.warmRt?.dispose()

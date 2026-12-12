@@ -37,8 +37,12 @@ import { Builder, finish, YAW_PX, YAW_NX, YAW_PZ } from './builder'
  *   5 Store room       a chest: open it
  *   6 Stomper yard     the Stomper's red ring: slide out of it (shown by its
  *                      hologram, no freeze since 2.1.3)
- *   7 Drone room       two rotor drones: lock on and shoot (a playtest ask:
- *                      the level had shrunk to its lessons)
+ *   7 Drone room       four champion Rotor Drones (silver frames, 50 % more
+ *                      health): a red, a violet Burst Drone, a blue Armour
+ *                      Drone (quick shots TINK off it) and a green Repair
+ *                      Drone that rebuilds the others every 3 s — take it
+ *                      out first (Event-Analysis 2.1.3 follow-up; the two
+ *                      red drones had gone dull after the spy cams)
  *   8 Wheel hall       a running wheel and a Shield Trooper together
  *   9 Golem room       one crate golem, asleep as a crate; under 30 % it calls
  *                      a Burst Drone down from ten metres up (2.1.3)
@@ -116,7 +120,7 @@ export const TUTORIAL_STEPS: string[][] = [
 /** (Event-Analysis 2.1.3) The Crossing hall's Guardroid was a step too big
  *  three minutes in: it waits in the cliff hall now (`sideCast`), and two
  *  Burst Drones ('burst': violet, ranged, `BURST_DEF`) are the new thing here. */
-export const TUTORIAL_CAST: string[][] = [['heli', 'heli', 'heli'], [], [], ['trooper'], ['turret', 'burst', 'burst'], [], [], ['heli', 'heli'], ['roller', 'trooper'], ['golem'], [], []]
+export const TUTORIAL_CAST: string[][] = [['heli', 'heli', 'heli'], [], [], ['trooper'], ['turret', 'burst', 'burst'], [], [], ['*heli', '*burst', '*armored', '*repair'], ['roller', 'trooper'], ['golem'], [], []]
 
 /**
  * Every room its own look (#118): a wall colour, an accent and a wall prop it

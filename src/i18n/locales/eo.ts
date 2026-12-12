@@ -98,8 +98,11 @@ export default {
     'turret': 'Murkanono',
     'golem': 'Kesta Golemo',
     'burstHeli': 'Salva Drono',
+    'armorHeli': 'Kirasa Drono',
+    'repairHeli': 'Ripara Drono',
     'spyCam': 'Spionkamerao',
     'elite': 'Elito',
+    'champion': 'Ĉampiono',
     'level': 'Nv. {n}'
   },
 

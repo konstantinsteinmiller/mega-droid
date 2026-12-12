@@ -98,8 +98,11 @@ export default {
     'turret': 'Falágyú',
     'golem': 'Ládagólem',
     'burstHeli': 'Sorozatdrón',
+    'armorHeli': 'Páncélos drón',
+    'repairHeli': 'Javítódrón',
     'spyCam': 'Kémkamera',
     'elite': 'Elit',
+    'champion': 'Bajnok',
     'level': '{n}. szint'
   },
 

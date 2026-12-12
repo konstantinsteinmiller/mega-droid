@@ -98,8 +98,11 @@ export default {
     'turret': 'Canon mural',
     'golem': 'Golem-caisse',
     'burstHeli': 'Drone à rafales',
+    'armorHeli': 'Drone blindé',
+    'repairHeli': 'Drone réparateur',
     'spyCam': 'Caméra espion',
     'elite': 'Élite',
+    'champion': 'Champion',
     'level': 'Niv. {n}'
   },
 

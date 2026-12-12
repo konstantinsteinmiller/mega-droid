@@ -98,8 +98,11 @@ export default {
     'turret': 'ป้อมปืนผนัง',
     'golem': 'โกเลมลังไม้',
     'burstHeli': 'โดรนยิงรัว',
+    'armorHeli': 'โดรนเกราะ',
+    'repairHeli': 'โดรนซ่อมแซม',
     'spyCam': 'กล้องสอดแนม',
     'elite': 'อีลิท',
+    'champion': 'แชมเปี้ยน',
     'level': 'เลเวล {n}'
   },
 

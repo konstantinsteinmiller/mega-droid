@@ -5,10 +5,11 @@ import {
 import type { Enemy, Shot, ShotKind, World, Pickup, PickupKind } from './world'
 import type { PlayerStats } from './stats'
 import { glowTexture } from '../world/textures'
+import { Ricochets } from '../fx/ricochets'
 import { SHOT_LOOK, CHARGE_AURA, buildAura, tintAura, poseAura, type ChargeKind } from '../fx/chargedShot'
 import { hasLineOfSight, floorAt, type Nav } from '../world/nav'
 import { WALL_H, CELL } from '../world/levelGen'
-import { parryWindow, wake, golemShielded, wakeGolem, ROCK_G, tryStun, smashLamp, shove } from './enemies'
+import { parryWindow, wake, golemShielded, wakeGolem, ROCK_G, tryStun, smashLamp, shove, CHAMPION_HP } from './enemies'
 import { Rubble } from '../fx/rubble'
 import { planToss, tossStep } from './pickupToss'
 import { buildShotProp, poseShotProp, isShotStyle, type ShotStyle } from '../fx/weaponShots'
@@ -297,12 +298,19 @@ export class CombatSystem {
   readonly root = new Group()
   /** Crate golems' stones in flight and their debris. */
   readonly rubble: Rubble
+  /** Weak shots glancing off a guard (`fx/ricochets.ts`). */
+  readonly ricochets: Ricochets
   private host: CombatHost
+  /** Where the current shot just TINKed off something (a guard, a shield, a
+   *  crate, a training drone's bubble): its middle, for the bounce's normal. */
+  private tinkAt: { x: number; y: number; z: number } | null = null
 
   constructor(host: CombatHost) {
     this.host = host
     host.scene.add(this.root)
     this.rubble = new Rubble(this.root)
+    this.ricochets = new Ricochets(host.fx)
+    this.root.add(this.ricochets.root)
     // A golem reads the shots in flight to see a charge coming (World.shots)
     host.shots = this.shots
   }
@@ -792,11 +800,15 @@ export class CombatSystem {
           }
         }
         if (popped && s.pierce <= 0) { this.kill(s); continue }
+        this.tinkAt = null
         const lesson = h.shotHitsLesson?.(s)
+        if (lesson === 'deflect') this.bounce(s)
         if (lesson === 'deflect' || (lesson === 'hit' && s.pierce <= 0)) { this.kill(s); continue }
         if (lesson === 'hit') s.pierce--
+        this.tinkAt = null
         if (h.shotHitsProp?.(s.x, s.y, s.z, s.radius, s.dmg, chargeLevel(s))) {
           h.fx.sparks(s.x, s.y, s.z, s.color, 6, 4)
+          this.bounce(s)
           if (s.pierce <= 0) { this.kill(s); continue }
           s.pierce--
         }
@@ -816,7 +828,9 @@ export class CombatSystem {
             if (d < _weak.r + s.radius + 0.12 && hasLineOfSight(h.nav, s.x, s.z, e.x, e.z)) {
               s.hitIds.push(e.id)
               s.weakOf = null
+              this.tinkAt = null
               this.hitEnemyWithShot(e, s, true)
+              this.bounce(s)
               if (s.pierce <= 0) { this.kill(s); break }
               s.pierce--
               continue
@@ -838,7 +852,9 @@ export class CombatSystem {
           s.hitIds.push(e.id)
           // A shot that only TINKs off a sleeping golem stops there, piercing or not
           const bounced = golemShielded(e)
+          this.tinkAt = null
           this.hitEnemyWithShot(e, s)
+          this.bounce(s)
           if (bounced || s.pierce <= 0) { this.kill(s); break }
           s.pierce--
         }
@@ -871,6 +887,25 @@ export class CombatSystem {
     this.updateHazards(dt)
     this.updatePickups(dt)
     this.rubble.update(dt, h.nav)
+    this.ricochets.update(dt)
+  }
+
+  /**
+   * Something the shot struck just TINKed (it took nothing): note its middle.
+   * The shot loop then sends a quick shot glancing off it (`bounce`). Hosts
+   * call it for their own guards (a crate, a crane's load, a training drone).
+   */
+  noteTink(x: number, y: number, z: number): void {
+    this.tinkAt = { x, y, z }
+  }
+
+  /** A quick shot that just TINKed glances off to the side
+   *  instead of vanishing where it struck (`fx/ricochets.ts`). */
+  private bounce(s: Shot): void {
+    const t = this.tinkAt
+    this.tinkAt = null
+    if (!t || s.owner !== 'player' || s.kind !== 'pellet') return
+    this.ricochets.spawn(s.x, s.y, s.z, s.vx, s.vy, s.vz, s.x - t.x, s.y - t.y, s.z - t.z, s.color)
   }
 
   /** Per-frame visual interpolation. */
@@ -1172,6 +1207,7 @@ export class CombatSystem {
       if ((e.bossShield ?? 0) > 0) h.fx.flash(o.x, o.y, o.z, (e.def as BossDef).color, 1.6, 0.14)
       pushHud({ t: 'text', x: o.x, y: o.y + 0.3, z: o.z, key: 'combat.tink', color: '#dfe7ff' })
       h.sfx('tink', e.x, e.z)
+      this.noteTink(e.x, e.y + (e.floor ?? 0) + e.def.aimY, e.z)
       return
     }
     // A crate golem asleep or still unfolding takes nothing: the first hit of
@@ -1182,6 +1218,7 @@ export class CombatSystem {
       h.fx.flash(o.x, o.y, o.z, '#fff6dc', 0.8, 0.1)
       pushHud({ t: 'text', x: o.x, y: o.y + 0.3, z: o.z, key: 'combat.tink', color: '#dfe7ff' })
       h.sfx('tink', e.x, e.z)
+      this.noteTink(e.x, e.y + (e.floor ?? 0) + e.def.aimY, e.z)
       wakeGolem(h, e)
       return
     }
@@ -1230,7 +1267,10 @@ export class CombatSystem {
       }
     }
     const breaks = o.charge >= 2 || (o.charge >= 1 && h.stats.piercing) || o.special
-    if (guarded && !breaks) {
+    // An Armour Drone's plating: only a quick shot TINKs off it (any charge
+    // gets through, the charge room's lesson).
+    const plated = !!e.armored && o.charge === 0 && !o.special
+    if ((guarded && !breaks) || plated) {
       // TINK — the defence holds; the shot skips off. A mini-boss's shield
       // flares in its own colour where the shot struck (#153): the eye reads
       // "shielded", not "missed".
@@ -1241,6 +1281,7 @@ export class CombatSystem {
       // The body takes it on the guard (view-only, `models/trooperAct.ts`)
       noteHit(e.mo, e.anim, o.charge >= 1 ? 0.8 : 0.45, e.x, e.z, e.yaw, o.fromX, o.fromZ, true)
       h.onDeflect?.(e)
+      this.noteTink(e.x, e.y + (e.floor ?? 0) + e.def.aimY, e.z)
       return
     }
     let dmg = amount * e.def.armor
@@ -1326,15 +1367,17 @@ export class CombatSystem {
     if (e.boss) h.hitStop = Math.max(h.hitStop, 0.35)
     // A sky shoot's drone pays nothing on its own (its round pays, once:
     // a failed round must not be a bolt farm).
-    if (e.sky) {
+    // A drone a Repair Drone rebuilt pays nothing the second time (no farm).
+    if (e.sky || e.rebuilt) {
       h.onEnemyKilled(e, 0)
       return
     }
-    const xp = scaleXp(e.def.xp, e.level) * (e.elite ? 3 : 1)
+    const pay = e.elite ? 3 : e.champion ? CHAMPION_HP : 1
+    const xp = Math.round(scaleXp(e.def.xp, e.level) * pay)
     pushHud({ t: 'text', x: e.x, y: cy + 0.8, z: e.z, key: 'combat.xp', color: '#9dff5a', params: { n: xp } })
     // Drops
     const [b0, b1] = e.def.bolts
-    let bolts = Math.round((b0 + Math.random() * (b1 - b0)) * h.stats.boltMul * (1 + (e.level - 1) * 0.12) * (e.elite ? 3 : 1))
+    let bolts = Math.round((b0 + Math.random() * (b1 - b0)) * h.stats.boltMul * (1 + (e.level - 1) * 0.12) * pay)
     const chunks = Math.min(e.boss ? 10 : 6, Math.max(1, Math.ceil(bolts / 4)))
     for (let k = 0; k < chunks; k++) {
       const v = Math.max(1, Math.round(bolts / (chunks - k)))
@@ -1447,5 +1490,6 @@ export class CombatSystem {
       p.root.visible = false
     }
     this.rubble.clear()
+    this.ricochets.clear()
   }
 }

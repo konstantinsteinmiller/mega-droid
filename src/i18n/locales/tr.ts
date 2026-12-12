@@ -98,8 +98,11 @@ export default {
     'turret': 'Duvar Topu',
     'golem': 'Sandık Golemi',
     'burstHeli': 'Seri Atış Dronu',
+    'armorHeli': 'Zırhlı Dron',
+    'repairHeli': 'Tamir Dronu',
     'spyCam': 'Casus Kamera',
     'elite': 'Elit',
+    'champion': 'Şampiyon',
     'level': 'Sv {n}'
   },
 

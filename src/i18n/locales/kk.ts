@@ -98,8 +98,11 @@ export default {
     'turret': 'Қабырға зеңбірегі',
     'golem': 'Жәшік-голем',
     'burstHeli': 'Сериялы дрон',
+    'armorHeli': 'Сауытты дрон',
+    'repairHeli': 'Жөндеу дроны',
     'spyCam': 'Тыңшы камера',
     'elite': 'Элиталық',
+    'champion': 'Чемпион',
     'level': 'Дең. {n}'
   },
 

@@ -1,10 +1,11 @@
 <template lang="pug">
   Transition(name="tf")
-    div.target(v-if="hud.targetName" :class="{ elite: hud.targetElite, lost: hud.targetHidden, 'under-track': underTrack }")
+    div.target(v-if="hud.targetName" :class="{ elite: hud.targetElite, champion: hud.targetChampion && !hud.targetElite, lost: hud.targetHidden, 'under-track': underTrack }")
       div.row
         span.lv {{ t('enemy.level', { n: hud.targetLevel }) }}
         span.name
           template(v-if="hud.targetElite") {{ t('enemy.elite') }}&nbsp;
+          template(v-else-if="hud.targetChampion") {{ t('enemy.champion') }}&nbsp;
           | {{ t(hud.targetName) }}
       div.cells(aria-hidden="true")
         span.cell(v-for="i in CELLS" :key="i" :class="{ on: i <= lit, last: nearlyDown && i === lit }")
@@ -20,7 +21,8 @@ import { levelTrackShown } from './levelTrack'
  * The locked target's name, level and energy, top-centre (Blades-style). The
  * energy is a chunky Mega Man cell bar: 20 discrete cells, rounded UP so a
  * machine with any HP left keeps a lit cell (the GDD's bar rule). When it is
- * nearly down the last lit cell blinks: one more hit. Elites wear gold trim.
+ * nearly down the last lit cell blinks: one more hit. Elites wear gold trim,
+ * champions silver.
  * A target out of sight (the lock's grace, `hud.targetHidden`) fades to a
  * grey ghost with a dashed rim until it is seen again or the lock lets go.
  *
@@ -68,6 +70,8 @@ const nearlyDown = computed(() => hp01.value > 0 && hp01.value <= NEARLY_DOWN)
   color: #9fe6ff
 .elite .name
   color: #ffd84a
+.champion .name
+  color: #e4ecf8
 // The tech track: its edge and the gaps between the cells frame the stripes.
 .cells
   --tf-edge: var(--ui-slate)
@@ -97,6 +101,17 @@ const nearlyDown = computed(() => hp01.value > 0 && hp01.value <= NEARLY_DOWN)
 .elite .cells
   --tf-edge: var(--ui-gold)
   filter: drop-shadow(0 0 0.5em rgba(255, 216, 74, 0.5)) drop-shadow(0 0.15em 0 rgba(0, 0, 0, 0.35))
+// Silver frame: a champion (50 % more health than its kind). A 1 px silver
+// edge read as the plain slate one in play, so its frame is twice as thick,
+// with a bright silver sheen and glow round it.
+.champion .cells
+  --tf-edge: #e8eef8
+  +tech-track(var(--tf-edge), 0.4em, 2px)
+  filter: drop-shadow(0 0 0.35em rgba(232, 238, 248, 0.85)) drop-shadow(0 0 0.9em rgba(190, 205, 230, 0.45)) drop-shadow(0 0.15em 0 rgba(0, 0, 0, 0.35))
+  .cell:first-child
+    +tech-well-cut(0.4em, 2px, 4px, 4px, 1.5px, true, false)
+  .cell:last-child
+    +tech-well-cut(0.4em, 2px, 4px, 4px, 1.5px, false, true)
 // Out of sight: faint, grey, the plate's rim broken into dashes, no blink —
 // a lock on nothing that can be hit. It fades out; seen again, it is back at
 // once (no transition on the way back). On the children, so the frame's own

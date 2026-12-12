@@ -98,8 +98,11 @@ export default {
     'turret': 'Настенный пушкарь',
     'golem': 'Ящик-голем',
     'burstHeli': 'Залповый дрон',
+    'armorHeli': 'Бронедрон',
+    'repairHeli': 'Ремонтный дрон',
     'spyCam': 'Шпионская камера',
     'elite': 'Элитный',
+    'champion': 'Чемпион',
     'level': 'Ур. {n}'
   },
 

@@ -98,8 +98,11 @@ export default {
     'turret': 'Zidni top',
     'golem': 'Sanduk-golem',
     'burstHeli': 'Rafalni dron',
+    'armorHeli': 'Oklopni dron',
+    'repairHeli': 'Dron za popravak',
     'spyCam': 'Špijunska kamera',
     'elite': 'Elitni',
+    'champion': 'Prvak',
     'level': 'Raz. {n}'
   },
 

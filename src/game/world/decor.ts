@@ -91,12 +91,18 @@ const WALL_NEED = 4.3
 const CRANE_SEG = 6
 /** Cranes per level at most (besides the tutorial's two). */
 const MAX_CRANES = 2
-/** The tutorial's walkthrough rooms that drop from a crane: the crate lesson
- *  (its first crate) and the golem room (its golem). */
-export const TUTORIAL_CRANE_ROOMS: readonly number[] = [1, 8]
+/** The tutorial's walkthrough rooms under a crane: the charge room, the
+ *  salvage bay (the crane brings the crate lesson's crate down as Flux walks
+ *  in), the wheel hall and the golem room (it holds the golem up). Room ids
+ *  of today's layout: 2.1.2's salvage bay moved every room after the charge
+ *  room up one, and the list had kept the old ids — the bay and the golem
+ *  room had lost their cranes (Event-Analysis 2.1.3 follow-up). */
+export const TUTORIAL_CRANE_ROOMS: readonly number[] = [1, 2, 8, 9]
+/** The tutorial's golem room: its crane holds the golem, no crate. */
+export const TUTORIAL_GOLEM_ROOM = 9
 /** The tutorial's fighting rooms after its lessons (not the golem's): their
  *  lesson spots are only where its machines stand, never in a corner. */
-export const TUTORIAL_FREE_ROOMS: readonly number[] = [6, 7, 9]
+export const TUTORIAL_FREE_ROOMS: readonly number[] = [7, 8, 10]
 
 const DIRS: ReadonlyArray<[number, number]> = [[1, 0], [-1, 0], [0, 1], [0, -1]]
 const SIDE: Record<string, [number, number]> = { n: [0, -1], s: [0, 1], e: [1, 0], w: [-1, 0] }
@@ -438,11 +444,13 @@ const planDecorFull = (map: MapData, sector: SectorId, t: Terrain): DecorPlan =>
     }
   }
 
-  // The tutorial's two drop rooms first (always), then the levels' cranes.
+  // The tutorial's walkthrough cranes first (always), then the levels'. Each
+  // holds a supply crate (the tutorial's cranes refill and drop health to a
+  // hurt Flux, `Mission.stepCraneSupply`), but the golem room's holds its golem.
   if (tutorial) {
     for (const r of TUTORIAL_CRANE_ROOMS) {
       const c = r < map.rooms.length ? craneFor(r) : null
-      if (c) cranes.push({ ...c, carry: 'none' })
+      if (c) cranes.push({ ...c, carry: r === TUTORIAL_GOLEM_ROOM ? 'none' : 'crate' })
     }
   }
   // A row of cranes over a long room (#220's supply corridor): a segment about

@@ -98,8 +98,11 @@ export default {
     'turret': 'مدفع جداري',
     'golem': 'غولم الصندوق',
     'burstHeli': 'مسيّرة الرشقات',
+    'armorHeli': 'مسيّرة مدرّعة',
+    'repairHeli': 'مسيّرة الإصلاح',
     'spyCam': 'كاميرا تجسس',
     'elite': 'نخبة',
+    'champion': 'بطل',
     'level': 'مستوى {n}'
   },
 

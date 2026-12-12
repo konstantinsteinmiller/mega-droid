@@ -98,8 +98,11 @@ export default {
     'turret': 'Sienas lielgabals',
     'golem': 'Kastu golems',
     'burstHeli': 'Zalvju drons',
+    'armorHeli': 'Bruņu drons',
+    'repairHeli': 'Remonta drons',
     'spyCam': 'Spiegu kamera',
     'elite': 'Elites',
+    'champion': 'Čempions',
     'level': 'Līm. {n}'
   },
 

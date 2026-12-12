@@ -357,6 +357,9 @@ export interface WalkHost {
     readonly crateAt: { readonly x: number; readonly z: number } | null
     /** Light the crate lesson in `room`; false while no crate can be shown. */
     startCrate(room: number, exitDoor?: number): boolean
+    /** The crate lesson's room was just walked into: its crane brings the
+     *  crate down now, before the room's fight (the lesson lights later). */
+    dropCrate?(room: number, exitDoor?: number): void
     /** A floor glow under a scripted scene's subject (the chest). */
     spotlight(x: number, z: number, on: boolean): void
     /** A waived gate's lesson (its room left behind) stands down quietly:
@@ -592,7 +595,13 @@ export class Walkthrough {
     // through the doorway) used to hold the gate shut until he walked away.
     const clear = roomEmpty(h.enemies, g.room)
     if (this.inGateRoom(g)) {
-      if (this.enteredAt < 0) this.enteredAt = h.time
+      if (this.enteredAt < 0) {
+        this.enteredAt = h.time
+        // The crate room: the crane sets the crate down as Flux walks in
+        // (a playtest ask: the drop is the Scrapyard's moment, not a chore
+        // after the fight).
+        if (g.steps.includes('crate')) h.lessons.dropCrate?.(g.room, g.door)
+      }
       if (this.roomSince < 0 && this.waivable(g, clear)) this.roomSince = h.time
     }
     if (!clear) this.clearAt = -1
@@ -853,18 +862,32 @@ export class Walkthrough {
   }
 
   /**
-   * The door the player came in by slides shut behind him once he is well
-   * inside the gate's room (#270): one way forward, never a walk back to an
-   * earlier room. The start room has none; the gel corridor's door shuts the
-   * same way once he is through into the breather.
+   * The door the player came in by slides shut behind him (#270): one way
+   * forward, never a walk back to an earlier room. Only once the gate's room
+   * is done — its machines down and its steps met — and he is well inside:
+   * a Stomper that leapt past him through the doorway was shut out in the
+   * room behind, beyond reach, and the lesson could never finish (playtest,
+   * Event-Analysis 2.1.3 follow-up). A machine of this room that strays
+   * back keeps the door open until it is down. The start room has none; the
+   * gel corridor's door shuts the same way once he is through into the
+   * breather.
    */
   private shutBehind(g: WalkGate): void {
     const k = this.gate
     if (k < 1 || this.shut >= k || !this.h.shutDoor) return
     const h = this.h
     if (roomAt(h.map, h.player.x, h.player.z) !== g.room) return
-    const prev = this.plan.gates[k - 1]!
-    const d = h.map.doors[prev.door]
+    const clear = roomEmpty(h.enemies, g.room)
+    if (!clear) return
+    for (let n = 0; n < g.steps.length; n++) if (!this.done(g.steps[n]!, clear)) return
+    this.shutPrev(k)
+  }
+
+  /** Gate `k`'s door in slides shut, unless he stands in it. */
+  private shutPrev(k: number): void {
+    const h = this.h
+    const prev = this.plan.gates[k - 1]
+    const d = prev && h.map.doors[prev.door]
     if (!d || Math.hypot(h.player.x - cellCenter(d.i), h.player.z - cellCenter(d.j)) < CELL * 1.6) return
     this.shut = k
     h.shutDoor?.(prev.door)
@@ -872,6 +895,9 @@ export class Walkthrough {
 
   private pass(g: WalkGate, waived = false): void {
     const h = this.h
+    // A waived room (its steps never met) still closes the way back as he
+    // goes on.
+    if (this.gate >= 1 && this.shut < this.gate && h.shutDoor) this.shutPrev(this.gate)
     h.releaseDoor(g.door)
     h.gatePassed?.(g.room, waived, this.enteredAt >= 0 ? h.time - this.enteredAt : 0)
     if (waived) this.waivedRoom = g.room

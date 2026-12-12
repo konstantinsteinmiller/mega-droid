@@ -98,8 +98,11 @@ export default {
     'turret': 'Tun de Perete',
     'golem': 'Golem-Ladă',
     'burstHeli': 'Dronă-Rafală',
+    'armorHeli': 'Dronă-Blindată',
+    'repairHeli': 'Dronă-Reparatoare',
     'spyCam': 'Cameră-spion',
     'elite': 'Elită',
+    'champion': 'Campion',
     'level': 'Nv. {n}'
   },
 

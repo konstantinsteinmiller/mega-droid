@@ -98,8 +98,11 @@ export default {
     'turret': 'दीवार तोप',
     'golem': 'क्रेट गोलेम',
     'burstHeli': 'बर्स्ट ड्रोन',
+    'armorHeli': 'कवच ड्रोन',
+    'repairHeli': 'मरम्मत ड्रोन',
     'spyCam': 'जासूसी कैमरा',
     'elite': 'एलीट',
+    'champion': 'चैंपियन',
     'level': 'लेवल {n}'
   },
 

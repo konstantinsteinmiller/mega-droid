@@ -20,10 +20,13 @@ import type { Enemy } from '@/game/sim/world'
 // The real rigs bake canvas textures jsdom cannot draw: a plain record is all
 // the walkthrough and the spawner need from a machine.
 vi.mock('@/game/sim/enemies', () => ({
-  createEnemy: (kind: string, level: number, x: number, z: number, room: number, opts: { elite?: boolean; burst?: boolean } = {}) => ({
+  createEnemy: (kind: string, level: number, x: number, z: number, room: number, opts: { elite?: boolean; burst?: boolean; armored?: boolean; repair?: boolean; champion?: boolean } = {}) => ({
     id: Math.random(), kind, level, x, z, y: 0, room, elite: !!opts.elite, hp: 30, maxHp: 30, state: 'idle',
     awake: false, boss: false, yaw: 0, def: { aimY: 0, hitR: 0.5 },
-    ...(opts.burst ? { burst: true, nameKey: 'enemy.burstHeli' } : {})
+    ...(opts.burst ? { burst: true, nameKey: 'enemy.burstHeli' } : {}),
+    ...(opts.armored ? { armored: true, nameKey: 'enemy.armorHeli' } : {}),
+    ...(opts.repair ? { repair: true, nameKey: 'enemy.repairHeli' } : {}),
+    ...(opts.champion ? { champion: true } : {})
   })
 }))
 
@@ -629,7 +632,7 @@ describe('resume', () => {
 
 // #270: the door the player came in by shuts behind him, one way forward.
 describe('doors shut behind', () => {
-  it('shuts the door in to each gate once the player is well inside the next room, never before', () => {
+  it('shuts the door in to each gate only once that room is done, never before', () => {
     const r = makeWalk()
     r.host.shutDoor = (id) => { r.doors.set(id, 'held') }
     r.walk.start()
@@ -637,16 +640,34 @@ describe('doors shut behind', () => {
     // Gate 0's door opened; standing in the start room it stays open.
     expect(isOpen(r, 0)).toBe(true)
     enter(r, r.gate(1).room)
-    run(r, 0.2)
-    expect(r.doors.get(r.gate(0).door)).toBe('held')
-    // The next one too, once through it.
-    run(r, 1.5)
+    run(r, 1.7)
+    // Inside, the room's lesson still to do: the way back stays open (a
+    // Stomper that leapt past him must stay in reach, Event-Analysis 2.1.3).
+    expect(r.doors.get(r.gate(0).door)).not.toBe('held')
     r.s.crateBroken = true
     run(r, 1)
+    expect(r.doors.get(r.gate(0).door)).toBe('held')
     expect(isOpen(r, 1)).toBe(true)
     enter(r, r.gate(2).room)
     run(r, 0.2)
-    expect(r.doors.get(r.gate(1).door)).toBe('held')
+    expect(r.doors.get(r.gate(1).door)).not.toBe('held')
+  })
+
+  it('a machine of the room that strays back keeps the door in open until it is down', () => {
+    const r = makeWalk()
+    r.host.shutDoor = (id) => { r.doors.set(id, 'held') }
+    r.walk.start()
+    passTo(r, 1)
+    const room = r.gate(1).room
+    const stray = { room, state: 'idle', boss: false, fixture: false } as unknown as Enemy
+    r.host.enemies.push(stray)
+    enter(r, room)
+    r.s.crateBroken = true
+    run(r, 2)
+    expect(r.doors.get(r.gate(0).door)).not.toBe('held')
+    ;(stray as { state: string }).state = 'dead'
+    run(r, 2)
+    expect(r.doors.get(r.gate(0).door)).toBe('held')
   })
 
   it('a host without the hook leaves the way back open', () => {
@@ -1287,7 +1308,15 @@ describe('the scripted cast', () => {
     expect(enemies.filter(e => e.ambush).length).toBe(3)
     // The charge room casts nothing: its training drones are the lesson's.
     expect(kinds(1)).toEqual([])
-    expect(kinds(7)).toEqual(['heli', 'heli'])
+    // The drone room (2.1.3 follow-up): four champion Rotor Drones — red,
+    // violet, blue armour and the green Repair Drone.
+    const drones = enemies.filter(e => e.room === plan.gates[7]!.room)
+    expect(drones.map(e => e.kind)).toEqual(['heli', 'heli', 'heli', 'heli'])
+    expect(drones.every(e => e.champion)).toBe(true)
+    expect(drones.filter(e => e.burst).length).toBe(1)
+    expect(drones.filter(e => e.armored).length).toBe(1)
+    expect(drones.filter(e => e.repair).length).toBe(1)
+    expect(drones.map(e => e.nameKey).filter(Boolean).sort()).toEqual(['enemy.armorHeli', 'enemy.burstHeli', 'enemy.repairHeli'])
     expect(kinds(8)).toEqual(['roller', 'trooper'])
     expect(kinds(9)).toEqual(['golem'])
     expect(kinds(10)).toEqual([])

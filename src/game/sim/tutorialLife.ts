@@ -70,6 +70,9 @@ export interface LifeHost {
   mark(key: string): void
   /** The level track's eyes (`hud.spyCams`). */
   showCams(caught: boolean[]): void
+  /** How low a crane's hanging load reaches in `room` (null: no crane): a
+   *  spy cam there perches under it, never in it. */
+  craneLow?(room: number): number | null
 }
 
 // ─── Tuning ─────────────────────────────────────────────────────────────────
@@ -95,6 +98,13 @@ const FOUNTAIN_V = 2
  *  crosshair (rad) and how near (m) before one darts, its speed (m/s). */
 export const CAM_ROOMS = [0, 1, 2, 3, 4] as const
 const CAM_Y = WALL_H - 0.9
+/** Under a crane, a cam keeps this far below its hanging load (m): the cam's
+ *  rotor and body, and a margin. */
+export const CAM_UNDER_CRANE = 0.95
+/** A cam's perch height in a room whose crane load hangs down to `low`
+ *  (null: no crane): its usual height, or under the load. Pure (tests). */
+export const camPerchY = (low: number | null | undefined): number =>
+  low === null || low === undefined ? CAM_Y : Math.min(CAM_Y, low - CAM_UNDER_CRANE)
 export const CAM_FLEE_ANGLE = 0.16
 const CAM_FLEE_NEAR = 24
 const CAM_SPEED = 9
@@ -463,8 +473,10 @@ export class TutorialLife {
       e.fixture = true
       e.spyCam = true
       e.nameKey = 'enemy.spyCam'
-      e.floor = CAM_Y - e.def.fly
-      e.hover = [CAM_Y, CAM_Y]
+      // Under a crane's hanging crate, never through it (a playtest ask).
+      const y = camPerchY(this.h.craneLow?.(room!))
+      e.floor = y - e.def.fly
+      e.hover = [y, y]
       e.leash = [r.x0 * CELL, r.z0 * CELL, (r.x0 + r.w) * CELL, (r.z0 + r.h) * CELL]
       this.h.addEnemy(e)
       this.cams.push({ k, e, perches, at, to: at, caught: false })

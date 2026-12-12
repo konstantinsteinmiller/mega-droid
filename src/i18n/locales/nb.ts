@@ -98,8 +98,11 @@ export default {
     'turret': 'Veggkanon',
     'golem': 'Kassegolem',
     'burstHeli': 'Salvedrone',
+    'armorHeli': 'Panserdrone',
+    'repairHeli': 'Reparasjonsdrone',
     'spyCam': 'Spionkamera',
     'elite': 'Elite',
+    'champion': 'Mester',
     'level': 'Nv. {n}'
   },
 

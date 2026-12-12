@@ -98,8 +98,11 @@ export default {
     'turret': 'Meriam Dinding',
     'golem': 'Golem Peti',
     'burstHeli': 'Drone Rentetan',
+    'armorHeli': 'Drone Lapis Baja',
+    'repairHeli': 'Drone Perbaikan',
     'spyCam': 'Kamera Mata-mata',
     'elite': 'Elit',
+    'champion': 'Juara',
     'level': 'Lv {n}'
   },
 

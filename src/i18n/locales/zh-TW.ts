@@ -98,8 +98,11 @@ export default {
     'turret': '牆砲',
     'golem': '木箱魔像',
     'burstHeli': '連射無人機',
+    'armorHeli': '裝甲無人機',
+    'repairHeli': '維修無人機',
     'spyCam': '間諜攝影機',
     'elite': '菁英',
+    'champion': '冠軍',
     'level': '{n}級'
   },
 

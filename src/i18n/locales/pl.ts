@@ -98,8 +98,11 @@ export default {
     'turret': 'Działo ścienne',
     'golem': 'Golem-skrzynia',
     'burstHeli': 'Dron seryjny',
+    'armorHeli': 'Dron pancerny',
+    'repairHeli': 'Dron naprawczy',
     'spyCam': 'Kamera szpiegowska',
     'elite': 'Elitarny',
+    'champion': 'Czempion',
     'level': 'Poz. {n}'
   },
 

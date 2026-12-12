@@ -41,6 +41,8 @@ export const hud = shallowReactive({
   targetLevel: 0,
   targetHp01: 0,
   targetElite: false,
+  /** …a champion (silver frame, `Enemy.champion`). */
+  targetChampion: false,
   /** The locked target is out of sight (held by the lock's grace): the
    *  frame dims. The bracket reads `Mission.targetHidden` per frame. */
   targetHidden: false,

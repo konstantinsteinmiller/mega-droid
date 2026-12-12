@@ -98,8 +98,11 @@ export default {
     'turret': '벽 포탑',
     'golem': '상자 골렘',
     'burstHeli': '버스트 드론',
+    'armorHeli': '장갑 드론',
+    'repairHeli': '수리 드론',
     'spyCam': '스파이 캠',
     'elite': '엘리트',
+    'champion': '챔피언',
     'level': '레벨 {n}'
   },
 

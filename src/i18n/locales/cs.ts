@@ -98,8 +98,11 @@ export default {
     'turret': 'Nástěnné dělo',
     'golem': 'Bednový golem',
     'burstHeli': 'Dávkový dron',
+    'armorHeli': 'Obrněný dron',
+    'repairHeli': 'Opravářský dron',
     'spyCam': 'Špionážní kamera',
     'elite': 'Elitní',
+    'champion': 'Šampion',
     'level': 'Úr. {n}'
   },
 

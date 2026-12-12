@@ -187,6 +187,20 @@ export interface Enemy {
   /** A Burst Drone (`sim/enemies.ts`, BURST_DEF): a violet Rotor Drone that
    *  keeps its distance and fires bursts instead of ramming. */
   burst?: boolean
+  /** An Armour Drone: a blue Rotor Drone a quick shot only TINKs off; any
+   *  charged shot gets through (the charge room's lesson, in a fight). */
+  armored?: boolean
+  /** A Repair Drone (`sim/repairDrones.ts`): a green Rotor Drone that never
+   *  attacks; it flies to a fallen drone of its room and rebuilds it. */
+  repair?: boolean
+  /** Where a Repair Drone is flying to rebuild a wreck (null: none), and how
+   *  long it has been at work there (s). */
+  repairTo?: { x: number; z: number } | null
+  repairT?: number
+  /** Rebuilt by a Repair Drone: its second fall pays nothing (no bolt farm). */
+  rebuilt?: boolean
+  /** A champion: 50 % more health than its kind, a silver frame on its bar. */
+  champion?: boolean
   /** Its fall lowers its room's drawbridges, like the bridge drone's (the
    *  tutorial cliff hall's Hardhat, `sim/stages/drawbridge.ts`). */
   opensBridge?: boolean

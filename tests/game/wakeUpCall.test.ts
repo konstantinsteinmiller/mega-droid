@@ -18,7 +18,7 @@ describe('Wake-Up Call (the built tutorial)', () => {
     const plan = planWalkthrough(map)
     expect(plan.gates.map(g => g.steps)).toEqual(TUTORIAL_STEPS)
     expect(map.doors[plan.gates[plan.gates.length - 1]!.door]!.boss).toBe(true)
-    expect(map.walkCast!.slice(7, 10)).toEqual([['heli', 'heli'], ['roller', 'trooper'], ['golem']])
+    expect(map.walkCast!.slice(7, 10)).toEqual([['*heli', '*burst', '*armored', '*repair'], ['roller', 'trooper'], ['golem']])
   })
 
   it('puts the Repair Gel corridor into the breather, a whole room before the boss door', () => {

@@ -98,8 +98,11 @@ export default {
     'turret': 'Pháo Tường',
     'golem': 'Golem Thùng',
     'burstHeli': 'Drone Bắn Loạt',
+    'armorHeli': 'Drone Bọc Thép',
+    'repairHeli': 'Drone Sửa Chữa',
     'spyCam': 'Camera Do Thám',
     'elite': 'Tinh Anh',
+    'champion': 'Nhà Vô Địch',
     'level': 'Cấp {n}'
   },
 

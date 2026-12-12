@@ -98,8 +98,11 @@ export default {
     'turret': 'Devor toʻpi',
     'golem': 'Yashik-golem',
     'burstHeli': 'Seriyali dron',
+    'armorHeli': 'Zirhli dron',
+    'repairHeli': 'Ta\'mirlash droni',
     'spyCam': 'Josus kamera',
     'elite': 'Elitar',
+    'champion': 'Chempion',
     'level': 'Dar. {n}'
   },
 

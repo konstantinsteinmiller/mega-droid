@@ -98,8 +98,11 @@ export default {
     'turret': 'Seinätykki',
     'golem': 'Laatikkogolem',
     'burstHeli': 'Sarjadrooni',
+    'armorHeli': 'Panssaridrooni',
+    'repairHeli': 'Korjausdrooni',
     'spyCam': 'Vakoilukamera',
     'elite': 'Eliitti',
+    'champion': 'Mestari',
     'level': 'Taso {n}'
   },
 

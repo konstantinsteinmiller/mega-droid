@@ -38,6 +38,9 @@ const IDLE_JITTER = 5
 const CRATE_H = 1.15
 /** The hanging crate's reach for a shot, round its middle (m). */
 const LOAD_R = 0.62
+/** A crane that refills (the tutorial's): a new crate on the hook this long
+ *  after the last one left it — shot down, dropped or delivered (s). */
+export const CRANE_REFILL = 14
 
 interface Delivery {
   obj: Object3D
@@ -62,6 +65,10 @@ export class RoomCrane {
   private readonly idleLoad: Object3D | null
   /** The idle crate was shot down: the hook stays empty. */
   loadBroken = false
+  /** A new crate comes onto the hook CRANE_REFILL s after the last one left
+   *  (the tutorial's cranes: supplies keep coming). Off elsewhere. */
+  refills = false
+  private refillT = -1
   private job: Delivery | null = null
   /** Over a spot, held there (the golem): no wandering. */
   private parked = false
@@ -120,6 +127,60 @@ export class RoomCrane {
     return { x: h.x, y: h.y - 0.02 - CRATE_H / 2, z: h.z }
   }
 
+  /** How low the crane's hanging load reaches (its idle crate's underside,
+   *  else the hook's tip): a spy cam keeps under it (`sim/tutorialLife.ts`). */
+  get lowest(): number {
+    return this.tipY - (this.idleLoad ? CRATE_H + 0.02 : 0)
+  }
+
+  /** A crate hangs on the hook, the crane at rest: it may drop it. */
+  get canDrop(): boolean {
+    return !!this.idleLoad && !this.loadBroken && !this.job && !this.parked
+  }
+
+  /** The hook lets its crate go: empty until a refill. */
+  private emptyHook(): void {
+    if (!this.idleLoad || this.loadBroken) return
+    this.loadBroken = true
+    this.idleLoad.visible = false
+    this.idleLoad.removeFromParent()
+    if (this.refills) this.refillT = CRANE_REFILL
+  }
+
+  /** A fresh crate onto the empty hook (a little clank). */
+  refill(): void {
+    if (!this.idleLoad || !this.loadBroken) return
+    this.loadBroken = false
+    this.refillT = -1
+    this.crane.hookTip.add(this.idleLoad)
+    this.idleLoad.position.y = -CRATE_H - 0.02
+    this.idleLoad.visible = !this.job
+    const h = this.hookAt()
+    this.host.sfx('tink', h.x, h.z)
+  }
+
+  /**
+   * A supply drop (the tutorial: Flux is hurt under the crane): the crane
+   * rolls over (x, z) with its own crate and lets it go; it bursts open on the
+   * floor at `groundY` (`onLand`: the mission spills its health capsule).
+   * False when it has no crate to drop right now.
+   */
+  dropLoad(x: number, z: number, groundY: number, onLand: () => void): boolean {
+    if (!this.canDrop) return false
+    const obj = buildCrate(this.theme).root
+    this.host.propParent(x, z).add(obj)
+    this.emptyHook()
+    this.deliver(obj, x, z, groundY, CRATE_H, () => {
+      const fx = this.host.fx
+      fx.sparks(x, groundY + 0.5, z, this.theme.crate, 18, 5, 0.24)
+      fx.emit({ x, y: groundY + 0.5, z, color: '#ffffff', size: 1.1, sizeEnd: 1.8, life: 0.18 })
+      this.host.sfx('bonk', x, z)
+      obj.removeFromParent()
+      onLand()
+    })
+    return true
+  }
+
   /** A shot (x, y, z, radius r) on the idle crate. */
   shotHitsLoad(x: number, y: number, z: number, r: number): boolean {
     const c = this.loadAt()
@@ -132,9 +193,7 @@ export class RoomCrane {
   breakLoad(): { x: number; y: number; z: number } | null {
     const c = this.loadAt()
     if (!c) return null
-    this.loadBroken = true
-    this.idleLoad!.visible = false
-    this.idleLoad!.removeFromParent()
+    this.emptyHook()
     this.host.fx.sparks(c.x, c.y, c.z, this.theme.crate, 14, 5, 0.22)
     this.host.fx.emit({ x: c.x, y: c.y, z: c.z, color: '#ffffff', size: 1.1, sizeEnd: 1.8, life: 0.18 })
     this.host.sfx('bonk', c.x, c.z)
@@ -161,6 +220,9 @@ export class RoomCrane {
    */
   deliver(obj: Object3D, x: number, z: number, groundY: number, height: number, onLand?: () => void): void {
     this.parked = false
+    // A refilling crane hands its own crate down (no second one on the hook
+    // after the delivery); any other only hides it while it carries.
+    if (this.refills) this.emptyHook()
     if (this.idleLoad) this.idleLoad.visible = false
     this.job = {
       obj, x, z, groundY, height, onLand, t: 0, from: { u: this.crane.u, v: this.crane.v }, to: this.uv(x, z),
@@ -172,6 +234,11 @@ export class RoomCrane {
 
   update(dt: number, time: number): void {
     const c = this.crane
+    if (this.refillT > 0) {
+      this.refillT -= dt
+      if (this.refillT <= 0 && !this.job) this.refill()
+      else if (this.refillT <= 0) this.refillT = 0.5
+    }
     c.setDrop(HOOK_DROP + Math.sin(time * 0.7 + this.cx) * 0.05)
     const j = this.job
     if (j) {

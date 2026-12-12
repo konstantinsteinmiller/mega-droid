@@ -114,8 +114,11 @@ export default {
     'turret': 'Wall Cannon',
     'golem': 'Crate Golem',
     'burstHeli': 'Burst Drone',
+    'armorHeli': 'Armour Drone',
+    'repairHeli': 'Repair Drone',
     'spyCam': 'Spy Cam',
     'elite': 'Elite',
+    'champion': 'Champion',
     'level': 'Lv {n}'
   },
 

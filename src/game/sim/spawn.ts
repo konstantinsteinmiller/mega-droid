@@ -5,6 +5,7 @@ import { CELL, cellCenter, roomCenter } from '../world/levelGen'
 import { mulberry32, weighted } from '../world/rng'
 import { floorAt, hasLineOfSight, isSolidAt, type Nav } from '../world/nav'
 import { createEnemy } from './enemies'
+import { RepairPicker } from './repairDrones'
 import type { Enemy } from './world'
 import type { Slice } from '../engine/slicer'
 import { TEACHER, doorwayOf, roomHoloSpot, type WalkPlan } from './walkthrough'
@@ -44,6 +45,7 @@ export const spawnEncounters = async (
 ): Promise<Enemy[]> => {
   const rng = mulberry32(map.seed ^ 0xe11e)
   const out: Enemy[] = []
+  const repairs = new RepairPicker(map.seed)
   /** Wall spots each room's turrets took from the front (golems go next). */
   const wallsUsed = new Map<number, number>()
   for (const room of map.rooms) {
@@ -74,7 +76,9 @@ export const spawnEncounters = async (
         z = cellCenter(sp[1]) + (rng() - 0.5) * 1.2
       }
       const elite = room.role !== 'treasure' && rng() < table.eliteChance
-      const e = createEnemy(kind, level, x, z, room.id, { elite, element: table.element })
+      // Now and then a room's second plain drone is a Repair Drone.
+      const repair = kind === 'heli' && !elite && repairs.next(room.id)
+      const e = createEnemy(kind, level, x, z, room.id, { elite, element: table.element, repair })
       e.yaw = Math.atan2(cx - x, cz - z) + (rng() - 0.5) * 0.8
       out.push(e)
       placed++
@@ -207,7 +211,11 @@ export const spawnTutorial = async (
         continue
       }
     }
-    for (const kind of kinds) {
+    for (const named of kinds) {
+      // A cast name: '*' in front marks a champion (silver frame, 50 % more
+      // health); 'burst', 'armored' and 'repair' are Rotor Drone variants.
+      const champion = (named as string).startsWith('*')
+      const kind = (champion ? (named as string).slice(1) : named) as EnemyKind
       // The block lesson's Trooper stands beside the hologram's own, 2 m to
       // its left as seen from the way in (`besideHoloTrooper`): next to the
       // entrance (#128) players turned to it first and the hologram was off
@@ -221,11 +229,14 @@ export const spawnTutorial = async (
         ?? (slideTeacher ? pounceSpot(nav, map, room, dx, dz) : null) ?? teachSpot(nav, room, dx, dz, taken)
       if (!at) break
       taken.push(at)
-      // 'burst' in a cast: the Burst Drone, a violet Rotor Drone (`BURST_DEF`).
+      // 'burst' in a cast: the Burst Drone, a violet Rotor Drone (`BURST_DEF`);
+      // 'armored' the blue Armour Drone, 'repair' the green Repair Drone.
       const burst = (kind as string) === 'burst'
+      const armored = (kind as string) === 'armored'
+      const repair = (kind as string) === 'repair'
       const e = ambush
         ? createEnemy(kind, level, at[0], at[1], room.id, { weak: true, colors: AMBUSH_COLORS })
-        : createEnemy(burst ? 'heli' : kind, level, at[0], at[1], room.id, { burst })
+        : createEnemy(burst || armored || repair ? 'heli' : kind, level, at[0], at[1], room.id, { burst, armored, repair, champion })
       e.hp = e.maxHp = ambush ? 1 : Math.round(e.maxHp * TUTORIAL_HP_MUL)
       if (ambush) { e.offstage = true; e.ambush = true }
       e.yaw = Math.atan2(dx - at[0], dz - at[1])

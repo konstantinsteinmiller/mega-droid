@@ -98,8 +98,11 @@ export default {
     'turret': '壁面砲台',
     'golem': '木箱ゴーレム',
     'burstHeli': 'バーストドローン',
+    'armorHeli': 'アーマードローン',
+    'repairHeli': 'リペアドローン',
     'spyCam': 'スパイカメラ',
     'elite': 'エリート',
+    'champion': 'チャンピオン',
     'level': 'レベル{n}'
   },
 

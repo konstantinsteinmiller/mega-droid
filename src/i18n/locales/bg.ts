@@ -98,8 +98,11 @@ export default {
     'turret': 'Стенно оръдие',
     'golem': 'Сандък-голем',
     'burstHeli': 'Залпов дрон',
+    'armorHeli': 'Брониран дрон',
+    'repairHeli': 'Ремонтен дрон',
     'spyCam': 'Шпионска камера',
     'elite': 'Елитен',
+    'champion': 'Шампион',
     'level': 'Ниво {n}'
   },
 

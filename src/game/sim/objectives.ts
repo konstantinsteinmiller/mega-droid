@@ -96,6 +96,9 @@ export interface ObjectiveInfo {
 
 export interface ObjectiveHost extends World {
   scene: Scene
+  /** A quick shot TINKed off something at (x, y, z): it glances off
+   *  (`CombatSystem.noteTink`). */
+  noteTink?(x: number, y: number, z: number): void
   theme: Theme
   map: MapData
   onChestOpened(c: Chest): void
@@ -660,6 +663,7 @@ export class MissionObjects {
         h.fx.sparks(x, y, z, '#ffffff', 6, 4, 0.14)
         pushHud({ t: 'text', x, y: y + 0.3, z, key: 'combat.tink', color: '#dfe7ff' })
         h.sfx('tink', c.x, c.z)
+        h.noteTink?.(c.x, c.y + 0.57, c.z)
         h.onCrateDeflect?.(c)
         return true
       }

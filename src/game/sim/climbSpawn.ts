@@ -3,6 +3,7 @@ import type { EnemyKind } from '../models/enemies'
 import type { MapData } from '../world/levelGen'
 import { mulberry32, weighted } from '../world/rng'
 import { createEnemy } from './enemies'
+import { RepairPicker } from './repairDrones'
 import type { Enemy } from './world'
 import type { EncounterTable } from './spawn'
 import type { Slice } from '../engine/slicer'
@@ -52,6 +53,7 @@ export const spawnClimb = async (
   let ground = 0
   const bursts = !opts.tower && !!table.theme && BURST_SECTORS.has(table.theme)
   let helis = 0
+  const repairs = new RepairPicker(map.seed)
   for (let n = 0; n < t.foes.length; n++) {
     const f = t.foes[n]!
     let kind: EnemyKind = f.kind ?? (f.role === 'turret' ? 'turret' : f.role === 'flyer' ? (flyPool ? weighted(rng, flyPool) : 'heli') : weighted(rng, pool))
@@ -64,9 +66,12 @@ export const spawnClimb = async (
       } else if (first) kind = first
     }
     const burst = bursts && kind === 'heli' && !f.kind && f.role === 'flyer' && helis++ % 2 === 1
+    // Now and then a room's second plain drone is a Repair Drone (not in a
+    // hidden run's swarm, not a named post).
+    const repair = kind === 'heli' && !burst && !f.kind && !f.weak && !f.elite && !golem && repairs.next(f.room)
     const e = golem
       ? createEnemy('golem', level, f.x, f.z, f.room, { theme: THEMES[table.theme!] })
-      : createEnemy(kind, level, f.x, f.z, f.room, { element: table.element, echo: f.echo as BossId | undefined, elite: f.elite, weak: f.weak, burst })
+      : createEnemy(kind, level, f.x, f.z, f.room, { element: table.element, echo: f.echo as BossId | undefined, elite: f.elite, weak: f.weak, tiny: !!f.weak && kind === 'heli', burst, repair })
     // Posts face the game's way (forward = −sin, −cos); machines face (sin, cos).
     e.yaw = f.yaw + Math.PI
     e.floor = f.y

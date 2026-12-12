@@ -98,8 +98,11 @@ export default {
     'turret': 'Väggkanon',
     'golem': 'Lådgolem',
     'burstHeli': 'Salvodrönare',
+    'armorHeli': 'Pansardrönare',
+    'repairHeli': 'Reparationsdrönare',
     'spyCam': 'Spionkamera',
     'elite': 'Elit',
+    'champion': 'Mästare',
     'level': 'Nv. {n}'
   },
 

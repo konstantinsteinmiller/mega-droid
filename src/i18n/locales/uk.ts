@@ -98,8 +98,11 @@ export default {
     'turret': 'Настінний гармаш',
     'golem': 'Ящик-голем',
     'burstHeli': 'Залповий дрон',
+    'armorHeli': 'Бронедрон',
+    'repairHeli': 'Ремонтний дрон',
     'spyCam': 'Шпигунська камера',
     'elite': 'Елітний',
+    'champion': 'Чемпіон',
     'level': 'Рів. {n}'
   },
 

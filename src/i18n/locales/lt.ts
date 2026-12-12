@@ -98,8 +98,11 @@ export default {
     'turret': 'Sieninė patranka',
     'golem': 'Dėžių golemas',
     'burstHeli': 'Serijos dronas',
+    'armorHeli': 'Šarvuotas dronas',
+    'repairHeli': 'Remonto dronas',
     'spyCam': 'Šnipo kamera',
     'elite': 'Elitinis',
+    'champion': 'Čempionas',
     'level': 'Lyg. {n}'
   },
 

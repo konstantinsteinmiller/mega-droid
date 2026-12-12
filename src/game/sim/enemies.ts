@@ -360,6 +360,10 @@ export const POLAR_OPEN = 1.8
 /** A swarm machine's (#219) share of its kind's hit points, and its size. */
 export const WEAK_HP = 0.4
 export const WEAK_SCALE = 0.78
+/** A swarm drone of a stage's hidden run (the Blaze Master's twenty weak
+ *  foes): 40 % smaller again than a swarm machine, so it reads as the
+ *  one-shot pest it is (Event-Analysis 2.1.3 follow-up). */
+export const TINY_SCALE = 0.6
 
 /**
  * ─── The Burst Drone (Event-Analysis 2.1.3) ─────────────────────────────────
@@ -383,15 +387,41 @@ export const BURST_TOO_CLOSE = 6
 /** How fast a called-down Burst Drone sinks to its height (m/s). */
 export const BURST_SINK = 3.2
 
+/**
+ * ─── The Armour Drone and the Repair Drone (Event-Analysis 2.1.3 follow-up) ──
+ *
+ * Two more Rotor Drones (`kind: 'heli'` underneath, like the Burst Drone):
+ * the blue Armour Drone fights like the red one, but its plating TINKs a
+ * quick shot off (the charge room's blue lesson, in a fight); any charged shot
+ * gets through. The green Repair Drone never attacks: it keeps away from
+ * Flux, and when a drone of its room falls it flies to the wreck and rebuilds
+ * it, one every REPAIR_TIME s (`sim/repairDrones.ts`) — take it out first.
+ * Never more than one in a room.
+ */
+export const ARMOR_COLORS: EnemyColors = { main: '#2f6fe0', deep: '#173a8a', accent: '#cfe0ff', eye: '#ffd84a', metal: '#9fb0cc' }
+export const ARMOR_DEF: EnemyDef = { ...ENEMIES.heli, hp: 30, xp: 18, bolts: [5, 8] }
+export const REPAIR_COLORS: EnemyColors = { main: '#6cc94a', deep: '#2f6e24', accent: '#ffd23a', eye: '#d8ff6a', metal: '#8f9aa8' }
+export const REPAIR_DEF: EnemyDef = {
+  ...ENEMIES.heli, hp: 26, dmg: 0, speed: 3.8, range: [8, 12], aggro: 18, xp: 22, bolts: [6, 9], cooldown: 99
+}
+/** A Repair Drone backs off from Flux inside this (m). */
+export const REPAIR_TOO_CLOSE = 7
+/** A champion's share of its kind's health (and of its pay). */
+export const CHAMPION_HP = 1.5
+
 export const createEnemy = (
   kind: EnemyKind, level: number, x: number, z: number, room: number,
-  opts: { elite?: boolean; weak?: boolean; element?: Element; theme?: Pick<Theme, 'crate' | 'crateTrim' | 'accent'>; echo?: BossId; colors?: EnemyColors; burst?: boolean } = {}
+  opts: { elite?: boolean; weak?: boolean; tiny?: boolean; champion?: boolean; element?: Element; theme?: Pick<Theme, 'crate' | 'crateTrim' | 'accent'>; echo?: BossId; colors?: EnemyColors; burst?: boolean; armored?: boolean; repair?: boolean } = {}
 ): Enemy => {
   const golem = kind === 'golem'
   const burst = kind === 'heli' && !!opts.burst
   if (burst && !opts.colors) opts = { ...opts, colors: BURST_COLORS }
+  const armored = kind === 'heli' && !burst && !!opts.armored
+  const repair = kind === 'heli' && !burst && !armored && !!opts.repair
+  if (armored && !opts.colors) opts = { ...opts, colors: ARMOR_COLORS }
+  if (repair && !opts.colors) opts = { ...opts, colors: REPAIR_COLORS }
   // A golem's own copy: its hit volume shrinks to a crate's while it sleeps
-  const def = golem ? { ...ENEMIES.golem, aimY: GOLEM_SLEEP_AIM, hitR: GOLEM_SLEEP_HIT } : burst ? BURST_DEF : ENEMIES[kind]
+  const def = golem ? { ...ENEMIES.golem, aimY: GOLEM_SLEEP_AIM, hitR: GOLEM_SLEEP_HIT } : burst ? BURST_DEF : armored ? ARMOR_DEF : repair ? REPAIR_DEF : ENEMIES[kind]
   const elite = !!opts.elite
   const element = golem ? 'none' : opts.element ?? 'none'
   // A Master's echo wears its Master's rig, a little smaller.
@@ -401,10 +431,11 @@ export const createEnemy = (
   root.add(rig.root)
   // A swarm machine (#219) is a smaller, frailer copy: one or two shots.
   const weak = !!opts.weak && !elite
-  const scale = elite ? 1.18 : weak ? WEAK_SCALE : 1
+  const scale = elite ? 1.18 : weak ? WEAK_SCALE * (opts.tiny ? TINY_SCALE : 1) : 1
   // An elite golem sleeps crate-sized and grows as it unfolds (syncEnemyVisual)
   rig.root.scale.setScalar(golem ? 1 : echo ? ECHO_SCALE : scale)
-  const hp = Math.max(1, Math.round(scaleHp(def.hp, level) * (elite ? 2.5 : weak ? WEAK_HP : 1)))
+  const champion = !!opts.champion && !elite && !weak
+  const hp = Math.max(1, Math.round(scaleHp(def.hp, level) * (elite ? 2.5 : weak ? WEAK_HP : champion ? CHAMPION_HP : 1)))
   const id = nextId++
   const e: Enemy = {
     id, kind, def, level, elite, boss: false, element,
@@ -436,6 +467,17 @@ export const createEnemy = (
     e.burst = true
     e.nameKey = 'enemy.burstHeli'
   }
+  if (armored) {
+    e.armored = true
+    e.nameKey = 'enemy.armorHeli'
+  }
+  if (repair) {
+    e.repair = true
+    e.repairTo = null
+    e.repairT = 0
+    e.nameKey = 'enemy.repairHeli'
+  }
+  if (champion) e.champion = true
   if (echo) {
     e.echoOf = echo
     e.nameKey = `boss.${echo}`
@@ -697,6 +739,34 @@ const seek = (w: World, e: Enemy, tx: number, tz: number, speed: number, dt: num
 
 /** Hold the preferred distance band; strafe a little inside it. */
 /** The Burst Drone's turn (`BURST_DEF`): hold the band, aim, three rounds, pull away. */
+/**
+ * The Repair Drone's flight: to the wreck it was sent to (`e.repairTo`, set by
+ * `sim/repairDrones.ts`), hovering low over it while it works; else away from
+ * Flux, keeping its range. It never attacks: no tele, no swoop.
+ */
+const stepRepairDrone = (w: World, e: Enemy, dt: number, d: number, px: number, pz: number, baseY: number): void => {
+  const def = e.def
+  if (e.state !== 'engage') enterState(e, 'engage')
+  const to = e.repairTo
+  if (to) {
+    const dd = Math.hypot(to.x - e.x, to.z - e.z)
+    // Over the wreck it sinks a little and looks down at its work.
+    e.y += ((dd < 1.2 ? baseY - 0.5 : baseY) - e.y) * Math.min(1, dt * 3)
+    if (dd > 0.25) {
+      faceTo(e, to.x, to.z, 6, dt)
+      seek(w, e, to.x, to.z, def.speed * 1.2, dt)
+    }
+    return
+  }
+  e.y += (baseY - e.y) * Math.min(1, dt * 3)
+  faceTo(e, px, pz, 4, dt)
+  if (d < REPAIR_TOO_CLOSE) {
+    const dx = (e.x - px) / (d || 1)
+    const dz = (e.z - pz) / (d || 1)
+    step(w, e, dx * def.speed * dt, dz * def.speed * dt)
+  } else keepRange(w, e, dt, 0.7)
+}
+
 const stepBurstDrone = (
   w: World, e: Enemy, dt: number, d: number, px: number, pz: number, baseY: number, canAttack: boolean, cooldown: () => number
 ): void => {
@@ -1882,6 +1952,10 @@ const runArchetype = (w: World, e: Enemy, dt: number, d: number): void => {
       const baseY = def.fly + Math.sin(e.anim * 2.2) * 0.12
       if (e.burst) {
         stepBurstDrone(w, e, dt, d, px, pz, baseY, canAttack, cooldown)
+        break
+      }
+      if (e.repair) {
+        stepRepairDrone(w, e, dt, d, px, pz, baseY)
         break
       }
       if (e.state === 'engage') {

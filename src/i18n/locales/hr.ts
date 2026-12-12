@@ -46,6 +46,9 @@ export default {
     'lastStand': 'Posljednji otpor! Sustavi ponovno pokrenuti.',
     'weak': 'SLABOST!',
     'kranck': 'KRANCK!',
+    'autoGel': 'Gel za popravak iskorišten!',
+    'double': 'DVOSTRUKO!',
+    'triple': 'TROSTRUKO!',
     'tooWeak': 'PRESLABO!',
     'dizzy': 'OMAMLJEN!',
     'dodge': 'IZMICANJE!',
@@ -94,6 +97,8 @@ export default {
     'brute': 'Gardroid',
     'turret': 'Zidni top',
     'golem': 'Sanduk-golem',
+    'burstHeli': 'Rafalni dron',
+    'spyCam': 'Špijunska kamera',
     'elite': 'Elitni',
     'level': 'Raz. {n}'
   },
@@ -310,6 +315,10 @@ export default {
     'gelTouch': 'Dodirni zeleni gumb gela za popravak: potpuno te popravi.'
   },
   'walk': {
+    'spyCam': 'Špijunska kamera oborena! {n}/{of}',
+    'visorUnlocked': 'Otključana boja vizira u Vexovoj crvenoj!',
+    'pupFreed': 'Oslobodio si psića od otpada!',
+    'yip': 'Vau!',
     'finishLessonOn': 'Završi lekciju: {weapon}',
     'finishTutorial': 'Najprije završi vodič',
     'finishLesson': 'Završi lekciju',
@@ -809,6 +818,9 @@ export default {
       'gel': 'Gel.',
       'criticalFirst': 'Kritično! Povuci se!',
       'critical': 'Kritično!',
+      'bossSave': 'Nemoj mi tu umrijeti!',
+      'bossSaveGel': 'Imaš još jednu priliku, iskoristio sam paket za liječenje za tebe!',
+      'stalk': 'Zna da smo ovdje.',
       'noGel': 'Nema više gela. Igraj na sigurno.',
       'weLow': 'Energija oružja je niska. Top je besplatan.',
       'weEmpty': 'Spremnik je suh.',
@@ -1070,6 +1082,9 @@ export default {
     'todo': 'još nije gotovo',
     'done': 'gotovo',
     'checklist': 'Vodiči',
+    'screen': {
+      'block': 'Savršeni blok',
+    },
     'name': {
       'weapon': 'Lekcija oružja',
       'gap': 'Vodič: Skok preko provalije',

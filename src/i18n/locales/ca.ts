@@ -46,6 +46,9 @@ export default {
     'lastStand': 'Últim alè! Sistemes reiniciats.',
     'weak': 'PUNT FEBLE!',
     'kranck': 'KRANCK!',
+    'autoGel': 'Gel reparador utilitzat!',
+    'double': 'DOBLE!',
+    'triple': 'TRIPLE!',
     'tooWeak': 'MASSA FEBLE!',
     'dizzy': 'MAREJAT!',
     'dodge': 'ESQUIVA!',
@@ -94,6 +97,8 @@ export default {
     'brute': 'Guardroide',
     'turret': 'Canó de paret',
     'golem': 'Gòlem de caixa',
+    'burstHeli': 'Dron de ràfega',
+    'spyCam': 'Càmera espia',
     'elite': 'Elit',
     'level': 'Nv. {n}'
   },
@@ -310,6 +315,10 @@ export default {
     'gelTouch': 'Toca el botó verd del gel reparador: et repara del tot.'
   },
   'walk': {
+    'spyCam': 'Càmera espia abatuda! {n}/{of}',
+    'visorUnlocked': 'Pintura de visor vermell Vex desbloquejada!',
+    'pupFreed': 'Has alliberat un cadell de ferralla!',
+    'yip': 'Bup!',
     'finishLessonOn': 'Acaba la lliçó de {weapon}',
     'finishTutorial': 'Acaba primer el tutorial',
     'finishLesson': 'Acaba la lliçó',
@@ -809,6 +818,9 @@ export default {
       'gel': 'Un gel.',
       'criticalFirst': 'Crític! Recula!',
       'critical': 'Crític!',
+      'bossSave': "No te'm moris aquí!",
+      'bossSaveGel': 'Tens una altra oportunitat, he fet servir una farmaciola per tu!',
+      'stalk': 'Sap que som aquí.',
       'noGel': 'No queda gel. Ves amb compte.',
       'weLow': "Poca energia d'arma. El canó és gratis.",
       'weEmpty': 'Dipòsit sec.',
@@ -1070,6 +1082,9 @@ export default {
     'todo': 'encara no',
     'done': 'fet',
     'checklist': 'Tutorials',
+    'screen': {
+      'block': 'Bloqueig perfecte',
+    },
     'name': {
       'weapon': 'Lliçó d\'armes',
       'gap': 'Tutorial de salt sobre el buit',

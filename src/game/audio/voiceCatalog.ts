@@ -480,6 +480,24 @@ const ATLAS_PLAN: VoiceLine[] = [
     draft: [`{sector} runs level ${n} and up.`, `{sector} beginnt ab Stufe ${n}.`], params: { sector: `sector.${s}` },
     direction: ['A briefing.', 'Eine Einweisung.']
   })),
+  // The first boss's safety net (Event-Analysis 2.1.3, `sim/bossGuard.ts`):
+  // out of gel, Atlas saves Flux once, the two lines back to back.
+  ship('atlas.warn.bossSave', 'atlas', 'fieldWarn', 1.6, {
+    when: ['First boss: Flux would go down, no gel left, Atlas saves him', 'Erster Boss: Flux ginge zu Boden, kein Gel mehr, Atlas rettet ihn'],
+    draft: ["Don't you die on me there!", 'Stirb mir hier bloß nicht weg!'],
+    direction: ['Alarmed, protective, a gasp of relief at the end. Fast.', 'Alarmiert, beschützend, am Ende ein erleichtertes Ausatmen. Schnell.']
+  }),
+  ship('atlas.warn.bossSaveGel', 'atlas', 'fieldWarn', 3.2, {
+    when: ['Right after the save: Atlas explains it', 'Direkt nach der Rettung: Atlas erklärt sie'],
+    draft: ['You get one more chance, I used a heal pack for you!', 'Du kriegst noch eine Chance, ich habe ein Heilpaket für dich benutzt!'],
+    direction: ['Warm, a little stern, encouraging.', 'Warm, etwas streng, ermutigend.']
+  }),
+  // The Scrapper stalks Flux through the first rooms (`sim/tutorialLife.ts`).
+  ship('atlas.warn.stalk', 'atlas', 'fieldWarn', 1.6, {
+    when: ['Claws punch through the Shield hall wall', 'Klauen stoßen durch die Wand der Schildhalle'],
+    draft: ["It knows we're here.", 'Es weiß, dass wir hier sind.'],
+    direction: ['Hushed and tense, NOT loud.', 'Gedämpft und angespannt, NICHT laut.']
+  }),
   ship('atlas.warn.down', 'atlas', 'fieldWarn', 1.8, {
     when: ['Flux goes down', 'Flux geht zu Boden'],
     draft: ['Rebooting… Pip\'s got you.', 'Neustart… Pip hat dich.'], direction: ['Reassuring.', 'Beruhigend.']

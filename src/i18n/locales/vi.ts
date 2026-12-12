@@ -46,6 +46,9 @@ export default {
     'lastStand': 'Tử Thủ! Hệ thống đã khởi động lại.',
     'weak': 'YẾU ĐIỂM!',
     'kranck': 'KRANCK!',
+    'autoGel': 'Đã dùng Gel Sửa Chữa!',
+    'double': 'NHÂN ĐÔI!',
+    'triple': 'NHÂN BA!',
     'tooWeak': 'QUÁ YẾU!',
     'dizzy': 'CHOÁNG!',
     'dodge': 'NÉ!',
@@ -94,6 +97,8 @@ export default {
     'brute': 'Vệ Binh Máy',
     'turret': 'Pháo Tường',
     'golem': 'Golem Thùng',
+    'burstHeli': 'Drone Bắn Loạt',
+    'spyCam': 'Camera Do Thám',
     'elite': 'Tinh Anh',
     'level': 'Cấp {n}'
   },
@@ -310,6 +315,10 @@ export default {
     'gelTouch': 'Chạm vào nút Gel Sửa Chữa màu xanh lá: gel hồi phục bạn hoàn toàn.'
   },
   'walk': {
+    'spyCam': 'Đã hạ camera do thám! {n}/{of}',
+    'visorUnlocked': 'Đã mở khóa sơn kính mũ đỏ Vex!',
+    'pupFreed': 'Bạn đã giải cứu một chú cún phế liệu!',
+    'yip': 'Gâu!',
     'finishLessonOn': 'Hoàn thành bài học về {weapon}',
     'finishTutorial': 'Hãy hoàn thành hướng dẫn trước',
     'finishLesson': 'Hoàn thành bài học',
@@ -785,6 +794,9 @@ export default {
       'gel': 'Gel.',
       'criticalFirst': 'Nguy kịch! Lùi lại!',
       'critical': 'Nguy kịch!',
+      'bossSave': 'Đừng có chết ở đây đấy!',
+      'bossSaveGel': 'Cậu còn một cơ hội nữa, tôi đã dùng gói hồi máu cho cậu!',
+      'stalk': 'Nó biết chúng ta ở đây.',
       'noGel': 'Hết gel rồi. Chơi an toàn nhé.',
       'weLow': 'Năng lượng vũ khí thấp. Pháo thì miễn phí.',
       'weEmpty': 'Bình cạn rồi.',
@@ -1051,6 +1063,9 @@ export default {
     'todo': 'chưa xong',
     'done': 'xong',
     'checklist': 'Hướng Dẫn',
+    'screen': {
+      'block': 'Chặn hoàn hảo',
+    },
     'name': {
       'weapon': 'Bài Học Vũ Khí',
       'gap': 'Hướng Dẫn Nhảy Qua Vực',

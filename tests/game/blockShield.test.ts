@@ -78,10 +78,11 @@ describe('the block room Trooper', () => {
     expect(e.hp).toBeLessThan(hp0)
   })
 
-  it('is shielded in its room until the perfect block is learned', () => {
-    expect(fakeMission(false).lessonShield(trooper())).toBe(true)
+  // (Event-Analysis 2.1.3) The block Trooper's shield went with the frozen
+  // block lesson: the Perfect Block room's Trooper has three times the health.
+  it('is never shielded any more, learned or not', () => {
+    expect(fakeMission(false).lessonShield(trooper())).toBe(false)
     expect(fakeMission(true).lessonShield(trooper())).toBe(false)
-    // Another room's Trooper, another lesson, or another machine: no shield.
     expect(fakeMission(false).lessonShield(trooper(5))).toBe(false)
     expect(fakeMission(false, ['slide']).lessonShield(trooper())).toBe(false)
     expect(fakeMission(false).lessonShield(createEnemy('heli', 1, 30, 30, 2, { theme: THEMES.scrapyard }))).toBe(false)

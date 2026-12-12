@@ -141,6 +141,10 @@ export class DrawbridgeFeature implements StageFeature {
   update(dt: number, _time: number, p: ClimbBody, playing: boolean): void {
     if (!this.spawned && playing) this.spawn()
     for (const d of this.drones) if (!d.down && d.e && d.e.state === 'dead') this.shotDown(d)
+    // A machine named to work the bridges fell in a drone's hall (the tutorial's
+    // Hardhat on the near side, Event-Analysis 2.1.3): the decks come out too.
+    const es = this.host.enemies
+    if (es) for (const d of this.drones) if (!d.down && es.some(e => e.opensBridge && e.room === d.room && e.state === 'dead')) this.shotDown(d)
     for (const d of this.drones) this.point(d, dt)
     for (const b of this.bridges) {
       const open = this.drones[b.group]!.down
@@ -191,6 +195,8 @@ export class DrawbridgeFeature implements StageFeature {
       // Held where it hovers: it never wakes, never shoots, and one hit takes it.
       e.hold = true
       e.fixture = true
+      // A key of its room (`walkthrough.roomEmpty`): down, the shutter opens too.
+      e.opensBridge = true
       e.hp = e.maxHp = DRONE_HP
       // A metre higher than a drone usually hovers: it must read against the sky.
       e.floor = d.y + HOVER_UP

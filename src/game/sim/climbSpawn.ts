@@ -24,6 +24,11 @@ const GROUND: readonly EnemyKind[] = ['hardhat', 'trooper', 'hopper', 'roller', 
  *  Rotor Drone (the neon sector's Searchlight Drone). A story stage names its
  *  own flyers: its unnamed posts stay Rotor Drones. */
 const FLYERS: readonly EnemyKind[] = ['spotter']
+/** (Event-Analysis 2.1.3) The story stages from Blaze to Tide make every
+ *  second unnamed Rotor Drone post a Burst Drone (`BURST_DEF`: violet, keeps
+ *  its distance, fires bursts), the one first met in the tutorial. No roll:
+ *  a resumed stage rebuilds the same cast. */
+export const BURST_SECTORS: ReadonlySet<string> = new Set(['blaze', 'cryo', 'volt', 'gale', 'magnet', 'drill', 'tide'])
 
 export const spawnClimb = async (
   map: MapData, table: EncounterTable, level: number,
@@ -45,6 +50,8 @@ export const spawnClimb = async (
   // a Hardhat. The rest roll from the sector's table.
   const FIRST: ReadonlyArray<EnemyKind | 'golem'> = ['roller', 'brute', 'golem', 'hardhat']
   let ground = 0
+  const bursts = !opts.tower && !!table.theme && BURST_SECTORS.has(table.theme)
+  let helis = 0
   for (let n = 0; n < t.foes.length; n++) {
     const f = t.foes[n]!
     let kind: EnemyKind = f.kind ?? (f.role === 'turret' ? 'turret' : f.role === 'flyer' ? (flyPool ? weighted(rng, flyPool) : 'heli') : weighted(rng, pool))
@@ -56,9 +63,10 @@ export const spawnClimb = async (
         if (table.theme) { kind = 'golem'; golem = true }
       } else if (first) kind = first
     }
+    const burst = bursts && kind === 'heli' && !f.kind && f.role === 'flyer' && helis++ % 2 === 1
     const e = golem
       ? createEnemy('golem', level, f.x, f.z, f.room, { theme: THEMES[table.theme!] })
-      : createEnemy(kind, level, f.x, f.z, f.room, { element: table.element, echo: f.echo as BossId | undefined, elite: f.elite, weak: f.weak })
+      : createEnemy(kind, level, f.x, f.z, f.room, { element: table.element, echo: f.echo as BossId | undefined, elite: f.elite, weak: f.weak, burst })
     // Posts face the game's way (forward = −sin, −cos); machines face (sin, cos).
     e.yaw = f.yaw + Math.PI
     e.floor = f.y

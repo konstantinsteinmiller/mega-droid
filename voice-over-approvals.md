@@ -8,7 +8,7 @@ as extra direction). Hash is the file's content hash: a re-recorded file goes ba
 
 ## English (en)
 
-352 files: 0 approved, 352 not yet approved, 0 rejected.
+359 files: 0 approved, 359 not yet approved, 0 rejected.
 
 | Key | Status | Hash | Note | History |
 | --- | --- | --- | --- | --- |
@@ -44,6 +44,9 @@ as extra direction). Hash is the file's content hash: a re-recorded file goes ba
 | `atlas.help.slide` | not yet approved | 2d7a0e7268 |  |  |
 | `atlas.help.weapon` | not yet approved | b0078633eb |  |  |
 | `atlas.hint.blaze.barrels` | not yet approved | c43ee44f51 |  |  |
+| `atlas.hint.blaze.board` | not yet approved | 420d902c07 |  |  |
+| `atlas.hint.blaze.crest` | not yet approved | 3a59c925aa |  |  |
+| `atlas.hint.blaze.guard` | not yet approved | ca62ca9005 |  |  |
 | `atlas.hint.blaze.hammers` | not yet approved | b01bc9eaf7 |  |  |
 | `atlas.hint.blaze.lava` | not yet approved | 6815a56fce |  |  |
 | `atlas.hint.blaze.leap` | not yet approved | 1367ba0522 |  |  |
@@ -85,6 +88,7 @@ as extra direction). Hash is the file's content hash: a re-recorded file goes ba
 | `atlas.hint.neon.switch` | not yet approved | 5c161f8653 |  |  |
 | `atlas.hint.rescue` | not yet approved | ac2358064b |  |  |
 | `atlas.hint.rotor.board` | not yet approved | dc7bca7768 |  |  |
+| `atlas.hint.scrapyard.bridge` | not yet approved | 9fa9c3a7de |  |  |
 | `atlas.hint.tide.deep` | not yet approved | 0216358f24 |  |  |
 | `atlas.hint.tide.rise` | not yet approved | b09fa07325 |  |  |
 | `atlas.hint.tide.valve` | not yet approved | d0cb8d327a |  |  |
@@ -203,6 +207,8 @@ as extra direction). Hash is the file's content hash: a re-recorded file goes ba
 | `atlas.warn.borrowedLast.scrapBurst` | not yet approved | e72a12225d |  |  |
 | `atlas.warn.borrowedLast.thunderArc` | not yet approved | 4b30fde346 |  |  |
 | `atlas.warn.boss` | not yet approved | e2086c2ea6 |  |  |
+| `atlas.warn.bossSave` | not yet approved | c14569f221 |  |  |
+| `atlas.warn.bossSaveGel` | not yet approved | fa20282208 |  |  |
 | `atlas.warn.critical` | not yet approved | 63ed595143 |  |  |
 | `atlas.warn.criticalFirst` | not yet approved | 6259e389a6 |  |  |
 | `atlas.warn.crusher` | not yet approved | c2eddf7e5c |  |  |
@@ -213,6 +219,7 @@ as extra direction). Hash is the file's content hash: a re-recorded file goes ba
 | `atlas.warn.ladder` | not yet approved | 03dc40687b |  |  |
 | `atlas.warn.noGel` | not yet approved | 3eb1d9940d |  |  |
 | `atlas.warn.pit` | not yet approved | 6fd9d2f7b6 |  |  |
+| `atlas.warn.stalk` | not yet approved | 0946de8463 |  |  |
 | `atlas.warn.weEmpty` | not yet approved | c0c7907db0 |  |  |
 | `atlas.warn.weLow` | not yet approved | c60f02fa6d |  |  |
 | `atlas.weak.bubbleLance` | not yet approved | c143b59c37 |  |  |
@@ -367,7 +374,7 @@ as extra direction). Hash is the file's content hash: a re-recorded file goes ba
 
 ## German (de)
 
-310 files: 0 approved, 310 not yet approved, 0 rejected.
+317 files: 0 approved, 317 not yet approved, 0 rejected.
 
 | Key | Status | Hash | Note | History |
 | --- | --- | --- | --- | --- |
@@ -403,6 +410,9 @@ as extra direction). Hash is the file's content hash: a re-recorded file goes ba
 | `atlas.help.slide` | not yet approved | f4ef699fe3 |  |  |
 | `atlas.help.weapon` | not yet approved | 3ccae639d1 |  |  |
 | `atlas.hint.blaze.barrels` | not yet approved | 56d56e6903 |  |  |
+| `atlas.hint.blaze.board` | not yet approved | cb216dbf95 |  |  |
+| `atlas.hint.blaze.crest` | not yet approved | 731b23a61e |  |  |
+| `atlas.hint.blaze.guard` | not yet approved | eb39e9f65c |  |  |
 | `atlas.hint.blaze.hammers` | not yet approved | 3719f73ff9 |  |  |
 | `atlas.hint.blaze.lava` | not yet approved | 8e6b694e22 |  |  |
 | `atlas.hint.blaze.leap` | not yet approved | e3d22a4d5d |  |  |
@@ -444,6 +454,7 @@ as extra direction). Hash is the file's content hash: a re-recorded file goes ba
 | `atlas.hint.neon.switch` | not yet approved | f080027f23 |  |  |
 | `atlas.hint.rescue` | not yet approved | f60ab74e78 |  |  |
 | `atlas.hint.rotor.board` | not yet approved | 56cdf20838 |  |  |
+| `atlas.hint.scrapyard.bridge` | not yet approved | e621700356 |  |  |
 | `atlas.hint.tide.deep` | not yet approved | fd9d5c69c8 |  |  |
 | `atlas.hint.tide.rise` | not yet approved | 6662527805 |  |  |
 | `atlas.hint.tide.valve` | not yet approved | c47cd381f0 |  |  |
@@ -562,6 +573,8 @@ as extra direction). Hash is the file's content hash: a re-recorded file goes ba
 | `atlas.warn.borrowedLast.scrapBurst` | not yet approved | e861437725 |  |  |
 | `atlas.warn.borrowedLast.thunderArc` | not yet approved | 86cf9ea7d5 |  |  |
 | `atlas.warn.boss` | not yet approved | bf04874925 |  |  |
+| `atlas.warn.bossSave` | not yet approved | e98b2aa947 |  |  |
+| `atlas.warn.bossSaveGel` | not yet approved | fb1a77e589 |  |  |
 | `atlas.warn.critical` | not yet approved | 014c393a1d |  |  |
 | `atlas.warn.criticalFirst` | not yet approved | 849041c626 |  |  |
 | `atlas.warn.crusher` | not yet approved | 0c63b821ca |  |  |
@@ -572,6 +585,7 @@ as extra direction). Hash is the file's content hash: a re-recorded file goes ba
 | `atlas.warn.ladder` | not yet approved | f2656e9975 |  |  |
 | `atlas.warn.noGel` | not yet approved | 3716f78852 |  |  |
 | `atlas.warn.pit` | not yet approved | 93d559cd48 |  |  |
+| `atlas.warn.stalk` | not yet approved | 5e016f7c6b |  |  |
 | `atlas.warn.weEmpty` | not yet approved | e773f2eaa5 |  |  |
 | `atlas.warn.weLow` | not yet approved | b41fd32b12 |  |  |
 | `atlas.weak.bubbleLance` | not yet approved | da144cbfbb |  |  |

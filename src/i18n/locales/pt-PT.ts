@@ -46,6 +46,9 @@ export default {
     'lastStand': 'Última Resistência! Sistemas reiniciados.',
     'weak': 'FRACO!',
     'kranck': 'KRANCK!',
+    'autoGel': 'Gel de Reparação usado!',
+    'double': 'DUPLO!',
+    'triple': 'TRIPLO!',
     'tooWeak': 'DEMASIADO FRACO!',
     'dizzy': 'TONTO!',
     'dodge': 'ESQUIVA!',
@@ -94,6 +97,8 @@ export default {
     'brute': 'Guardroide',
     'turret': 'Canhão de Parede',
     'golem': 'Golem Caixote',
+    'burstHeli': 'Drone de Rajada',
+    'spyCam': 'Câmara Espiã',
     'elite': 'Elite',
     'level': 'Nv {n}'
   },
@@ -310,6 +315,10 @@ export default {
     'gelTouch': 'Toca no botão verde do Gel de Reparação: repara-te por completo.'
   },
   'walk': {
+    'spyCam': 'Câmara espiã abatida! {n}/{of}',
+    'visorUnlocked': 'Pintura de viseira vermelho Vex desbloqueada!',
+    'pupFreed': 'Libertaste um cachorro de sucata!',
+    'yip': 'Ão!',
     'finishLessonOn': 'Termina a lição de {weapon}',
     'finishTutorial': 'Termina primeiro o tutorial',
     'finishLesson': 'Termina a lição',
@@ -809,6 +818,9 @@ export default {
       'gel': 'Gel.',
       'criticalFirst': 'Crítico! Recua!',
       'critical': 'Crítico!',
+      'bossSave': 'Não me morras aqui!',
+      'bossSaveGel': 'Tens mais uma oportunidade, usei um pacote de cura por ti!',
+      'stalk': 'Ele sabe que estamos aqui.',
       'noGel': 'Acabou-se o gel. Joga pelo seguro.',
       'weLow': 'Energia da arma baixa. O canhão é grátis.',
       'weEmpty': 'Depósito seco.',
@@ -1070,6 +1082,9 @@ export default {
     'todo': 'ainda por fazer',
     'done': 'concluído',
     'checklist': 'Tutoriais',
+    'screen': {
+      'block': 'Bloqueio perfeito',
+    },
     'name': {
       'weapon': 'Lição de Arma',
       'gap': 'Tutorial de Salto sobre o Vazio',

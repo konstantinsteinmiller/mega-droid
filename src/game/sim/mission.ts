@@ -56,7 +56,7 @@ import { feedDamage } from '../state/damageFeed'
 import type { CombatPlayer, Enemy, PickupKind, Shot } from './world'
 import { CombatSystem, blockCut, type CombatHost } from './combat'
 import { updateEnemy, syncEnemyVisual, parryWindow, wake, wakeGolem, createEnemy, frozenDt, settle, shove, keepClear, spotWarning, drowse, keepBigOffPlayer, markerOwnerGone, hopperLeapTime, pounce } from './enemies'
-import { spawnEncounters, spawnTutorial, type EncounterTable } from './spawn'
+import { spawnEncounters, spawnTutorial, TUTORIAL_HP_MUL, type EncounterTable } from './spawn'
 import { baseStats, chargeInfo, type ChargeInfo, type PlayerStats } from './stats'
 import { ChargeShow, showHoldFor } from './chargeShow'
 import { TutorialOpening } from './tutorialOpening'
@@ -92,6 +92,10 @@ import { armOutlineWatch } from '../engine/outlineWatch'
 import { isolateSceneMaterials } from '../models/toon'
 import { playfieldOffset } from '../engine/smallPlayfield'
 import * as playtest from '../playtestLog'
+import { guardAction } from './bossGuard'
+import { TutorialXpPace } from './tutorialXp'
+import { BlockScreen } from '../fx/blockScreen'
+import { TutorialLife } from './tutorialLife'
 import { rescueLanding } from './rescueSpot'
 import { ExitRun, ExitCamera, planExit, newExitPose, PAD_R, type ExitEvent, type ExitHost } from './exitRun'
 import { cineWorld, type CineWorld, type CineBox } from './cineCam'
@@ -203,23 +207,16 @@ const POUNCE_WAY = 1
 /** Flux in the room this long (s) with no line for a pounce: it fights on its
  *  own instead of standing about. */
 const POUNCE_BLIND_MAX = 2.5
-/** The block lesson holds the Trooper's first shot this far (s) from Flux:
- *  inside the parry window (`parryWindow`), so the block it waits for parries. */
-const BLOCK_CUE_ETA = 0.2
-/** …and keeps the shield up this long after that block (s), tap or hold. */
-const BLOCK_CUE_HOLD = 0.4
-/** The held shot's volley: parried for this long after the block (s)… */
-const VOLLEY_FOR = 1.6
-/** …its rounds (the Trooper's burst), each coming home taking a third… */
-const VOLLEY_ROUNDS = 3
-/** …and the shield up this long (s) after each parry, to see it happen. */
-const VOLLEY_SHIELD = 0.5
 /** The charge hologram stands this far (m) in front of the drones' row… */
 const CHARGE_HOLO_BEFORE = 2.4
 /** …but never nearer the pad than this. */
 const CHARGE_HOLO_MIN = 2.2
 /** The gel hologram shows within this of its spot (m), once its lesson began. */
 const GEL_HOLO_NEAR = 9
+/** The golem room's Burst Drone comes under this share of the golem's health,
+ *  this many metres over it (`stepGolemCall`). */
+const GOLEM_CALL_AT = 0.3
+const GOLEM_CALL_UP = 10
 /** The checklist's arrow toward a lesson stays up this long (s). */
 const LESSON_POINT_FOR = 6
 /** The tutorial's false wall sinks over this long (s). */
@@ -566,6 +563,16 @@ export class Mission implements GameMode, CombatHost, ObjectiveHost, ExitHost, T
   private freeRebootUsed = false
   /** The mission's first down was rebooted for free (`freeReboot`). */
   private firstDownFreeUsed = false
+  /** The first boss's safety net (`sim/bossGuard.ts`): Atlas's one save has
+   *  been spent, and the hardest hit the boss has landed so far. */
+  private guardAtlasUsed = false
+  private guardHardest = 0
+  /** The tutorial's placed level-ups (`sim/tutorialXp.ts`); null elsewhere. */
+  private xpPace: TutorialXpPace | null = null
+  /** The Perfect Block room's wall screen by its door (`MapData.blockRoom`). */
+  private blockScreen: BlockScreen | null = null
+  /** The tutorial's stalker, reward waves, spy cams, cargo pod and scrap pup. */
+  private life: TutorialLife | null = null
   /** Down to the Blaze Master and back up in its arena: it hits at
    *  BLAZE_BOSS_EASED from now on (`revive`). */
   bossEased = false
@@ -726,10 +733,10 @@ export class Mission implements GameMode, CombatHost, ObjectiveHost, ExitHost, T
   private readonly holoDone: HoloProgress = { crateBroken: false, chestOpen: false, learned: this.learnedHere }
   /** The big yellow arrows over the lesson targets (two at most at once). */
   private readonly targetArrows: TargetArrow[] = []
-  /** The slide lesson's freeze: the Stomper held at the top of its leap until
-   *  the player slides; and the leap already held (once per leap). */
+  /** The slide lesson's Stomper in the leap it was cued to (no freeze since
+   *  Event-Analysis 2.1.3: the hologram and the HUD cue show the slide). */
   private slideCue: Enemy | null = null
-  /** The held leap has been answered once: from then a slide counts. */
+  /** The cued leap has landed once: from then a slide counts. */
   private slideCueDone = false
   /** The slide lesson's Stomper in the pounce the lesson sent it on. */
   private slidePouncing: Enemy | null = null
@@ -747,21 +754,6 @@ export class Mission implements GameMode, CombatHost, ObjectiveHost, ExitHost, T
    *  it from leaping, nobody is left shooting at an immortal machine. */
   private slideWaitAt = -1
   private gelHoloOn = false
-  /** The block lesson's freeze: the Trooper's first shot held at the parry
-   *  moment until the player blocks (`cueBlock`); once a mission. */
-  private blockCue: Shot | null = null
-  private blockCueDone = false
-  /** The same freeze for the block room's Rotor Drone (#171): its first
-   *  swoop held just before it rams Flux, until he blocks (`cueSwoop`). */
-  private swoopCue: Enemy | null = null
-  private swoopCueDone = false
-  /** After that block, the shield stays up this long (s) even if the tap was
-   *  already let go: the parry it was promised happens. */
-  private blockCueHold = 0
-  /** After the block lesson's held shot: the rest of the Trooper's volley is
-   *  parried too, the shield held up, and its shots coming home take it
-   *  apart in even thirds (`hitPlayer`, `reflectShare`). */
-  private blockVolley: { e: Enemy; until: number; landed: number } | null = null
   /** The last parried shot: its machine and when (`hitPlayer`). The rest of
    *  that machine's volley, landing within the parry window of it, is parried
    *  by the same press — a Polar Drone's two orbs land together, and the
@@ -952,7 +944,7 @@ export class Mission implements GameMode, CombatHost, ObjectiveHost, ExitHost, T
 
     for (const d of this.map.doors) {
       // The corridor lies on the -dir side of the frame (local Z after the turn).
-      const mesh = buildDoor(th, d.boss, d.dir === 1 ? -1 : 1, !!d.challenge)
+      const mesh = buildDoor(th, d.boss, d.dir === 1 ? -1 : 1, !!d.challenge, !!d.training)
       const [fx, fz] = doorFramePos(d)
       const fy = floorAt(this.nav, (d.i + 0.5) * CELL, (d.j + 0.5) * CELL)
       mesh.root.position.set(fx, fy, fz)
@@ -1160,6 +1152,8 @@ export class Mission implements GameMode, CombatHost, ObjectiveHost, ExitHost, T
     performance.mark('mb:weapons')
     this.lessons = new LessonDirector(this, { guided: !!plan })
     if (plan) this.walk = new Walkthrough(this, plan, chest)
+    if (setup.tutorial) this.xpPace = new TutorialXpPace(profile.level)
+    if (setup.tutorial && plan) this.life = this.makeLife(plan.path, !!setup.snapshot)
     if (setup.snapshot) this.applySnapshot(setup.snapshot)
     // The Wake-Up Call's first seconds (#Event-Analysis): the ship, the ambush,
     // the crash. A resume skips the show; its ambush is in the room at once.
@@ -1242,6 +1236,7 @@ export class Mission implements GameMode, CombatHost, ObjectiveHost, ExitHost, T
     // Lines Atlas says at once, with no queue to load in (#107): warm them now.
     // A lesson's intro (the tutorial's, and the weapon lesson after a Master).
     prefetchVoice('atlas.warn.down')
+    if (setup.tutorial) { prefetchVoice('atlas.warn.bossSave'); prefetchVoice('atlas.warn.bossSaveGel') }
     const lessons: readonly TrainId[] = setup.tutorial ? ['charge', 'block', 'slide', 'gel', 'gap', 'weapon'] : q?.kind === 'story' ? ['weapon'] : []
     for (const id of lessons) { prefetchVoice(`atlas.train.${id}`); prefetchVoice(`atlas.help.${id}`) }
     if (lessons.includes('block')) prefetchVoice('atlas.help.blockMiss')
@@ -1626,15 +1621,12 @@ export class Mission implements GameMode, CombatHost, ObjectiveHost, ExitHost, T
     // A Master's charged blast (#188) is not slid through: only out of reach.
     if (c.iframes > 0 && !chained && !(o.blast && c.slideT > 0)) return 'miss'
     if (this.climb && this.offLevel(e, o.kind, o.fromX, o.fromZ)) return 'miss'
-    // The block lesson's volley: every round of it is a perfect block.
-    const v = this.blockVolley
-    const forced = !!v && !!e && e === v.e && o.blockable && this.time < v.until
     // What a held shield takes off this hit (`blockCut`): 0 = it cannot.
     const cut = blockCut(o, !!e)
-    if (cut > 0 && ((c.blocking && frontal && c.guardBroken <= 0) || forced || chained)) {
+    if (cut > 0 && ((c.blocking && frontal && c.guardBroken <= 0) || chained)) {
       // Only a blockable attack can be parried (a blast is softened at best),
       // and a dash's contact (`parryable`, #172): it stuns the dasher.
-      if ((o.blockable || (o.parryable && !!e && o.kind === 'melee')) && (forced || chained || this.time - c.blockPressedAt <= win)) {
+      if ((o.blockable || (o.parryable && !!e && o.kind === 'melee')) && (chained || this.time - c.blockPressedAt <= win)) {
         // ── PARRY ──
         this.hitStop = Math.max(this.hitStop, 0.14)
         this.shake(0.25)
@@ -1660,15 +1652,8 @@ export class Mission implements GameMode, CombatHost, ObjectiveHost, ExitHost, T
         // The counter: the shield drops so the stunned machine can be shot
         // at once, with the button still down (the firing waits on
         // `!blocking`). A fresh press raises it again.
-        if (forced) {
-          // The volley's rounds keep coming: the shield stays up for each,
-          // and a beat after the last, so every reflection is seen.
-          this.blockCueHold = VOLLEY_SHIELD
-          c.blocking = true
-        } else {
-          c.riposteT = RIPOSTE
-          c.blocking = false
-        }
+        c.riposteT = RIPOSTE
+        c.blocking = false
         this.vm.barrier.impact('parry')
         this.coach.use('parry')
         this.walk?.noteBlock()
@@ -1709,6 +1694,7 @@ export class Mission implements GameMode, CombatHost, ObjectiveHost, ExitHost, T
     if (this.setup.tutorial) taken *= 0.6
     taken = Math.max(1, Math.round(taken))
     this.lastHitCause = e?.boss ? 'boss' : e ? 'machine' : o.hazard ? 'hazard' : 'other'
+    if (e?.boss) this.guardHardest = Math.max(this.guardHardest, taken)
     c.hp -= taken
     c.iframes = 0.8
     // A barrel or a press flattens him like a cartoon (#280, #116): no jolt, no shake.
@@ -1843,6 +1829,7 @@ export class Mission implements GameMode, CombatHost, ObjectiveHost, ExitHost, T
 
   private checkDown(): void {
     const c = this.combat
+    if (this.firstBossGuard()) return
     if (c.hp > 0) return
     if (this.stats.lastStand && !c.lastStandUsed) {
       c.lastStandUsed = true
@@ -1853,6 +1840,46 @@ export class Mission implements GameMode, CombatHost, ObjectiveHost, ExitHost, T
     }
     c.hp = 0
     this.onPlayerDown()
+  }
+
+  /** The first boss fight: the tutorial's Core Master standing, its fight on. */
+  get firstBossFight(): boolean {
+    const b = this.boss
+    return !!this.setup.tutorial && this.bossStarted && !!b && b.state !== 'dead' && !this.finished
+  }
+
+  /**
+   * The first boss's safety net (`sim/bossGuard.ts`), after every hit: in
+   * danger, a gel from the pack goes in on its own; with none left, Atlas
+   * repairs him once. True when it caught a down (health was gone).
+   */
+  private firstBossGuard(): boolean {
+    const c = this.combat
+    if (c.dead || !this.firstBossFight) return false
+    const act = guardAction({ hp: c.hp, maxHp: c.maxHp, tanks: profile.inv.tanks, atlasUsed: this.guardAtlasUsed, hardest: this.guardHardest })
+    if (!act) return false
+    const caught = c.hp <= 0
+    if (caught) c.hp = 1
+    if (act === 'gel') {
+      // `useTank` refuses outside play; the hit that got here was in play.
+      if (!this.useTank()) { if (caught) c.hp = 0; return false }
+      pushHud({ t: 'toast', key: 'combat.autoGel', color: '#8dff7a' })
+    } else {
+      this.guardAtlasUsed = true
+      c.hp = c.maxHp
+      c.power = c.maxPower
+      hud.gelFrom01 = 0
+      hud.gelUse++
+      this.fx.riseRing(this.player.x, this.player.y + 0.1, this.player.z, '#8dff7a', 0.9, 20)
+      pushHud({ t: 'flash', color: '#8dff7a', strength: 0.35 })
+      sfx('tank')
+      this.atlas?.sayNow('warn.bossSave')
+      this.atlas?.say('warn.bossSaveGel')
+    }
+    c.iframes = Math.max(c.iframes, 1.5)
+    playtest.bossGuard(act)
+    this.dirty = true
+    return caught
   }
 
   // ─── The climb (`sim/climb.ts`): heights ────────────────────────────────────
@@ -1926,7 +1953,11 @@ export class Mission implements GameMode, CombatHost, ObjectiveHost, ExitHost, T
     const c = this.combat
     const p = this.player
     const cl = this.climb!
-    const dmg = Math.max(1, Math.round(c.maxHp * cl.pitCost * (this.blazeStage ? blazeRelief(c.hp / c.maxHp) : 1)))
+    let dmg = Math.max(1, Math.round(c.maxHp * cl.pitCost * (this.blazeStage ? blazeRelief(c.hp / c.maxHp) : 1)))
+    // The tutorial's pits lift him back out, never take him down (Event-Analysis
+    // 2.1.3: 43 cliff-hall falls ended on the defeat screen). Its boss arena
+    // has its own net (`firstBossGuard`).
+    if (this.setup.tutorial) dmg = Math.max(0, Math.min(dmg, c.hp - 1))
     this.lastHitCause = 'fall'
     c.hp -= dmg
     sfx('hurt')
@@ -2104,7 +2135,17 @@ export class Mission implements GameMode, CombatHost, ObjectiveHost, ExitHost, T
     }
     this.objects.onEnemyKilled(e)
     this.sky?.onKilled(e)
-    this.gainXp(xp)
+    this.life?.onKill(e)
+    const pace = this.xpPace
+    if (pace && !e.boss) {
+      this.gainXp(pace.give(profile.level, profile.hero.xp, xp))
+      // The first Hardhat down: level 2 (Event-Analysis 2.1.3).
+      if (e.kind === 'hardhat') this.gainXp(pace.firstHardhat(profile.level, profile.hero.xp))
+    } else {
+      this.gainXp(xp)
+      // The boss fell: the XP the pacing held back.
+      if (pace && e.boss) this.gainXp(pace.release())
+    }
     this.dirty = true
     this.maybeKillCam(e)
   }
@@ -2530,6 +2571,60 @@ export class Mission implements GameMode, CombatHost, ObjectiveHost, ExitHost, T
     this.toughen(e)
     this.enemies.push(e)
     this.scene.add(e.root, e.shadow, e.ring)
+  }
+
+  /** The tutorial's living world (`sim/tutorialLife.ts`), fed by the mission. */
+  private makeLife(path: number[], resumed: boolean): TutorialLife {
+    const self = this
+    return new TutorialLife({
+      scene: this.scene, fx: this.fx, map: this.map, nav: this.nav,
+      get enemies() { return self.enemies },
+      get player() { return self.player },
+      enemyLevel: this.setup.enemyLevel,
+      world: this,
+      sfx: (n, x, z) => self.sfx(n, x, z),
+      shake: (a) => self.shake(a),
+      say: (l) => { self.atlas?.say(l) },
+      addEnemy: (e) => self.addEnemy(e),
+      spawnPickup: (k, v, x, y, z) => self.spawnPickup(k, v, x, y, z),
+      stamp: (key, x, y, z) => pushHud({ t: 'kranck', x, y, z, key }),
+      toast: (key, params, color) => pushHud({ t: 'toast', key, params, color }),
+      crates: () => self.crates(),
+      lessonCrate: () => self.lessons.lessonCrate,
+      seen: (k) => profile.world.seen.includes(k),
+      mark: (k) => {
+        if (!profile.world.seen.includes(k)) profile.world.seen.push(k)
+        saveProfile()
+      },
+      showCams: (c) => { hud.spyCams = c }
+    }, path, resumed)
+  }
+
+  /**
+   * The golem room's call for help (Event-Analysis 2.1.3): a golem marked
+   * `callsDrone` under GOLEM_CALL_AT of its health brings one Burst Drone in,
+   * GOLEM_CALL_UP metres over it, sinking to its hover height (`Enemy.sinking`)
+   * before it opens fire. Once per golem.
+   */
+  private stepGolemCall(): void {
+    for (const g of this.enemies) {
+      if (!g.callsDrone || g.calledDrone || g.state === 'dead' || g.dormant || g.hp > g.maxHp * GOLEM_CALL_AT) continue
+      g.calledDrone = true
+      const e = createEnemy('heli', this.setup.enemyLevel, g.x, g.z, g.room, { burst: true })
+      e.hp = e.maxHp = Math.round(e.maxHp * TUTORIAL_HP_MUL)
+      e.floor = g.floor ?? 0
+      e.y = e.def.fly + GOLEM_CALL_UP
+      e.sinking = true
+      // Awake and on its way in: no idle look-round up there.
+      e.awake = true
+      e.state = 'engage'
+      e.st = 0
+      e.leash = g.leash
+      e.yaw = Math.atan2(this.player.x - g.x, this.player.z - g.z)
+      this.addEnemy(e)
+      this.fx.riseRing(g.x, (g.floor ?? 0) + GOLEM_CALL_UP, g.z, '#b07aff', 0.9, 16)
+      this.sfx('beamIn', g.x, g.z)
+    }
   }
 
   /**
@@ -2998,6 +3093,25 @@ export class Mission implements GameMode, CombatHost, ObjectiveHost, ExitHost, T
   /** A tutorial door opened (`Walkthrough`): the playtest's lesson row. */
   gatePassed(room: number, waived: boolean, seconds: number): void {
     playtest.lessonGate(room, waived, seconds)
+    const g = this.walk?.plan.gates.find(x => x.room === room)
+    if (g) this.life?.onGatePassed(room, g.steps, g.door)
+    // The shutter to the boss opens (the last gate): the second level-up, if
+    // every machine on the way is down (Event-Analysis 2.1.3).
+    const plan = this.walk?.plan
+    const pace = this.xpPace
+    if (pace && plan && room === plan.gates[plan.gates.length - 1]?.room) {
+      const all = this.wayCleared(plan.path)
+      playtest.tutorialSweep(all)
+      this.gainXp(pace.beforeBoss(profile.level, profile.hero.xp, all))
+    }
+  }
+
+  /** Every machine on the walkthrough's path is down: the fights, the lessons'
+   *  machines and the stand-ins (not the fixtures, the lesson drones or the
+   *  rooms off the path). */
+  private wayCleared(path: readonly number[]): boolean {
+    const on = new Set(path)
+    return !this.enemies.some(e => on.has(e.room) && e.state !== 'dead' && !e.boss && !e.fixture && !e.hold && !e.sky && !e.bonus)
   }
 
   /** Slam a door that already opened (the gel trap's lockdown): held like a
@@ -3578,7 +3692,6 @@ export class Mission implements GameMode, CombatHost, ObjectiveHost, ExitHost, T
     } else if (hud.phase === 'play') {
       if (this.chargeShow) this.stepChargeShow(dt)
       this.updatePlayer(dt, first)
-      if (this.blockVolley) this.stepBlockVolley()
     } else if (hud.phase === 'dead') {
       this.stepDead(dt, rawDt)
     } else if (hud.phase === 'beamOut') {
@@ -3705,6 +3818,8 @@ export class Mission implements GameMode, CombatHost, ObjectiveHost, ExitHost, T
     // the walls could not finish it, and so never beam out).
     if (this.lessons.weaponLive) this.combat.we = this.combat.maxWe
     this.walk?.update(lt.playing, hud.combat)
+    if (this.setup.tutorial && lt.playing) this.stepGolemCall()
+    this.life?.update(dt, lt.playing)
     this.stepTraining(lt.playing, dt)
     this.sky?.update(dt, lt.playing)
     this.training.update(this.time, lt.playing)
@@ -3777,40 +3892,6 @@ export class Mission implements GameMode, CombatHost, ObjectiveHost, ExitHost, T
    *  shot's own clock move. */
   private stepFreeze(dt: number, first: boolean): void {
     const pressed = first && this.input.anyPressed
-    // The slide lesson's held leap: only a slide lets it land (the slide
-    // itself happens on the next step, its press kept for it).
-    if (this.slideCue && this.freeze.shot?.kind === 'lesson') {
-      if (first && this.input.slideQueued) {
-        // The slide must happen: no cooldown or empty power can eat it.
-        this.combat.slideCd = 0
-        this.combat.power = this.combat.maxPower
-        // The dodge asked for always works: nothing of this landing touches
-        // him, even hopping back toward where it was aimed.
-        const e = this.slideCue
-        const air = hopperLeapTime(Math.hypot(e.tx - e.sx, e.tz - e.sz))
-        this.combat.iframes = Math.max(this.combat.iframes, air - e.st + 0.25)
-        this.slideCue = null
-        this.slideCueDone = true
-        hud.slideCue = false
-        this.freeze.end()
-        this.writeHud()
-        return
-      }
-    }
-    // The block lesson's held shot: only a block lets it land, as a parry.
-    if (this.blockCue && this.freeze.shot?.kind === 'lesson') {
-      if (first && this.input.blockPressed) {
-        this.releaseBlockCue()
-        return
-      }
-    }
-    // The block room's held Rotor Drone: only a block lets it ram, parried.
-    if (this.swoopCue && this.freeze.shot?.kind === 'lesson') {
-      if (first && this.input.blockPressed) {
-        this.releaseSwoopCue()
-        return
-      }
-    }
     const ended = this.freeze.update(dt, pressed)
     this.fx.update(dt)
     this.system.rubble.update(dt, this.nav)
@@ -3920,11 +4001,13 @@ export class Mission implements GameMode, CombatHost, ObjectiveHost, ExitHost, T
   // ─── Training host (`sim/training.ts`) ──────────────────────────────────
 
   /**
-   * The slide lesson's held leap (#266): while the slide is still to learn,
-   * every leap of the room's Stomper that would land on Flux freezes at its
-   * top, the view on it, and only a slide lets it come down (`stepFreeze`).
-   * The HUD points three yellow arrows at the slide input meanwhile
-   * (`hud.slideCue`).
+   * The slide lesson's leap (#266): while the slide is still to learn, the
+   * Stomper's leap at Flux points three yellow arrows at the slide input
+   * (`hud.slideCue`) from its top to its landing. Time no longer stops for it
+   * (Event-Analysis 2.1.3: the frozen cue lost players more than it taught;
+   * the room's hologram shows the slide, its keys over its head): the first
+   * leap ends the Stomper's shield, so a player who never slides can still
+   * fight it down.
    */
   private stepSlideCue(e: Enemy): void {
     // Awake but never leaping (boxed in, pinned, anything): the shield lifts,
@@ -3936,20 +4019,17 @@ export class Mission implements GameMode, CombatHost, ObjectiveHost, ExitHost, T
         this.slideWaitAt = -1
       }
     } else this.slideWaitAt = -1
-    if (this.slideCued && this.slideCued.state !== 'act') this.slideCued = null
+    if (this.slideCued && this.slideCued.state !== 'act') {
+      // The leap landed: its arrows go, and the shield with the first one.
+      this.slideCued = null
+      this.slideCue = null
+      this.slideCueDone = true
+      if (!this.slideMissed) hud.slideCue = false
+    }
     if (e.state !== 'act' || e.st < SLIDE_CUE_AT * hopperLeapTime(Math.hypot(e.tx - e.sx, e.tz - e.sz)) || this.slideCued === e || this.training.done.has('slide')) return
     this.slideCued = e
     this.slideCue = e
     hud.slideCue = true
-    // The view goes up to it: the leap, held overhead, is the lesson.
-    const p = this.player
-    const ey = e.y + (e.floor ?? 0) + e.def.aimY
-    p.yaw = Math.atan2(-(e.x - p.x), -(e.z - p.z))
-    p.pitch = Math.max(PITCH_MIN, Math.min(PITCH_MAX, Math.atan2(ey - (p.y + EYE_H), Math.max(0.8, Math.hypot(e.x - p.x, e.z - p.z)))))
-    this.startFreeze({
-      kind: 'lesson', dur: Infinity, frame: 'fp', skippable: false, fx: '',
-      tx: e.x, ty: e.y + (e.floor ?? 0) + e.def.aimY, tz: e.z
-    })
   }
 
   /**
@@ -4038,80 +4118,14 @@ export class Mission implements GameMode, CombatHost, ObjectiveHost, ExitHost, T
   }
 
   /**
-   * The block lesson's held shot (`CombatHost.cueBlock`): the Trooper's first
-   * shot at Flux, while the block is still to learn, stops in the air at the
-   * moment a block would parry it, the view on it; the HUD bounces the block
-   * input under yellow arrows (touch) or shows the right mouse button
-   * pressing (desktop) — `hud.blockCue` — and only a block lets time run on.
-   */
-  cueBlock(s: Shot, eta: number): boolean {
-    if (!this.walk || this.blockCueDone || this.blockCue || this.freeze.active) return false
-    if (this.training.id !== 'block' || this.training.done.has('block')) return false
-    const e = s.source
-    if (!e || e.kind !== 'trooper' || eta > BLOCK_CUE_ETA) return false
-    this.blockCue = s
-    this.blockCueDone = true
-    hud.blockCue = true
-    // The view on the shot (and the Trooper behind it): the shield must face it.
-    const p = this.player
-    p.yaw = Math.atan2(-(e.x - p.x), -(e.z - p.z))
-    p.pitch = Math.max(PITCH_MIN, Math.min(PITCH_MAX, Math.atan2(s.y - (p.y + EYE_H), Math.max(0.8, Math.hypot(s.x - p.x, s.z - p.z)))))
-    this.startFreeze({ kind: 'lesson', dur: Infinity, frame: 'fp', skippable: false, fx: '', tx: s.x, ty: s.y, tz: s.z })
-    return true
-  }
-
-  /**
-   * The block room's Rotor Drone (#171, `World.cueSwoop`): its first swoop
-   * at Flux stops in the air a moment before it rams him, the view on it,
-   * the block input cued (`hud.blockCue`) as for the Trooper's shot — a
-   * drone's ram is parried too — and only a block lets time run on. Once a
-   * mission.
-   */
-  cueSwoop(e: Enemy, eta: number): boolean {
-    if (!this.walk?.active || this.swoopCueDone || this.swoopCue || this.blockCue || this.freeze.active) return false
-    if (e.kind !== 'heli' || eta > BLOCK_CUE_ETA) return false
-    const g = this.walk.current
-    if (!g || !g.steps.includes('block') || e.room !== g.room) return false
-    this.swoopCue = e
-    this.swoopCueDone = true
-    hud.blockCue = true
-    const p = this.player
-    p.yaw = Math.atan2(-(e.x - p.x), -(e.z - p.z))
-    p.pitch = Math.max(PITCH_MIN, Math.min(PITCH_MAX, Math.atan2(e.y - (p.y + EYE_H), Math.max(0.8, Math.hypot(e.x - p.x, e.z - p.z)))))
-    this.startFreeze({ kind: 'lesson', dur: Infinity, frame: 'fp', skippable: false, fx: '', tx: e.x, ty: e.y, tz: e.z })
-    return true
-  }
-
-  /** The block came: the shield up and fresh, and time runs again — the
-   *  drone rams inside the parry window and is stunned. */
-  private releaseSwoopCue(): void {
-    const c = this.combat
-    this.swoopCue = null
-    hud.blockCue = false
-    c.power = c.maxPower
-    c.guardBroken = 0
-    c.riposteT = 0
-    c.hurtT = 0
-    c.slideT = 0
-    c.blockPressedAt = this.time
-    this.blockCueHold = BLOCK_CUE_HOLD
-    this.freeze.end()
-    this.writeHud()
-  }
-
-  /**
-   * The block room's Trooper takes nothing from Flux until the perfect block
-   * is learned (`CombatHost.lessonShield`): shot down from across the room
-   * before its first shot ever came, there was nothing left to block, and
-   * the room's door (which wants the shield raised and the Trooper down)
-   * stayed shut. Its own shots, parried back at it, finish it after.
+   * A lesson's machine takes nothing from Flux (`CombatHost.lessonShield`):
+   * the slide room's Stomper until its first leap (`slideShield`). The block
+   * Trooper's own shield went with the block lesson's freeze (Event-Analysis
+   * 2.1.3): the Perfect Block room's Trooper has three times the health instead.
    */
   lessonShield(e: Enemy): boolean {
     if (!this.walk?.active) return false
-    const g = this.walk.current
-    if (e.kind === 'hopper') return this.slideShield(e)
-    if (e.kind !== 'trooper' || this.training.done.has('block')) return false
-    return !!g && g.steps.includes('block') && e.room === g.room
+    return e.kind === 'hopper' && this.slideShield(e)
   }
 
   /**
@@ -4124,42 +4138,6 @@ export class Mission implements GameMode, CombatHost, ObjectiveHost, ExitHost, T
     if (this.slideCueDone || this.training.done.has('slide')) return false
     const g = this.walk?.current
     return !!g && g.steps.includes('slide') && e.room === g.room
-  }
-
-  /** The block came: the shield up and fresh, the shot set on its last
-   *  stretch straight at Flux's front, and time runs again — it lands inside
-   *  the parry window and flies back at the Trooper. The press stays for the
-   *  next step (no `consumeEdges`). */
-  private releaseBlockCue(): void {
-    const s = this.blockCue!
-    const c = this.combat
-    const p = this.player
-    this.blockCue = null
-    hud.blockCue = false
-    c.power = c.maxPower
-    c.guardBroken = 0
-    c.riposteT = 0
-    c.hurtT = 0
-    c.slideT = 0
-    c.blockPressedAt = this.time
-    this.blockCueHold = BLOCK_CUE_HOLD
-    if (s.source) this.blockVolley = { e: s.source, until: this.time + VOLLEY_FOR, landed: 0 }
-    if (s.active && s.source) {
-      const sp = Math.hypot(s.vx, s.vy, s.vz) || 1
-      const ex = s.source.x - p.x
-      const ez = s.source.z - p.z
-      const el = Math.hypot(ex, ez) || 1
-      const d = sp * BLOCK_CUE_ETA * 0.5
-      const y = p.y + EYE_H - 0.45
-      s.x = s.px = p.x + (ex / el) * d
-      s.z = s.pz = p.z + (ez / el) * d
-      s.y = s.py = y
-      s.vx = -(ex / el) * sp
-      s.vy = 0
-      s.vz = -(ez / el) * sp
-    }
-    this.freeze.end()
-    this.writeHud()
   }
 
   /**
@@ -4215,26 +4193,6 @@ export class Mission implements GameMode, CombatHost, ObjectiveHost, ExitHost, T
     if (ph === 'done') this.chargeShow = null
   }
 
-  /** CombatHost: the volley's rounds coming home to its Trooper take it
-   *  apart in even thirds — the last one is its end, a normal death. */
-  reflectShare(_s: Shot, e: Enemy): number | undefined {
-    const v = this.blockVolley
-    if (!v || e !== v.e) return undefined
-    v.landed++
-    return Math.max(0, (VOLLEY_ROUNDS - v.landed) / VOLLEY_ROUNDS)
-  }
-
-  /** Per step: the volley over (its window passed, no round of it still on
-   *  its way home): a Trooper a stray round left standing goes down too. */
-  private stepBlockVolley(): void {
-    const v = this.blockVolley
-    if (!v || this.time < v.until) return
-    if (this.system.shots.some(s => s.active && s.kind === 'reflect' && s.homing === v.e)) return
-    this.blockVolley = null
-    const e = v.e
-    if (e.state === 'dead') return
-    this.system.damageEnemy(e, e.hp, { crit: false, charge: 2, fromX: this.player.x, fromZ: this.player.z, x: e.x, y: e.y + e.def.aimY, z: e.z, color: '#7ff4ff', share: 0 })
-  }
 
   /** The checklist's tap on an open lesson: point the way for a while. */
   pointToLesson(id: TrainId): void {
@@ -4303,6 +4261,7 @@ export class Mission implements GameMode, CombatHost, ObjectiveHost, ExitHost, T
     const gel = walk.plan.gel
     if (gel) this.lessonSpots.set('gel', { x: cellCenter(gel.spot.i), y: 0, z: cellCenter(gel.spot.j) })
     this.buildHolograms()
+    this.buildBlockRoom()
     // (The start pad's door used to hide behind a wall until the charge
     // lesson was done. #Event-Analysis 2026-12-05: the walled-in pad was the
     // Fit test's top quit point, so the pad's door is in sight from the
@@ -4725,6 +4684,7 @@ export class Mission implements GameMode, CombatHost, ObjectiveHost, ExitHost, T
     this.stepTrainingBeats(playing)
     this.stepExitRoom(playing, dt)
     if (playing) this.stepHolograms(dt)
+    this.stepBlockRoom(dt)
   }
 
   private stepTrainingBeats(playing: boolean): void {
@@ -4862,6 +4822,35 @@ export class Mission implements GameMode, CombatHost, ObjectiveHost, ExitHost, T
     return { x: s.x + fx * d - rx * 0.2, z: s.z + fz * d - rz * 0.2, yaw: Math.atan2(-rz, rx) }
   }
 
+  /**
+   * The tutorial's optional Perfect Block room (Event-Analysis 2.1.3): the
+   * wall screen by its door in the Shield hall (the move on a loop, "Perfect
+   * block" under it), and the block hologram inside, by the Trooper it is
+   * tried on.
+   */
+  private buildBlockRoom(): void {
+    const br = this.map.blockRoom
+    if (!br) return
+    const sc = new BlockScreen()
+    sc.place(this.scene, br.screen.x, Math.max(0, floorAt(this.nav, br.screen.x, br.screen.z - 1)) + br.screen.y, br.screen.z, br.screen.yaw)
+    this.blockScreen = sc
+    this.addHolo('block', br.room, br.holo.x, br.holo.z, br.holo.yaw)
+  }
+
+  /** Per step: the screen plays while Flux is in the hall or the room; the
+   *  door's beacons breathe cyan. */
+  private stepBlockRoom(dt: number): void {
+    const br = this.map.blockRoom
+    const sc = this.blockScreen
+    if (!br || !sc) return
+    const d = this.map.doors[br.door]
+    const here = roomAt(this.map, this.player.x, this.player.z)
+    const near = !!d && (here === d.from || here === d.to || Math.hypot(this.player.x - sc.root.position.x, this.player.z - sc.root.position.z) < 14)
+    sc.update(dt, near, hud.device === 'touch' ? 'touch' : 'mouse')
+    const beacon = d ? this.doors.find(x => x.id === d.id)?.mesh.beacon : undefined
+    if (beacon && near) beacon.color.setRGB(0.5, 0.96, 1).multiplyScalar(0.55 + 0.45 * Math.sin(this.time * 4) ** 2)
+  }
+
   private addHolo(id: HoloId, room: number, x: number, z: number, yaw: number, weaponColor?: string, weapon?: WeaponId): void {
     const holo = new LessonHologram(id, { weaponColor, weapon, theme: this.theme })
     holo.place(this.scene, x, Math.max(0, floorAt(this.nav, x, z)), z, yaw)
@@ -4929,9 +4918,9 @@ export class Mission implements GameMode, CombatHost, ObjectiveHost, ExitHost, T
   /** Does a slide tick the slide lesson off? In the tutorial, only one made
    *  in the lesson (`Training.counts`); anywhere else, any. */
   private slideCounts(): boolean {
-    // In the lesson, only the slide that answers the held leap (#105 note:
-    // a slide made before any leap ticked it off, so it never froze).
-    if (this.walk && this.training.id === 'slide' && !this.training.done.has('slide')) return this.slideCueDone || this.slideMissed
+    // In the lesson, only a slide under (or after) the Stomper's first leap
+    // (#105 note: a slide made before any leap ticked it off unseen).
+    if (this.walk && this.training.id === 'slide' && !this.training.done.has('slide')) return !!this.slideCue || this.slideCueDone || this.slideMissed
     return !this.walk || this.training.counts('slide')
   }
 
@@ -5460,8 +5449,7 @@ export class Mission implements GameMode, CombatHost, ObjectiveHost, ExitHost, T
       this.walk?.noteBlock()
     }
     c.riposteT = Math.max(0, c.riposteT - dt)
-    this.blockCueHold = Math.max(0, this.blockCueHold - dt)
-    c.blocking = (inp.blockHeld || this.blockCueHold > 0) && c.riposteT <= 0 && c.guardBroken <= 0 && c.slideT <= 0 && c.hurtT <= 0
+    c.blocking = inp.blockHeld && c.riposteT <= 0 && c.guardBroken <= 0 && c.slideT <= 0 && c.hurtT <= 0
 
     // ── Fire / charge (MegaMan: shoot on press, charge while held) ──
     // A fumble's flailing arm neither fires nor charges (`sim/fumble.ts`).
@@ -7130,6 +7118,9 @@ export class Mission implements GameMode, CombatHost, ObjectiveHost, ExitHost, T
     this.disposed = true
     this.opening?.dispose()
     this.opening = null
+    this.life?.dispose()
+    this.life = null
+    hud.spyCams = []
     playtest.setLiveMission(null)
     this.warmRt?.dispose()
     this.warmRt = null
@@ -7137,6 +7128,8 @@ export class Mission implements GameMode, CombatHost, ObjectiveHost, ExitHost, T
     hud.slideCue = false
     hud.blockCue = false
     hud.chargeShow = ''
+    this.blockScreen?.dispose()
+    this.blockScreen = null
     for (const c of this.roomCranes) c.dispose()
     this.roomCranes = []
     this.storyScene?.skip()

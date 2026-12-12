@@ -28,6 +28,7 @@
 import { track } from '@/use/useAnalytics'
 import { pokiMeasure } from '@/utils/pokiPlugin'
 import { isPoki } from '@/use/useUser'
+import { gameplayReportedLive, onGameplayOpened } from '@/use/useGameplayLifecycle'
 import type { Quest } from '@/game/data/quests'
 
 /** What took Flux down. `fall`: a pit off the level's edge. */
@@ -107,6 +108,27 @@ const milestone = (category: string, what: string): void => {
   measure(category, what, 'complete')
 }
 
+/**
+ * A milestone sent only inside an open gameplay bracket (2.1.3 Section 5): the
+ * tutorial's `lesson|r<room>-*` rows reached Poki only when a door had held
+ * Flux 60 s or more, while every gel row arrived. The doors that open within a
+ * minute open moments after a kill-cam, a lesson card or a level-up closes,
+ * when the bracket may still be shut. A row asked for then waits for the next
+ * gameplay start (in order, at most PENDING_MAX).
+ */
+const PENDING_MAX = 16
+const pending: Array<[string, string]> = []
+const milestoneLive = (category: string, what: string): void => {
+  if (gameplayReportedLive()) milestone(category, what)
+  else if (pending.length < PENDING_MAX) pending.push([category, what])
+}
+onGameplayOpened(() => {
+  while (pending.length) {
+    const [c, w] = pending.shift()!
+    milestone(c, w)
+  }
+})
+
 // ─── The game's hooks ───────────────────────────────────────────────────────
 
 /** A mission was built and entered. */
@@ -153,7 +175,11 @@ export const missionRoom = (room: number): void => {
 export const lessonGate = (room: number, waived: boolean, seconds: number): void => {
   const where = room < 0 ? 'gel' : `r${room}`
   track('lesson_gate', { room, waived, seconds })
-  milestone('lesson', `${where}-${waived ? 'waived' : 'done'}-${lessonBucket(seconds)}`)
+  const how = `${waived ? 'waived' : 'done'}-${lessonBucket(seconds)}`
+  milestoneLive('lesson', `${where}-${how}`)
+  // The same row under a category of its own per door (a diagnostic: if these
+  // arrive and the shared ones do not, the loss is per category, not timing).
+  milestoneLive(`lesson-${where}`, how)
 }
 
 /** The start gate ("Tap to start") went up, and was pressed after `seconds`
@@ -178,6 +204,20 @@ export const defeatChoice = (kind: 'free' | 'retry' | 'tank' | 'ad' | 'retreat')
   const key = current?.key ?? 'none'
   track('defeat_choice', { mission: key, kind })
   milestone('defeat', `${key}-${kind}`)
+}
+
+/** The first boss's safety net caught him (`sim/bossGuard.ts`): a gel used
+ *  on its own, or Atlas's one save. */
+export const bossGuard = (how: 'gel' | 'atlas'): void => {
+  track('boss_guard', { how })
+  milestone('boss-guard', how)
+}
+
+/** The tutorial's shutter opened: every machine on the way down or not (the
+ *  second level-up's condition, `sim/tutorialXp.ts`). */
+export const tutorialSweep = (all: boolean): void => {
+  track('tutorial_sweep', { all })
+  milestone('sweep', all ? 'all' : 'missed')
 }
 
 /** A commercial break played before a mission. */
@@ -303,6 +343,7 @@ export const __resetPlaytestLog = (): void => {
   session.played = 0
   session.alive = 0
   roomsSeen.clear()
+  pending.length = 0
   current = null
   lastKey = ''
   live = null

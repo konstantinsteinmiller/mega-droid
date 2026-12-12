@@ -20,9 +20,10 @@ import type { Enemy } from '@/game/sim/world'
 // The real rigs bake canvas textures jsdom cannot draw: a plain record is all
 // the walkthrough and the spawner need from a machine.
 vi.mock('@/game/sim/enemies', () => ({
-  createEnemy: (kind: string, level: number, x: number, z: number, room: number, opts: { elite?: boolean } = {}) => ({
+  createEnemy: (kind: string, level: number, x: number, z: number, room: number, opts: { elite?: boolean; burst?: boolean } = {}) => ({
     id: Math.random(), kind, level, x, z, y: 0, room, elite: !!opts.elite, hp: 30, maxHp: 30, state: 'idle',
-    awake: false, boss: false, yaw: 0, def: { aimY: 0, hitR: 0.5 }
+    awake: false, boss: false, yaw: 0, def: { aimY: 0, hitR: 0.5 },
+    ...(opts.burst ? { burst: true, nameKey: 'enemy.burstHeli' } : {})
   })
 }))
 
@@ -1268,7 +1269,7 @@ describe('the scripted cast', () => {
     expect(LESSON_OF.chest).toBeUndefined()
   })
 
-  it('the built tutorial casts its fighting rooms itself: the pad ambush, two rotor drones, a wheel and a Trooper, a crate golem', async () => {
+  it('the built tutorial casts its fighting rooms itself: the pad ambush, a hall Trooper, Burst Drones, a wheel and a Trooper, a crate golem that calls for help, the cliff Hardhat and Guardroid', async () => {
     const { generateWakeUpCall } = await import('@/game/world/stages/tutorial')
     const map = generateWakeUpCall(1)
     const plan = planWalkthrough(map)
@@ -1290,10 +1291,25 @@ describe('the scripted cast', () => {
     expect(kinds(8)).toEqual(['roller', 'trooper'])
     expect(kinds(9)).toEqual(['golem'])
     expect(kinds(10)).toEqual([])
-    // The block lesson's Trooper keeps its spot (#270); nothing else is rooted.
+    // (Event-Analysis 2.1.3) The Shield hall: a plain Trooper fight. The
+    // Crossing hall: a Wall Cannon and two Burst Drones (violet, ranged). The
+    // cliff hall: a Hardhat that lowers the bridges and the Guardroid.
+    expect(kinds(3)).toEqual(['trooper'])
+    const crossing = enemies.filter(e => e.room === plan.gates[4]!.room)
+    expect(crossing.map(e => e.kind).sort()).toEqual(['heli', 'heli', 'turret'])
+    expect(crossing.filter(e => e.burst).length).toBe(2)
+    expect(crossing.find(e => e.burst)!.nameKey).toBe('enemy.burstHeli')
+    expect(kinds(11)).toEqual(['brute', 'hardhat'])
+    expect(enemies.filter(e => e.opensBridge).map(e => e.kind)).toEqual(['hardhat'])
+    expect(enemies.filter(e => e.callsDrone).map(e => e.kind)).toEqual(['golem'])
+    // The Perfect Block room's Trooper keeps its spot, three times as tough as
+    // the Shield hall's, and nothing else is rooted.
     const rooted = enemies.filter(e => e.rooted)
     expect(rooted.map(e => e.kind)).toEqual(['trooper'])
-    expect(rooted[0]!.room).toBe(plan.gates.find(g => g.steps.includes('block'))!.room)
+    expect(rooted[0]!.room).toBe(map.blockRoom!.room)
+    const hall = enemies.find(e => e.room === plan.gates[3]!.room)!
+    expect(rooted[0]!.maxHp).toBe(Math.round(hall.maxHp * 3))
+    expect(plan.path).not.toContain(map.blockRoom!.room)
   })
 
   it('holds every machine in its own room (one wandered back and kept a gate shut)', async () => {

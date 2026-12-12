@@ -46,6 +46,9 @@ export default {
     'lastStand': '不屈！系统已重启。',
     'weak': '弱点！',
     'kranck': 'KRANCK!',
+    'autoGel': '已使用修理凝胶！',
+    'double': '双杀！',
+    'triple': '三杀！',
     'tooWeak': '太弱了！',
     'dizzy': '眩晕！',
     'dodge': '闪避！',
@@ -94,6 +97,8 @@ export default {
     'brute': '守卫机兵',
     'turret': '墙炮',
     'golem': '木箱魔像',
+    'burstHeli': '连射无人机',
+    'spyCam': '间谍摄像头',
     'elite': '精英',
     'level': '{n}级'
   },
@@ -310,6 +315,10 @@ export default {
     'gelTouch': '点击绿色的修理凝胶按钮：让你完全恢复。'
   },
   'walk': {
+    'spyCam': '间谍摄像头已击落！{n}/{of}',
+    'visorUnlocked': '已解锁维克斯红面罩涂装！',
+    'pupFreed': '你救出了一只废铁小狗！',
+    'yip': '汪！',
     'finishLessonOn': '完成{weapon}的课程',
     'finishTutorial': '请先完成教程',
     'finishLesson': '完成这一课',
@@ -785,6 +794,9 @@ export default {
       'gel': '凝胶。',
       'criticalFirst': '危急！快后撤！',
       'critical': '危急！',
+      'bossSave': '你可别在这儿倒下！',
+      'bossSaveGel': '再给你一次机会，我替你用了一个治疗包！',
+      'stalk': '它知道我们来了。',
       'noGel': '凝胶用完了。稳着点。',
       'weLow': '武器能量偏低。臂炮不耗能。',
       'weEmpty': '能量见底了。',
@@ -1051,6 +1063,9 @@ export default {
     'todo': '尚未完成',
     'done': '已完成',
     'checklist': '教程',
+    'screen': {
+      'block': '完美格挡',
+    },
     'name': {
       'weapon': '武器课',
       'gap': '跨越缺口教程',

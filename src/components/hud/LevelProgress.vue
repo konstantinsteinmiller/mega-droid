@@ -6,6 +6,11 @@
       span.done(:style="{ width: at }")
       img.flux(:src="FLUX_HEAD" alt="" draggable="false" :style="{ left: at }")
     MasterPortrait.goal(:id="boss" :size="22")
+    //- The tutorial's spy cams (Event-Analysis 2.1.3): an eye each, lit red once caught.
+    div.cams(v-if="hud.spyCams.length")
+      svg.eye(v-for="(c, k) in hud.spyCams" :key="k" :class="{ caught: c }" viewBox="0 0 24 16")
+        path(d="M1 8 C6 1 18 1 23 8 C18 15 6 15 1 8 Z")
+        circle(cx="12" cy="8" r="3.6")
 </template>
 
 <script setup lang="ts">
@@ -33,6 +38,7 @@ const at = computed(() => `${(Math.max(0, Math.min(1, hud.levelProgress)) * 100)
 // Under the compass strip, clear of its distance labels (Compass.vue).
 .level-track
   --head: clamp(16px, 3.2vmin, 21px)
+  position: relative
   display: flex
   align-items: center
   gap: 4px
@@ -66,6 +72,29 @@ const at = computed(() => `${(Math.max(0, Math.min(1, hud.levelProgress)) * 100)
   transition: left 0.4s linear
 .goal
   flex: none
+.cams
+  position: absolute
+  top: calc(100% + 6px)
+  left: 50%
+  display: flex
+  gap: 5px
+  transform: translateX(-50%)
+.eye
+  width: clamp(14px, 2.8vmin, 19px)
+  height: auto
+  filter: drop-shadow(0 1px 0 #141a33)
+  path
+    fill: rgba(20, 26, 51, 0.7)
+    stroke: rgba(255, 255, 255, 0.45)
+    stroke-width: 1.6
+  circle
+    fill: rgba(255, 255, 255, 0.35)
+  &.caught
+    path
+      fill: #4a1e2a
+      stroke: #ff5a6a
+    circle
+      fill: #ff3048
 @media (prefers-reduced-motion: reduce)
   .done, .flux
     transition: none

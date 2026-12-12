@@ -300,11 +300,13 @@ export class Builder {
    * (di, dj); else every wall of `from` is tried, middle first. Sizes are
    * tried biggest first (`sizes`). Call it after the arena (and after
    * `beamRoom` / `exitRoom`): no room number on the route moves. Returns the
-   * room's id, or -1 when nothing fits (the map simply has none).
+   * room's id, or -1 when nothing fits (the map simply has none). `shift`
+   * slides the room along the wall it hangs off (cells; default centred on
+   * the corridor), where a neighbour crowds one side.
    */
   challengeRoom(
     from: number,
-    opts: { mouth?: { i: number; j: number; di: number; dj: number }; n?: number; sizes?: ReadonlyArray<readonly [number, number]> } = {}
+    opts: { mouth?: { i: number; j: number; di: number; dj: number }; n?: number; sizes?: ReadonlyArray<readonly [number, number]>; shift?: number } = {}
   ): number {
     const host = this.rooms[from]
     if (!host || this.challenge) return -1
@@ -333,8 +335,9 @@ export class Builder {
         const cj = m.j + m.dj
         const ex = ci + m.di * N
         const ez = cj + m.dj * N
-        const x0 = m.di > 0 ? ex : m.di < 0 ? ex - w + 1 : ex - Math.floor(w / 2)
-        const z0 = m.dj > 0 ? ez : m.dj < 0 ? ez - h + 1 : ez - Math.floor(h / 2)
+        const sh = opts.shift ?? 0
+        const x0 = m.di > 0 ? ex : m.di < 0 ? ex - w + 1 : ex - Math.floor(w / 2) + sh
+        const z0 = m.dj > 0 ? ez : m.dj < 0 ? ez - h + 1 : ez - Math.floor(h / 2) + sh
         let free = true
         for (let j = z0 - 1; j <= z0 + h && free; j++) for (let i = x0 - 1; i <= x0 + w && free; i++) free = voidAt(i, j)
         for (let s = 0; s < N && free; s++) {

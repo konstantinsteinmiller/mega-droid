@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Mega Droid 2.1.3 — the first 3 minutes</title>
+<style>
+  :root { --bg:#0f1830; --card:#17223f; --ink:#e8eefc; --mute:#9fb0d6; --blue:#4da3ff; --red:#ff6b6b; --amber:#ffc24d; --green:#5fd68a; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:15px/1.55 system-ui, Segoe UI, sans-serif; color:var(--ink);
+         background: var(--bg) repeating-linear-gradient(0deg, transparent 0 39px, #ffffff10 39px 40px),
+                     repeating-linear-gradient(90deg, transparent 0 39px, #ffffff10 39px 40px); }
+  main { max-width: 1060px; margin: 0 auto; padding: 32px 20px 80px; }
+  h1 { font-size: 28px; margin: 0 0 4px; }
+  h2 { font-size: 20px; margin: 36px 0 12px; border-bottom: 2px solid var(--blue); padding-bottom: 6px; }
+  h3 { font-size: 16px; margin: 18px 0 6px; }
+  .sub { color: var(--mute); margin-bottom: 20px; }
+  .card { background: var(--card); border-radius: 12px; padding: 16px 20px; margin: 12px 0; box-shadow: 0 2px 10px #0006; }
+  .tldr li { margin: 6px 0; }
+  .kpis { display:grid; grid-template-columns: repeat(auto-fit, minmax(170px,1fr)); gap: 12px; }
+  .kpi { background: var(--card); border-radius: 12px; padding: 14px; }
+  .kpi b { display:block; font-size: 26px; }
+  .kpi span { color: var(--mute); font-size: 13px; }
+  table { width:100%; border-collapse: collapse; font-size: 14px; }
+  th, td { text-align:left; padding: 6px 8px; border-bottom: 1px solid #ffffff1a; }
+  th { color: var(--mute); font-weight: 600; }
+  td.n { text-align:right; font-variant-numeric: tabular-nums; }
+  td.w { width: 34%; }
+  .bar { height: 14px; background: var(--blue); border-radius: 3px; }
+  .bar.red { background: var(--red); } .bar.amber { background: var(--amber); } .bar.green { background: var(--green); }
+  .tag { display:inline-block; font-size: 12px; padding: 1px 8px; border-radius: 99px; margin-right: 6px; font-weight:600; }
+  .p1 { background: var(--red); color:#200; } .p2 { background: var(--amber); color:#210; } .p3 { background: var(--green); color:#021; }
+  .done { background: var(--blue); color:#012; }
+  .note { color: var(--mute); font-size: 13px; }
+  .warn { border-left: 4px solid var(--amber); }
+  .hot td { background: #ff6b6b1f; }
+  ol li, ul li { margin: 4px 0; }
+</style>
+<style>
+ body { background: repeating-linear-gradient(0deg, transparent 0 39px, #ffffff10 39px 40px), repeating-linear-gradient(90deg, transparent 0 39px, #ffffff10 39px 40px), var(--bg); }
+ .idea { border-left: 4px solid var(--blue); }
+ .idea h3 { margin-top: 0; }
+ .idea .meta { color: var(--mute); font-size: 13px; margin-top: 8px; }
+ .num { display:inline-block; width: 30px; height: 30px; line-height: 30px; text-align:center; border-radius: 50%; background: var(--blue); color:#012; font-weight: 700; margin-right: 8px; }
+</style>
+</head>
+<body>
+<main>
+<h1>Mega Droid 2.1.3: the first three minutes</h1>
+<div class="sub">Two Poki Player Fit tests of 2.1.3: 8 Dec 2026, 17:50 (500 gameplays, average 5 min 49 s) and 9 Dec 2026, 18:40 (500 gameplays, 5 min 53 s). 2.1.2 averaged 5:36. The goal is 8 min. Source: P4D → Mega Droid → Game Events, filtered to the 2.1.3 version (1,116 game loads on 8–10 Dec), plus the Player Fit page's duration chart. Read on 12 Dec 2026.</div>
+
+<div class="kpis">
+ <div class="kpi"><b>5:51</b><span>average of the two 2.1.3 tests (2.1.2: 5:36)</span></div>
+ <div class="kpi"><b>38%</b><span>of players alive at 30 s are gone by 3 min</span></div>
+ <div class="kpi"><b>10–15%</b><span>lost in each lesson room (rooms 0–3), against 1–3% in each fight room (rooms 6–7)</span></div>
+ <div class="kpi"><b>27% vs 11%</b><span>lost in the Shield hall on desktop vs touch</span></div>
+ <div class="kpi"><b>19%</b><span>of tutorial starts clear it (2.1.2: 16%)</span></div>
+</div>
+
+<div class="card tldr">
+<h2 style="margin-top:4px">In short</h2>
+<ul>
+ <li><b>The first minute is fine now.</b> 92% of the players alive at 30 s are still there at 1 min. Poki treats fewer than half past the first minute as a problem; we are well clear of that.</li>
+ <li><b>Minutes 1 to 3 are the leak.</b> About 17% of the remaining players leave in each of minutes 2 and 3. That is the stretch of rooms 1 to 3: three gated lesson rooms in a row, each with one teacher machine, each taking about 40–60 s. Each one loses 10–15% of the players who walk in.</li>
+ <li><b>Fight rooms hardly lose anyone.</b> The Stomper yard, Drone room and Wheel hall (rooms 6–8, minute 4–5) lose 1–3% each. Players stay for action and leave while being taught.</li>
+ <li><b>Desktop players drop out in the Shield hall.</b> 27% of desktop players who walk in never reach the next room; on phones and tablets it is 11%. The block lesson freezes the game until the right mouse button or Shift is pressed. Desktop also loses more on the start pad (18% vs 11%).</li>
+ <li><b>Curiosity pays.</b> 71 players (13% of those in the Crossing hall) found the untaught hidden wall-kick tower there. Nobody told them about it.</li>
+ <li><b>The tutorial boss still ends sessions in minutes 6–8.</b> 45 players pressed <i>Retreat</i> on the defeat screen during the tutorial, mostly after a single down to the Scrapper. 43 pit falls in the cliff hall are new in 2.1.3 (2.1.2 had 1).</li>
+</ul>
+</div>
+
+<h2>1. How long they stay</h2>
+<div class="card">
+<table>
+<tr><th>Played at least</th><th class="n">All</th><th class="n">New players</th><th>Lost since previous mark</th><th class="w"></th><th>Where that usually is</th></tr>
+<tr><td>30 s</td><td class="n">953</td><td class="n">806</td><td>—</td><td class="w"><div class="bar" style="width:100%"></div></td><td>start pad, the ambush</td></tr>
+<tr><td>1 min</td><td class="n">880</td><td class="n">741</td><td>8%</td><td class="w"><div class="bar" style="width:92%"></div></td><td>charge room</td></tr>
+<tr class="hot"><td>2 min</td><td class="n">728</td><td class="n">613</td><td>17%</td><td class="w"><div class="bar amber" style="width:76%"></div></td><td>salvage bay (crate lesson)</td></tr>
+<tr class="hot"><td>3 min</td><td class="n">592</td><td class="n">511</td><td>19%</td><td class="w"><div class="bar amber" style="width:62%"></div></td><td>shield hall → crossing hall</td></tr>
+<tr><td>5 min</td><td class="n">437</td><td class="n">383</td><td>26% (over 2 min)</td><td class="w"><div class="bar" style="width:46%"></div></td><td>stomper yard … wheel hall</td></tr>
+<tr><td>8 min</td><td class="n">257</td><td class="n">230</td><td>41% (over 3 min)</td><td class="w"><div class="bar red" style="width:27%"></div></td><td>cliff hall / the Scrapper</td></tr>
+<tr><td>12 min</td><td class="n">136</td><td class="n">123</td><td></td><td class="w"><div class="bar" style="width:14%"></div></td><td>Blaze</td></tr>
+<tr><td>20 min</td><td class="n">44</td><td class="n">38</td><td></td><td class="w"><div class="bar" style="width:5%"></div></td><td></td></tr>
+<tr><td>30 min</td><td class="n">17</td><td class="n">15</td><td></td><td class="w"><div class="bar" style="width:2%"></div></td><td></td></tr>
+</table>
+<p class="note">Fit-test duration chart (500 each), 0–1 / 1–2 / 2–3 / 3–4 / 4–5 / 5+ min: 8 Dec 72 / 64 / 65 / 45 / 33 / 221; 9 Dec 67 / 85 / 65 / 51 / 38 / 194. The milestone curve reproduces the Fit-test average: integrating it over 1,116 loads gives 5.8 min.</p>
+</div>
+
+<h3>What it would take to reach 8 minutes</h3>
+<div class="card warn">
+<p>8:00 needs about <b>+2.2 min per gameplay</b>, about 2,400 more player-minutes on 1,100 loads. A player who reaches 3 min goes on to play about 6.8 min more on today's curve, so each player we keep past the 3-minute mark is worth about +7 min. Keeping <b>half</b> of the 361 players lost between 30 s and 3 min would add <b>about +1.1 to +1.3 min</b>. That is the biggest single lever, but it is only half the gap. The rest has to come from minutes 5–8: the cliff hall, the Scrapper and the defeat screen (idea 9), and Blaze after that.</p>
+</div>
+
+<h2>2. Room by room (rooms 0–5 = minutes 0–3)</h2>
+<div class="card">
+<table>
+<tr><th>Room</th><th>What happens there</th><th class="n">Reached (new)</th><th class="n">Lost</th><th class="n">Desktop lost</th><th class="n">Touch lost</th></tr>
+<tr><td>0 Start pad</td><td>ship, three red drones, crash</td><td class="n">833</td><td class="n">13%</td><td class="n">18%</td><td class="n">11%</td></tr>
+<tr class="hot"><td>1 Charge room</td><td>charge show, two training drones, boss window, flame capsule</td><td class="n">724</td><td class="n">13%</td><td class="n">11%</td><td class="n">11%</td></tr>
+<tr class="hot"><td>2 Salvage bay</td><td>Hardhat, glowing crate, window fight show</td><td class="n">633</td><td class="n">10%</td><td class="n">6%</td><td class="n">9%</td></tr>
+<tr class="hot"><td>3 Shield hall</td><td>Shield Trooper, frozen block cue, Ice Lance capsule</td><td class="n">570</td><td class="n">15%</td><td class="n"><b>27%</b></td><td class="n">11%</td></tr>
+<tr><td>4 Crossing hall</td><td>mortar turret + Guardroid, encore show, hidden tower</td><td class="n">487</td><td class="n">~2%*</td><td class="n">~0%*</td><td class="n">~3%*</td></tr>
+<tr><td>5 Store room</td><td>a chest</td><td class="n">422</td><td class="n">6%</td><td class="n">9%</td><td class="n">5%</td></tr>
+<tr><td>6 Stomper yard</td><td>slide lesson (frozen slide cue)</td><td class="n">396</td><td class="n">1%</td><td class="n">3%</td><td class="n">0%</td></tr>
+<tr><td>7 Drone room</td><td>two rotor drones</td><td class="n">391</td><td class="n">3%</td><td class="n">2%</td><td class="n">1%</td></tr>
+<tr><td>8 Wheel hall</td><td>Gear Roller + Shield Trooper</td><td class="n">380</td><td class="n">9%</td><td class="n">2%</td><td class="n">9%</td></tr>
+<tr><td>9 Golem room</td><td>crate golem, gel corridor trap</td><td class="n">344</td><td class="n">7%</td><td class="n">4%</td><td class="n">9%</td></tr>
+<tr><td>10–11</td><td>antechamber, cliff hall</td><td class="n">321 / 323</td><td class="n">21%</td><td class="n">25%</td><td class="n">22%</td></tr>
+<tr><td>12 Arena</td><td>the Scrapper</td><td class="n">254</td><td class="n"></td><td></td><td></td></tr>
+</table>
+<p class="note">"Lost" = share of a room's visitors who never reach the next. Desktop and touch columns use all players (desktop 204 loads, mobile 744, tablet 168). * Net of the hidden way: 71 players climbed into its first room (room 13) from the Crossing hall, and only 18 reached its second (room 14); most probably dropped back to the main path.</p>
+</div>
+
+<h2>3. Why minutes 1–3 lose players</h2>
+<div class="card">
+<ol>
+ <li><b>Taught, not playing.</b> Rooms 1–3 are three gated lessons in a row: the game takes the buster for the charge show, then a crate, then a frozen frame waiting for the shield. Each room has one teacher and a locked door. Players leave at 10–15% per room here, and at 1–3% in the fight rooms after them. Poki's own guidance warns against long intros, tutorial-heavy openings and slow unlocks, and says the fun should start within seconds.</li>
+ <li><b>A hard stop on desktop.</b> The block and slide cues freeze time indefinitely (<code>skippable: false</code>, <code>dur: Infinity</code>) until one specific input. On desktop that input is the right mouse button or Shift. Many Poki desktop players are on laptop trackpads or school Chromebooks, where a right-click is a two-finger tap. On Windows, pressing Shift five times opens the Sticky Keys dialog and takes focus from the game. Touch players get a bouncing button they can see, and they lose 11% there; desktop players lose 27%.</li>
+ <li><b>Spectacle, but nothing to <i>do</i> with it.</b> The ship, the crash, the boss window and the window fight are all things to watch. None of them asks the player to act, and none of them pays out. The one thing players found on their own, the hidden tower, drew 13% of the Crossing hall.</li>
+ <li><b>The first level-up comes late.</b> Level 2 needs 60 XP. The ambush, the Hardhat and the Trooper together give about that, so it lands around minute 3. Among the sessions that sent a teardown row, 87 of 207 (42%) ended still at level 1.</li>
+</ol>
+</div>
+
+<h2>4. Ten high-value suggestions</h2>
+<p class="note">Ranked by expected minutes gained per hour of work. 1–8 target minutes 0–3, 9 targets minutes 5–8, and 10 runs through the whole session. None of them cuts content; most reuse what is already built (ambush drones, boss window, decor breaking, capsules, the level track, Atlas's lines).</p>
+
+<div class="card idea"><h3><span class="num">1</span>Never freeze for one key: the game parries first, then any input releases</h3>
+<p>Do for the block what the charge show already does for the charged shot: the first Trooper shot is parried by the game itself, with the shield glyph shown, so the player sees the move once. After that the held frame accepts <i>any</i> press (left click, any key, a tap anywhere) as the block, and a freeze never lasts longer than about 3 s. Apply the same rule to the slide cue. On desktop, teach the right mouse button and still accept Shift, but don't ask for repeated Shift presses, because five of them open Windows' Sticky Keys dialog. While there, look at the start pad's desktop path (18% lost vs 11% on touch): pointer capture on the first click inside Poki's iframe.</p>
+<p class="meta">Data: Shield hall, desktop 27% lost vs touch 11%. If desktop came down to the touch rate, that is about 16 more of every 100 desktop players reaching the Crossing hall. Effort: small. Measure: new row <code>cue|block-held-&lt;secs&gt;</code> and <code>cue|slide-held-&lt;secs&gt;</code>, split by device.</p></div>
+
+<div class="card idea"><h3><span class="num">2</span>The Scrapper stalks you through rooms 1–4</h3>
+<p>The boss window already shows the Scrapper pacing. Make it hunt: in the salvage bay, a deep thud, a camera shake, dust raining from the ceiling, and the north wall bulges; in the Shield hall, its claw punches through the upper wall and leaves a hole the player can see the sky through, then pulls back; in the Crossing hall, a distant roar and its shadow sweeping across the floor through the window. Atlas: "It knows we're here." Each beat takes 2–3 s, has no fight, and is laid out from where the player is looking, like the ship.</p>
+<p class="meta">Why: the Jurassic Park water-cup trick and Alien Isolation's stalker: anticipation keeps people waiting for the reveal. It turns "the goal, seen from the first minute" into a threat that grows, and it pays off right at the cliff hall, where 21% still leave. Effort: small (shake, sfx, one wall decal or hole, dust particles). Measure: the room 1→4 losses.</p></div>
+
+<div class="card idea"><h3><span class="num">3</span>Reward waves: each lesson ends in a burst of one-shot drones</h3>
+<p>When a lesson room's door opens, 2–3 of the start pad's small red one-shot drones burst out of a wall vent ("the alarm went off"), lined up so the skill just learned clears them: a charged shot that pierces two of them, a parry that knocks one into the others. Each kill gives a stamp ("DOUBLE!") and a little bolt fountain. Five seconds, and the room turns from a lesson into a reward.</p>
+<p class="meta">Why: lesson rooms lose 10–15%, fight rooms 1–3%. Doom (2016) is praised for putting a weapon in the player's hand and enemies in front of it within seconds; teach, then let them use it straight away. Effort: small (the ambush drones and their reveal already exist). Measure: rooms 1–3 losses, minute 2–3 milestones.</p></div>
+
+<div class="card idea"><h3><span class="num">4</span>Vex's spy-cam: a "catch me" target in every early room</h3>
+<p>A small red-eyed camera drone peeks from a vent, a lamp or a window ledge in each of rooms 0–4. It flees when the crosshair gets near and hides again a few seconds later. Shooting it down bursts it into a bolt piñata, and catching all five unlocks a visible reward: a Vex-red visor paint for Flux, shown on the level track as five little eye icons. Atlas: "Vex is watching us."</p>
+<p class="meta">Why: it gives a reason to look around and aim in the minutes where only a teacher stands in the room. It runs across rooms (a pull to see the next one), it is collectible and it is funny. It is the Golden Snitch / Mega Man X hidden-item pull, aimed at Poki's 8–14 audience. Effort: small–medium (a rotor-drone rig on a scripted dodge path). Measure: <code>spycam|caught-&lt;n&gt;</code>, room 0–4 losses.</p></div>
+
+<div class="card idea"><h3><span class="num">5</span>Vex's ship drops a burning cargo pod you can follow</h3>
+<p>On the start pad, the passing ship gets hit (by the crashing drone) and drops a cargo pod that smashes down beyond the walls. A column of smoke and a blinking beacon stay visible over the walls from rooms 0 to 2. In the salvage bay the pod lies cracked open in a breach in the wall, and the flame capsule is inside it. The ship's show then has a consequence, and the smoke is a landmark that says "something good is that way".</p>
+<p class="meta">Why: a visible goal from the first frame (Poki's "visible goal" and Mario 1-1's guide-by-placement), and the show pays off as loot instead of being only scenery. Effort: small (the ship and crash paths exist; a smoke column and the capsule move into the pod). Measure: room 0→2 losses.</p></div>
+
+<div class="card idea"><h3><span class="num">6</span>First level-up at ~70 s, with a pick-one-of-three perk</h3>
+<p>Bring level 2 forward to the end of the charge room: lesson bonus XP, or 30 XP for level 1→2 instead of 60. Fire the existing #Fun1 level-up act, and offer three small perks to choose from (charge 20% faster / bolt magnet / charged shot pierces one more). Level 3 at the Shield hall with a second pick.</p>
+<p class="meta">Why: 42% of recorded sessions end at level 1. In hybrid-casual openings, an early level-up and an early choice give agency and a build to care about, and level 2 after about 1 minute is a standard pacing beat. Effort: small (perks can map onto existing stat multipliers). Measure: <code>session-peak-level</code>, alive 2m/3m.</p></div>
+
+<div class="card idea"><h3><span class="num">7</span>"Secrets 0/5": a secret in every early room, counted on the level track</h3>
+<p>One cheap secret per room 0–4: a cracked wall a charged shot opens (a bolt cache), a lamp button over a door, a fan grille hiding a capsule, a stack of scrap that topples into a chain reaction. Each find gets a "SECRET!" stamp, and a counter appears beside the level track. Also make the first prop a player breaks always pay a capsule and a bolt fountain, so they learn "scenery pays" in the first minute. After that, the normal 9% roll.</p>
+<p class="meta">Why: 13% of players found the untaught hidden tower on their own. Curiosity is the strongest proven drive in this data. Effort: small per secret (the secret and decor-break systems exist; <code>puzzleAudit</code> keeps them readable and reachable). Measure: <code>secret|r&lt;room&gt;</code>, room losses.</p></div>
+
+<div class="card idea"><h3><span class="num">8</span>Rescue a scrap pup in the salvage bay</h3>
+<p>A tiny caged critter-bot whimpers in the salvage bay; the glowing crate lesson becomes "break its cage". It follows Flux, yips and points its nose at breakables, secrets and the spy-cam (it drives ideas 4 and 7), does a happy spin on kills, and later waits in the lab as a resident.</p>
+<p class="meta">Why: pets and companions are among the strongest attachment hooks for a young web audience, and it gives the crate lesson an emotional reason. It also gives returning players someone to come back to. Effort: medium (a small rig, follow and nudge logic, a lab spot). Measure: room 2–5 losses; returning-player share.</p></div>
+
+<div class="card idea"><h3><span class="num">9</span>A tutorial down never ends the tutorial</h3>
+<p>Remove <i>Retreat</i> from the defeat screen while in the Wake-Up Call (keep it in every other mission), and let the free reboot be the default that runs on its own. Make a pit fall in the tutorial lift Flux back onto the ledge it fell from, with a small health cost, no down and no defeat screen. Give the Scrapper a one-line health-bar "phase" stamp so a down feels close, not hopeless.</p>
+<p class="meta">Data: 45 tutorial retreats (44 sessions quit after exactly one down), about 15% of the players who reached the arena; 43 pit falls in the cliff hall (new in 2.1.3: 2.1.2 had 1). This is the minute 5–8 lever, which the 8-minute goal needs as much as the first three minutes. Effort: small. Measure: <code>defeat|tutorial-*</code>, <code>down|tutorial-fall</code>, tutorial clears.</p></div>
+
+<div class="card idea"><h3><span class="num">10</span>Style stamps and a game that notices you</h3>
+<p>Kills within 3 s of each other stamp "DOUBLE / TRIPLE / MEGA!" with a bolt multiplier, and a perfect parry gets its own stamp and slow-mo blink. Atlas reacts to what the player does: standing still for 8 s ("Battery low? Mine too."), shooting a wall ten times ("It's winning."), the first secret found, the spy-cam escaping. Short lines, voiced with the existing pipeline, shown as a speech bubble.</p>
+<p class="meta">Why: small surprises that answer the player keep the second and third minute fresh, and style meters (ULTRAKILL, Devil May Cry) are a proven FPS motivator for young players. Effort: small. Measure: alive 2m/3m.</p></div>
+
+<h2>5. Before the next Fit test</h2>
+<div class="card">
+<ul>
+ <li><b>The lesson-door rows are mostly missing.</b> <code>lesson|gel-*</code> arrives for the gel corridor (366 rows, 56% waived at 10–20 s), but the room gates send almost nothing: no rows at all for rooms 1, 2, 3, 5 and 6 (charge, crate, block, chest, slide), and the "clear" rooms only as <code>60s+</code> (5–10 each), while ~700 players passed room 0. The code calls <code>gatePassed → lessonGate</code> on every pass, so the loss is on the way from the game to Poki, not in the walkthrough. My guess is a door-open moment that coincides with a lesson or kill-cam freeze. Worth checking in the Inspector's measure log before the next test, because ideas 1 and 3 need these timings.</li>
+ <li>Add <code>cue|block-held</code> / <code>cue|slide-held</code> (idea 1) and per-device views. The desktop gap only shows when the funnel is split by device.</li>
+ <li>The gel lesson is waived for 56% of players. It is not losing players (room 9 → 10 loses 7%), but it is not teaching them either.</li>
+</ul>
+<p class="note">Caveats: the funnel counts gameplays (page loads), so a reload counts as a new one; "new players" are Poki's <code>user_new</code>. Rooms are counted once per mission. The quit-room and peak-level rows come from a teardown event that only part of the sessions send. Lower hazard in later rooms is partly survivorship (committed players remain), but the hazard rises again at rooms 8–11, so the low losses in rooms 6–7 are not survivorship alone.</p>
+</div>
+
+<h2>Sources</h2>
+<div class="card note">
+<ul>
+ <li>P4D Game Events (Mega Droid, version 2.1.3, 8–10 Dec 2026) and the Player Fit Tests page.</li>
+ <li><a href="https://defold.com/extension-poki-sdk/best-practices">Defold × Poki best practices</a>: instant fun, the ten-second test, long intros and tutorial-heavy openings struggle on web.</li>
+ <li><a href="https://poki.com/blog/developer-spotlight-blumgi-games-part-1">Poki developer spotlight (Blumgi)</a>: fewer than half past the first minute means onboarding or fun needs work.</li>
+ <li><a href="https://poki.com/blog/building-web-browser-games-2026">Poki: building web browser games (2026)</a>: web players behave like short-video viewers.</li>
+ <li><a href="https://sdk.poki.com/playtesting">Poki playtesting docs</a></li>
+ <li><a href="https://unity.com/how-to/10-first-time-user-experience-tips-games">Unity: 10 FTUE tips</a>: show the core loop, end onboarding on a milestone.</li>
+ <li><a href="https://create.roblox.com/docs/en-us/production/game-design/onboarding">Roblox onboarding guide</a>: guide by placement rather than explanation.</li>
+ <li><a href="https://medium.com/subpixelfilms-com/the-new-tutorials-17b4a1918544">"The New Tutorials"</a> on DOOM (2016)'s opening; <a href="https://unity.com/blog/level-design-basics">Unity: guiding players without telling them</a>.</li>
+</ul>
+</div>
+</main>
+</body>
+</html>

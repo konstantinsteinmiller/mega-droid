@@ -46,6 +46,9 @@ export default {
     'lastStand': 'Último alento! Sistemas reiniciados.',
     'weak': 'PUNTO FEBLE!',
     'kranck': 'KRANCK!',
+    'autoGel': 'Xel reparador usado!',
+    'double': 'DOBRE!',
+    'triple': 'TRIPLE!',
     'tooWeak': 'DEMASIADO FEBLE!',
     'dizzy': 'MAREADO!',
     'dodge': 'ESQUIVA!',
@@ -94,6 +97,8 @@ export default {
     'brute': 'Gardroide',
     'turret': 'Canón de parede',
     'golem': 'Gólem de caixa',
+    'burstHeli': 'Dron de ráfaga',
+    'spyCam': 'Cámara espía',
     'elite': 'Elite',
     'level': 'Nv. {n}'
   },
@@ -310,6 +315,10 @@ export default {
     'gelTouch': 'Toca o botón verde do xel reparador: repárate por completo.'
   },
   'walk': {
+    'spyCam': 'Cámara espía abatida! {n}/{of}',
+    'visorUnlocked': 'Pintura de visor vermello Vex desbloqueada!',
+    'pupFreed': 'Liberaches un cadelo de chatarra!',
+    'yip': 'Guau!',
     'finishLessonOn': 'Remata a lección de {weapon}',
     'finishTutorial': 'Remata primeiro o titorial',
     'finishLesson': 'Remata a lección',
@@ -809,6 +818,9 @@ export default {
       'gel': 'Xel.',
       'criticalFirst': 'Crítico! Recúa!',
       'critical': 'Crítico!',
+      'bossSave': 'Non me morras aí!',
+      'bossSaveGel': 'Tes outra oportunidade, usei un botiquín por ti!',
+      'stalk': 'Sabe que estamos aquí.',
       'noGel': 'Non queda xel. Vai con tino.',
       'weLow': 'Pouca enerxía de arma. O canón é de balde.',
       'weEmpty': 'Depósito seco.',
@@ -1070,6 +1082,9 @@ export default {
     'todo': 'aínda non',
     'done': 'feito',
     'checklist': 'Titoriais',
+    'screen': {
+      'block': 'Bloqueo perfecto',
+    },
     'name': {
       'weapon': 'Lección de armas',
       'gap': 'Titorial de salto sobre o baleiro',

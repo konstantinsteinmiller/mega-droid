@@ -5,6 +5,7 @@ import '@fontsource/press-start-2p/400.css'
 import '@/assets/css/tailwind.css'
 import '@/assets/css/index.sass'
 import { createI18n } from 'vue-i18n'
+import { setGameTranslator } from '@/i18n/gameText'
 import {
   loadLocaleMessages,
   resolveInitialLocale,
@@ -478,6 +479,9 @@ const bootstrap = async () => {
     // Three forms for ru/uk/pl, six for ar (`i18n/plural.ts`).
     pluralRules: PLURAL_RULES
   })
+
+  // The game's canvases (wall screens) read their text through this.
+  setGameTranslator((key) => String(i18n.global.t(key)))
 
   // Mirror the active locale onto <html lang>: screen readers and `:lang()`
   // font fallbacks read it, and Arabic text blocks key their bidi rule off it

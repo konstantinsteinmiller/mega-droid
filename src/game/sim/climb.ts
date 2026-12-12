@@ -171,6 +171,8 @@ export interface ClimbHost {
   enemyLevel: number
   encounters: EncounterTable
   addEnemy(e: Enemy): void
+  /** The machines in play (read only), for a feature that reacts to one falling. */
+  readonly enemies?: readonly Enemy[]
   /** A machine's shot (the mission's own: lifted to its floor, tipped at
    *  Flux's height) — for a feature's machines that fire on their own
    *  rhythm (the rail's wave flyers). Optional: a host without it gets

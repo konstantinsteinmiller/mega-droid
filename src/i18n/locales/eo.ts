@@ -46,6 +46,9 @@ export default {
     'lastStand': 'Lasta Rezisto! Sistemoj restartigitaj.',
     'weak': 'MALFORTA!',
     'kranck': 'KRANCK!',
+    'autoGel': 'Ripara Ĝelo uzita!',
+    'double': 'DUOBLA!',
+    'triple': 'TRIOBLA!',
     'tooWeak': 'TRO MALFORTA!',
     'dizzy': 'KAPTURNITA!',
     'dodge': 'EVITITE!',
@@ -94,6 +97,8 @@ export default {
     'brute': 'Gardroido',
     'turret': 'Murkanono',
     'golem': 'Kesta Golemo',
+    'burstHeli': 'Salva Drono',
+    'spyCam': 'Spionkamerao',
     'elite': 'Elito',
     'level': 'Nv. {n}'
   },
@@ -310,6 +315,10 @@ export default {
     'gelTouch': 'Tuŝetu la verdan butonon de Ripara Ĝelo: ĝi plene riparas vin.'
   },
   'walk': {
+    'spyCam': 'Spionkamerao faligita! {n}/{of}',
+    'visorUnlocked': 'Veks-ruĝa viziera farbo malŝlosita!',
+    'pupFreed': 'Vi liberigis rubaĵan hundidon!',
+    'yip': 'Hup!',
     'finishLessonOn': 'Finu la lecionon pri {weapon}',
     'finishTutorial': 'Unue finu la lernilon',
     'finishLesson': 'Finu la lecionon',
@@ -809,6 +818,9 @@ export default {
       'gel': 'Ĝelo.',
       'criticalFirst': 'Kritike! Retiriĝu!',
       'critical': 'Kritike!',
+      'bossSave': 'Ne mortu ĉi tie!',
+      'bossSaveGel': 'Vi ricevas ankoraŭ unu ŝancon, mi uzis kuracpakon por vi!',
+      'stalk': 'Ĝi scias, ke ni estas ĉi tie.',
       'noGel': 'Ne plu ĝelo. Ludu singarde.',
       'weLow': 'Armila energio malaltas. La kanono senkostas.',
       'weEmpty': 'La tanko estas seka.',
@@ -1070,6 +1082,9 @@ export default {
     'todo': 'ankoraŭ ne farita',
     'done': 'farita',
     'checklist': 'Lerniloj',
+    'screen': {
+      'block': 'Perfekta bloko',
+    },
     'name': {
       'weapon': 'Armila Leciono',
       'gap': 'Lernilo pri Breĉosalto',

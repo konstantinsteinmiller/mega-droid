@@ -46,6 +46,9 @@ export default {
     'lastStand': 'Siste skanse! Systemer startet på nytt.',
     'weak': 'SVAKT PUNKT!',
     'kranck': 'KRANCK!',
+    'autoGel': 'Reparasjonsgel brukt!',
+    'double': 'DOBBEL!',
+    'triple': 'TRIPPEL!',
     'tooWeak': 'FOR SVAKT!',
     'dizzy': 'SVIMMEL!',
     'dodge': 'UNNVIKT!',
@@ -94,6 +97,8 @@ export default {
     'brute': 'Vaktdroide',
     'turret': 'Veggkanon',
     'golem': 'Kassegolem',
+    'burstHeli': 'Salvedrone',
+    'spyCam': 'Spionkamera',
     'elite': 'Elite',
     'level': 'Nv. {n}'
   },
@@ -310,6 +315,10 @@ export default {
     'gelTouch': 'Trykk på den grønne Reparasjonsgel-knappen: den reparerer deg helt.'
   },
   'walk': {
+    'spyCam': 'Spionkamera skutt ned! {n}/{of}',
+    'visorUnlocked': 'Vex-rød visirmaling låst opp!',
+    'pupFreed': 'Du befridde en skraphvalp!',
+    'yip': 'Voff!',
     'finishLessonOn': 'Fullfør leksjonen om {weapon}',
     'finishTutorial': 'Fullfør opplæringen først',
     'finishLesson': 'Fullfør leksjonen',
@@ -809,6 +818,9 @@ export default {
       'gel': 'Gel.',
       'criticalFirst': 'Kritisk! Trekk deg unna!',
       'critical': 'Kritisk!',
+      'bossSave': 'Ikke dø her, da!',
+      'bossSaveGel': 'Du får en sjanse til, jeg brukte en helsepakke på deg!',
+      'stalk': 'Den vet at vi er her.',
       'noGel': 'Ingen gel igjen. Ta det forsiktig.',
       'weLow': 'Lite våpenenergi. Kanonen er gratis.',
       'weEmpty': 'Tanken er tørr.',
@@ -1070,6 +1082,9 @@ export default {
     'todo': 'ikke ferdig ennå',
     'done': 'ferdig',
     'checklist': 'Opplæring',
+    'screen': {
+      'block': 'Perfekt blokk',
+    },
     'name': {
       'weapon': 'Våpenleksjon',
       'gap': 'Kløfthoppøvelse',

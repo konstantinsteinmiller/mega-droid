@@ -41,8 +41,10 @@ import type { AtlasLine } from '@/game/sim/atlas'
 
 const SEEDS = Array.from({ length: 48 }, (_, i) => (i * 2654435761 + 1013904223) >>> 0)
 const DIRS = [[1, 0], [-1, 0], [0, 1], [0, -1]] as const
-/** The hidden run's rooms (#219), after the challenge room: Ember run, Cinder shelf, Hammer gallery, the ledge. */
-const HIDDEN_ROOMS = 4
+/** The hidden run's rooms (#219), after the challenge room: its landing (the
+ *  challenge room's old place, Event-Analysis 2.1.3), Ember run, Cinder shelf,
+ *  Hammer gallery, the ledge. */
+const HIDDEN_ROOMS = 5
 const DT = 1 / 60
 
 const idx = (m: MapData, x: number, z: number) => Math.floor(z / CELL) * m.w + Math.floor(x / CELL)
@@ -753,8 +755,10 @@ describe('the hidden run (#219)', () => {
   const hidden = (m: MapData) => {
     const ids = m.terrain!.sections.map((_, id) => id).filter(id => id > m.challenge!.room)
     expect(ids).toHaveLength(HIDDEN_ROOMS)
-    return ids as [number, number, number, number]
+    // The landing first, then the run proper.
+    return ids.slice(1) as [number, number, number, number]
   }
+  const landing = (m: MapData) => m.challenge!.room + 1
   const hands = (seed: number) => [generateMeltdown(seed), mirrorX(generateMeltdown(seed))]
 
   it('four rooms off the route after the challenge room: a swarm of twenty, a platforming shelf, a hammer gallery, a ledge', () => {
@@ -799,7 +803,7 @@ describe('the hidden run (#219)', () => {
         // Without the wall-kicks: none of the three rooms is ever reached.
         const walk = reach(m, true, false)
         for (const r of [h1, h2, h3, h4]) expect(has(walk, r), `seed ${seed}: room ${r} without kicks`).toBe(false)
-        // With them: all three, and the ledge over the challenge room too.
+        // With them: all three, and the ledge over the landing too.
         const all = reach(m)
         for (const r of [h1, h2, h3, h4]) expect(has(all, r), `seed ${seed}: room ${r}`).toBe(true)
         // The exit platform of the shelf room is no walk and no leap from its entry: only the shelf (kick, leap, drop).
@@ -816,11 +820,12 @@ describe('the hidden run (#219)', () => {
     }
   })
 
-  it('the way on ends on a ledge a storey over the challenge room: the drop is the way on, no walk back up', () => {
+  it('the way on ends on a ledge a storey over its landing room: the drop is the way on, no walk back up', () => {
     for (const seed of SEEDS.slice(0, 12)) {
       for (const m of hands(seed)) {
         const t = m.terrain!
-        const cr = m.rooms[m.challenge!.room]!
+        const lr = landing(m)
+        const cr = m.rooms[lr]!
         const [, , h3, h4] = hidden(m)
         // The ledge's cell that opens onto the room: its own room's, one storey up.
         let found = 0
@@ -830,7 +835,7 @@ describe('the hidden run (#219)', () => {
             if (m.room[k] !== h4) continue
             for (const [di, dj] of DIRS) {
               const nk = (j + dj) * m.w + i + di
-              if (m.room[nk] !== m.challenge!.room) continue
+              if (m.room[nk] !== lr) continue
               found++
               expect(t.floor[k]! - t.floor[nk]!, `seed ${seed}: the ledge`).toBe(3)
               // Down is a step, up is no walk.
@@ -844,9 +849,14 @@ describe('the hidden run (#219)', () => {
           }
         }
         expect(found, `seed ${seed}`).toBe(1)
-        // The challenge room keeps its one door, off the big drop's ledge.
+        // The landing has one door, off the big drop's ledge (a plain one).
+        const big = t.sections.indexOf('drop')
+        expect(m.doors.filter(d => d.to === lr)).toEqual([expect.objectContaining({ from: big, boss: false })])
+        expect(m.doors.filter(d => d.to === lr)[0]!.challenge).toBeFalsy()
+        // The challenge room keeps its one door, off the vent walkway, near the start.
         expect(m.doors.filter(d => d.to === m.challenge!.room)).toHaveLength(1)
         expect(m.doors[m.challenge!.door]!.challenge).toBe(true)
+        expect(t.sections[m.doors[m.challenge!.door]!.from]).toBe('vents')
       }
     }
   })

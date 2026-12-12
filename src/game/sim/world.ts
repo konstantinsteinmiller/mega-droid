@@ -184,6 +184,24 @@ export interface Enemy {
   /** Never steps from its spot (it still turns and fights): the tutorial's
    *  block teacher, which walked out of its lesson. */
   rooted?: boolean
+  /** A Burst Drone (`sim/enemies.ts`, BURST_DEF): a violet Rotor Drone that
+   *  keeps its distance and fires bursts instead of ramming. */
+  burst?: boolean
+  /** Its fall lowers its room's drawbridges, like the bridge drone's (the
+   *  tutorial cliff hall's Hardhat, `sim/stages/drawbridge.ts`). */
+  opensBridge?: boolean
+  /** Under 30 % health it calls a Burst Drone down over itself (the tutorial
+   *  golem, `Mission.stepGolemCall`), once: `calledDrone`. */
+  callsDrone?: boolean
+  /** A reward wave's drone (`sim/tutorialLife.ts`): a bonus, never one the
+   *  walkthrough or the sweep's level-up waits on. */
+  bonus?: boolean
+  /** One of Dr. Vex's spy cams (`sim/tutorialLife.ts`). */
+  spyCam?: boolean
+  calledDrone?: boolean
+  /** Coming down from high over the room to its hover height before it fights
+   *  (the golem's Burst Drone). */
+  sinking?: boolean
   /** A sky shoot's drone (#178, `sim/skyShoot.ts`): a target, not a machine.
    *  It never wakes or attacks, its flight is the sky shoot's, a quick shot
    *  does a third of its damage, and its fall drops nothing. */
@@ -360,9 +378,6 @@ export interface World {
   takeArenaCrates?(): Array<{ x: number; y: number; z: number }>
   /** A machine joins the fight mid-mission (a Hornet Queen's drones). */
   addEnemy?(e: Enemy): void
-  /** The block lesson's Rotor Drone, `eta` s from ramming Flux: true when
-   *  the mission froze time on it until a block (#171). */
-  cueSwoop?(e: Enemy, eta: number): boolean
   /** Melee / AoE / contact damage from an enemy to the player. `parryable`:
    *  an unblockable dash/charge contact a perfect block still parries — the
    *  attacker is stunned (a plain block only softens it, as before).

@@ -315,11 +315,25 @@ export const helperSpot = (
  *  (a playtester learned the slide and the door stayed shut). */
 const quietStep = (s: WalkStep): boolean => s !== 'charge' && s !== 'chest' && s !== 'block' && s !== 'slide'
 
-/** None of the room's own machines is standing (a boss never counts). */
-const roomEmpty = (enemies: Enemy[], room: number): boolean => {
+/** None of the room's own machines is standing (a boss never counts, nor a
+ *  puzzle's fixture: the cliff hall's blue drone stays up once its Hardhat
+ *  has lowered the bridges, Event-Analysis 2.1.3).
+ *
+ *  A room with KEY machines (`opensBridge`: the cliff hall's Hardhat and its
+ *  blue drone) is quiet as soon as any one key is down: the bridges are out
+ *  and the shutter opens; the rest of its cast (the Guardroid) is optional. */
+export const roomEmpty = (enemies: readonly Enemy[], room: number): boolean => {
+  let keyed = false
   for (let k = 0; k < enemies.length; k++) {
     const e = enemies[k]!
-    if (e.room === room && e.state !== 'dead' && !e.boss) return false
+    if (e.room !== room || !e.opensBridge) continue
+    if (e.state === 'dead') return true
+    keyed = true
+  }
+  if (keyed) return false
+  for (let k = 0; k < enemies.length; k++) {
+    const e = enemies[k]!
+    if (e.room === room && e.state !== 'dead' && !e.boss && !e.fixture) return false
   }
   return true
 }
@@ -955,14 +969,16 @@ export class Walkthrough {
     return this.aim(at[0], at[1], 'room')
   }
 
-  /** The room's standing machine nearest the player (`roomEmpty`'s count). */
+  /** The room's standing machine nearest the player (`roomEmpty`'s count:
+   *  in a keyed room, only its keys). */
   private nearestStanding(room: number): Enemy | null {
     const { enemies, player } = this.h
+    const keyed = enemies.some(e => e.room === room && e.opensBridge)
     let best: Enemy | null = null
     let bestD = Infinity
     for (let k = 0; k < enemies.length; k++) {
       const e = enemies[k]!
-      if (e.room !== room || e.state === 'dead' || e.boss) continue
+      if (e.room !== room || e.state === 'dead' || e.boss || (keyed && !e.opensBridge)) continue
       const d = (e.x - player.x) ** 2 + (e.z - player.z) ** 2
       // Inside its room, or close to Flux: never a trail back through finished rooms.
       if (roomAt(this.h.map, e.x, e.z) !== room && d > FOLLOW_NEAR * FOLLOW_NEAR) continue

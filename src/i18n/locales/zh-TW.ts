@@ -46,6 +46,9 @@ export default {
     'lastStand': '不屈！系統已重新啟動。',
     'weak': '弱點！',
     'kranck': 'KRANCK!',
+    'autoGel': '已使用修理凝膠！',
+    'double': '雙殺！',
+    'triple': '三殺！',
     'tooWeak': '太弱了！',
     'dizzy': '暈眩！',
     'dodge': '閃避！',
@@ -94,6 +97,8 @@ export default {
     'brute': '守衛機兵',
     'turret': '牆砲',
     'golem': '木箱魔像',
+    'burstHeli': '連射無人機',
+    'spyCam': '間諜攝影機',
     'elite': '菁英',
     'level': '{n}級'
   },
@@ -310,6 +315,10 @@ export default {
     'gelTouch': '輕觸綠色的修理凝膠按鈕：讓你完全恢復。'
   },
   'walk': {
+    'spyCam': '間諜攝影機已擊落！{n}/{of}',
+    'visorUnlocked': '已解鎖維克斯紅面罩塗裝！',
+    'pupFreed': '你救出了一隻廢鐵小狗！',
+    'yip': '汪！',
     'finishLessonOn': '完成{weapon}的課程',
     'finishTutorial': '請先完成教學',
     'finishLesson': '完成這一課',
@@ -809,6 +818,9 @@ export default {
       'gel': '凝膠。',
       'criticalFirst': '危急！快後撤！',
       'critical': '危急！',
+      'bossSave': '你可別在這裡倒下！',
+      'bossSaveGel': '再給你一次機會，我替你用了一個治療包！',
+      'stalk': '它知道我們來了。',
       'noGel': '凝膠用完了。穩著點。',
       'weLow': '武器能量偏低。臂砲不耗能。',
       'weEmpty': '能量見底了。',
@@ -1070,6 +1082,9 @@ export default {
     'todo': '尚未完成',
     'done': '已完成',
     'checklist': '教學',
+    'screen': {
+      'block': '完美格擋',
+    },
     'name': {
       'weapon': '武器課',
       'gap': '跨越缺口教學',

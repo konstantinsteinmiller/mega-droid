@@ -179,14 +179,20 @@ export const spawnTutorial = async (
     }
     const [dx, dz] = doorwayOf(map, room.id)
     const taken: Array<[number, number]> = []
-    // A room off the path (the hidden way, #220) casts its machines at cells of its own.
-    const side = !gate ? map.sideCast?.[room.id] : undefined
+    // A room off the path (the hidden way, #220; the Perfect Block room) casts
+    // its machines at cells of its own; a path room may name a few at cells
+    // of their own besides its cast (the cliff hall's far-side Guardroid and
+    // its Hardhat that works the bridges, Event-Analysis 2.1.3).
+    const side = map.sideCast?.[room.id]
     if (side) {
       for (const s of side) {
         const x = cellCenter(s.i)
         const z = cellCenter(s.j)
-        const e = createEnemy(s.kind as EnemyKind, level, x, z, room.id)
-        e.hp = e.maxHp = Math.round(e.maxHp * TUTORIAL_HP_MUL)
+        const burst = s.kind === 'burst'
+        const e = createEnemy(burst ? 'heli' : s.kind as EnemyKind, level, x, z, room.id, { burst })
+        e.hp = e.maxHp = Math.round(e.maxHp * TUTORIAL_HP_MUL * (s.hpMul ?? 1))
+        if (s.rooted) e.rooted = true
+        if (s.opensBridge) e.opensBridge = true
         e.yaw = Math.atan2(dx - x, dz - z)
         e.floor = floorAt(nav, x, z)
         // A corridor's machine is held to its own cells (`leash`: cell bounds), not the room's.
@@ -196,8 +202,10 @@ export const spawnTutorial = async (
         out.push(e)
         await opts.slice?.()
       }
-      opts.onProgress?.((room.id + 1) / map.rooms.length)
-      continue
+      if (!gate) {
+        opts.onProgress?.((room.id + 1) / map.rooms.length)
+        continue
+      }
     }
     for (const kind of kinds) {
       // The block lesson's Trooper stands beside the hologram's own, 2 m to
@@ -213,9 +221,11 @@ export const spawnTutorial = async (
         ?? (slideTeacher ? pounceSpot(nav, map, room, dx, dz) : null) ?? teachSpot(nav, room, dx, dz, taken)
       if (!at) break
       taken.push(at)
+      // 'burst' in a cast: the Burst Drone, a violet Rotor Drone (`BURST_DEF`).
+      const burst = (kind as string) === 'burst'
       const e = ambush
         ? createEnemy(kind, level, at[0], at[1], room.id, { weak: true, colors: AMBUSH_COLORS })
-        : createEnemy(kind, level, at[0], at[1], room.id)
+        : createEnemy(burst ? 'heli' : kind, level, at[0], at[1], room.id, { burst })
       e.hp = e.maxHp = ambush ? 1 : Math.round(e.maxHp * TUTORIAL_HP_MUL)
       if (ambush) { e.offstage = true; e.ambush = true }
       e.yaw = Math.atan2(dx - at[0], dz - at[1])
@@ -225,6 +235,8 @@ export const spawnTutorial = async (
       e.leash = roomLeash(room)
       // The block lesson's Trooper keeps its spot: it walked out of the room.
       if (blockTeacher) e.rooted = true
+      // The golem room's golem calls a Burst Drone down at 30 % (Event-Analysis 2.1.3).
+      if (kind === 'golem') e.callsDrone = true
       out.push(e)
       await opts.slice?.()
     }

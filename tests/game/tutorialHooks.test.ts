@@ -9,7 +9,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { Scene } from 'three'
 import { CELL, cellCenter } from '@/game/world/levelGen'
-import { generateWakeUpCall } from '@/game/world/stages/tutorial'
+import { generateWakeUpCall, S } from '@/game/world/stages/tutorial'
 import { ClimbRun, KICK_REACH_WIDE, KICK_SIDE_WIDE } from '@/game/sim/climb'
 import { DrawbridgeFeature, KICK_REMIND_AFTER, OUT_TIME } from '@/game/sim/stages/drawbridge'
 import { planBorrowed } from '@/game/sim/borrowed'
@@ -80,7 +80,7 @@ describe('the cliff hall, made easier to stay in', () => {
     // (The drone itself is not made here: a machine wants a DOM for its shadow.)
     ;(f as unknown as { spawned: boolean }).spawned = true
     // On the hall floor, on the near side.
-    const p = body(cellCenter(32), cellCenter(21), 0, 0)
+    const p = body(cellCenter(32), cellCenter(21 + S), 0, 0)
     const step = (s: number) => { for (let n = 0; n < s * 60; n++) f.update(1 / 60, 0, p, true) }
     step(1)
     expect(f.kicks.every(k => !k.arrow.root.visible)).toBe(true)
@@ -102,9 +102,9 @@ describe('the cliff hall, made easier to stay in', () => {
 })
 
 describe('a second power on the way', () => {
-  it('the charge room lends the flame, the Shield hall the Ice Lance, off the way from door to door', () => {
+  it('the salvage bay (its cargo pod) lends the flame, the Shield hall the Ice Lance, off the way from door to door', () => {
     const spots = planBorrowed(map, { tutorial: true, owned: [], slots: [] })
-    expect(spots.map(s => [s.weapon, s.room])).toEqual([['flameWave', 1], ['iceLance', 3]])
+    expect(spots.map(s => [s.weapon, s.room])).toEqual([['flameWave', 2], ['iceLance', 3]])
     const ice = spots[1]!
     const k = Math.floor(ice.z / CELL) * map.w + Math.floor(ice.x / CELL)
     expect(map.room[k]).toBe(3)

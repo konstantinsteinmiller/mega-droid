@@ -46,6 +46,9 @@ export default {
     'lastStand': 'Letztes Gefecht! Systeme neu gestartet.',
     'weak': 'SCHWÄCHE!',
     'kranck': 'KRANCK!',
+    'autoGel': 'Reparaturgel benutzt!',
+    'double': 'DOPPELT!',
+    'triple': 'DREIFACH!',
     'tooWeak': 'ZU SCHWACH!',
     'dizzy': 'BENOMMEN!',
     'dodge': 'AUSGEWICHEN!',
@@ -94,6 +97,8 @@ export default {
     'brute': 'Wachdroide',
     'turret': 'Wandkanone',
     'golem': 'Kistengolem',
+    'burstHeli': 'Salvendrohne',
+    'spyCam': 'Spionkamera',
     'elite': 'Elite',
     'level': 'Lv. {n}'
   },
@@ -310,6 +315,10 @@ export default {
     'gelTouch': 'Tippe auf den grünen Reparaturgel-Knopf: Das Gel repariert dich komplett.'
   },
   'walk': {
+    'spyCam': 'Spionkamera erledigt! {n}/{of}',
+    'visorUnlocked': 'Vex-rote Visierlackierung freigeschaltet!',
+    'pupFreed': 'Du hast einen Schrottwelpen befreit!',
+    'yip': 'Wuff!',
     'finishLessonOn': 'Schließ die Lektion zu {weapon} ab',
     'finishTutorial': 'Erst das Tutorial abschließen',
     'finishLesson': 'Beende die Lektion',
@@ -785,6 +794,9 @@ export default {
       'gel': 'Gel.',
       'criticalFirst': 'Kritisch! Zieh dich zurück!',
       'critical': 'Kritisch!',
+      'bossSave': 'Stirb mir hier bloß nicht weg!',
+      'bossSaveGel': 'Du kriegst noch eine Chance, ich habe ein Heilpaket für dich benutzt!',
+      'stalk': 'Es weiß, dass wir hier sind.',
       'noGel': 'Kein Gel mehr. Geh auf Nummer sicher.',
       'weLow': 'Waffenenergie niedrig. Die Kanone kostet nichts.',
       'weEmpty': 'Tank ist leer.',
@@ -1051,6 +1063,9 @@ export default {
     'todo': 'noch nicht erledigt',
     'done': 'erledigt',
     'checklist': 'Tutorials',
+    'screen': {
+      'block': 'Perfektes Blocken',
+    },
     'name': {
       'weapon': 'Waffen-Lektion',
       'gap': 'Abgrundsprung-Tutorial',

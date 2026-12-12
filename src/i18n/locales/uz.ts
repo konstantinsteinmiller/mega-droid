@@ -46,6 +46,9 @@ export default {
     'lastStand': 'Soʻnggi marra! Tizimlar qayta ishga tushdi.',
     'weak': 'ZAIF!',
     'kranck': 'KRANCK!',
+    'autoGel': 'Taʼmir geli ishlatildi!',
+    'double': 'IKKI KARRA!',
+    'triple': 'UCH KARRA!',
     'tooWeak': 'JUDA ZAIF!',
     'dizzy': 'GANGIDI!',
     'dodge': 'CHETLANDI!',
@@ -94,6 +97,8 @@ export default {
     'brute': 'Qoʻriqchi-droid',
     'turret': 'Devor toʻpi',
     'golem': 'Yashik-golem',
+    'burstHeli': 'Seriyali dron',
+    'spyCam': 'Josus kamera',
     'elite': 'Elitar',
     'level': 'Dar. {n}'
   },
@@ -310,6 +315,10 @@ export default {
     'gelTouch': 'Yashil taʼmir geli tugmasini bosing: u sizni toʻliq tuzatadi.'
   },
   'walk': {
+    'spyCam': 'Josus kamera urib tushirildi! {n}/{of}',
+    'visorUnlocked': 'Veks-qizil vizor boʻyogʻi ochildi!',
+    'pupFreed': 'Siz temir kuchukchani ozod qildingiz!',
+    'yip': 'Vov!',
     'finishLessonOn': '{weapon} darsini tugating',
     'finishTutorial': 'Avval mashgʻulotni tugating',
     'finishLesson': 'Darsni tugating',
@@ -785,6 +794,9 @@ export default {
       'gel': 'Gel.',
       'criticalFirst': 'Kritik holat! Chekin!',
       'critical': 'Kritik holat!',
+      'bossSave': 'Bu yerda oʻlib qolma!',
+      'bossSaveGel': 'Yana bir imkoniyating bor, sen uchun davolash paketini ishlatdim!',
+      'stalk': 'U bizning shu yerdaligimizni biladi.',
       'noGel': 'Gel qolmadi. Tavakkal qilma.',
       'weLow': 'Qurol energiyasi kam. Qoʻl toʻpi bepul.',
       'weEmpty': 'Bak quridi.',
@@ -1051,6 +1063,9 @@ export default {
     'todo': 'hali tayyor emas',
     'done': 'tayyor',
     'checklist': 'Mashgʻulotlar',
+    'screen': {
+      'block': 'Mukammal blok',
+    },
     'name': {
       'weapon': 'Qurol darsi',
       'gap': 'Jar ustidan sakrash mashgʻuloti',

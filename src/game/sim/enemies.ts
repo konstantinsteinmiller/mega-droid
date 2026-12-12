@@ -1,7 +1,7 @@
 import { buildBossRig, poseBoss, type BossId } from '../models/bosses'
 import { Group } from 'three'
 import type { Enemy, Shot, World } from './world'
-import { ENEMIES, scaleDmg, scaleHp, type Element } from '../data/enemies'
+import { ENEMIES, scaleDmg, scaleHp, type Element, type EnemyDef } from '../data/enemies'
 import {
   buildEnemyRig, poseHardhat, poseTrooper, poseHeli, posePolar, poseMole, posePuffer, poseStalker, poseEmber, poseSpotter, poseHornet, poseWarden, poseGatekeeper, poseHopper, poseRoller, poseBrute, poseTurret, poseGolem,
   BASE_COLORS, SPOTTER_LENS, type EnemyKind, type EnemyColors
@@ -361,13 +361,37 @@ export const POLAR_OPEN = 1.8
 export const WEAK_HP = 0.4
 export const WEAK_SCALE = 0.78
 
+/**
+ * ─── The Burst Drone (Event-Analysis 2.1.3) ─────────────────────────────────
+ *
+ * A violet Rotor Drone that never rams: it keeps its distance (BURST_DEF's
+ * band, backing off when Flux closes in), rises a little to aim and fires a
+ * three-round burst of scrap at him, blockable like a Trooper's. Something new
+ * after the first lessons, and in the Blaze to Tide stages beside the plain
+ * drone. It is a Rotor Drone underneath (`kind: 'heli'`, `burst: true`): its
+ * rig, sounds and wreck are the drone's, in its own colours.
+ */
+export const BURST_COLORS: EnemyColors = { main: '#8a4dff', deep: '#4a2391', accent: '#e0c4ff', eye: '#ff5ce6', metal: '#7f8ba3' }
+export const BURST_DEF: EnemyDef = {
+  ...ENEMIES.heli, hp: 32, speed: 3.0, range: [8, 13], aggro: 18, xp: 18, bolts: [5, 8], cooldown: 2.6, tele: 0.75
+}
+/** Seconds between the burst's rounds, and its rounds' speed (m/s). */
+export const BURST_GAP = 0.16
+export const BURST_SPEED = 12
+/** Closer than this (m) it backs off before anything else. */
+export const BURST_TOO_CLOSE = 6
+/** How fast a called-down Burst Drone sinks to its height (m/s). */
+export const BURST_SINK = 3.2
+
 export const createEnemy = (
   kind: EnemyKind, level: number, x: number, z: number, room: number,
-  opts: { elite?: boolean; weak?: boolean; element?: Element; theme?: Pick<Theme, 'crate' | 'crateTrim' | 'accent'>; echo?: BossId; colors?: EnemyColors } = {}
+  opts: { elite?: boolean; weak?: boolean; element?: Element; theme?: Pick<Theme, 'crate' | 'crateTrim' | 'accent'>; echo?: BossId; colors?: EnemyColors; burst?: boolean } = {}
 ): Enemy => {
   const golem = kind === 'golem'
+  const burst = kind === 'heli' && !!opts.burst
+  if (burst && !opts.colors) opts = { ...opts, colors: BURST_COLORS }
   // A golem's own copy: its hit volume shrinks to a crate's while it sleeps
-  const def = golem ? { ...ENEMIES.golem, aimY: GOLEM_SLEEP_AIM, hitR: GOLEM_SLEEP_HIT } : ENEMIES[kind]
+  const def = golem ? { ...ENEMIES.golem, aimY: GOLEM_SLEEP_AIM, hitR: GOLEM_SLEEP_HIT } : burst ? BURST_DEF : ENEMIES[kind]
   const elite = !!opts.elite
   const element = golem ? 'none' : opts.element ?? 'none'
   // A Master's echo wears its Master's rig, a little smaller.
@@ -408,6 +432,10 @@ export const createEnemy = (
   }
   // The Fortress's armour starts shut.
   if (kind === 'warden' || kind === 'gatekeeper') e.guard = 1
+  if (burst) {
+    e.burst = true
+    e.nameKey = 'enemy.burstHeli'
+  }
   if (echo) {
     e.echoOf = echo
     e.nameKey = `boss.${echo}`
@@ -668,6 +696,60 @@ const seek = (w: World, e: Enemy, tx: number, tz: number, speed: number, dt: num
 }
 
 /** Hold the preferred distance band; strafe a little inside it. */
+/** The Burst Drone's turn (`BURST_DEF`): hold the band, aim, three rounds, pull away. */
+const stepBurstDrone = (
+  w: World, e: Enemy, dt: number, d: number, px: number, pz: number, baseY: number, canAttack: boolean, cooldown: () => number
+): void => {
+  const def = e.def
+  // Called down from high over the room: it sinks to its height first, its eye
+  // on him, and fights from there.
+  if (e.sinking) {
+    faceTo(e, px, pz, 4, dt)
+    e.y = Math.max(baseY, e.y - BURST_SINK * dt)
+    if (e.y <= baseY + 0.05) e.sinking = false
+    return
+  }
+  if (e.state === 'engage') {
+    e.y += (baseY - e.y) * Math.min(1, dt * 3)
+    faceTo(e, px, pz, 5, dt)
+    if (d < BURST_TOO_CLOSE) {
+      // Too close: straight back out, faster than it strafes.
+      const dx = (e.x - px) / (d || 1)
+      const dz = (e.z - pz) / (d || 1)
+      step(w, e, dx * def.speed * dt, dz * def.speed * dt)
+    } else keepRange(w, e, dt, 0.9)
+    if (canAttack && inReach(w, e, d, def.range[1] + 3)) startTele(e, 'burst', def.tele, false)
+  } else if (e.state === 'tele') {
+    // Up a little to aim over the floor's clutter, the eye on him.
+    e.y += (def.fly + 0.5 - e.y) * Math.min(1, dt * 4)
+    faceTo(e, px, pz, 8, dt)
+    if (e.st >= e.teleDur) {
+      e.step = 0
+      enterState(e, 'act')
+    }
+  } else if (e.state === 'act') {
+    faceTo(e, px, pz, 6, dt)
+    if (e.step < 3 && e.st >= e.step * BURST_GAP) {
+      const a = Math.atan2(px - e.x, pz - e.z) + (Math.random() - 0.5) * 0.08
+      const hd = Math.max(1, d)
+      const ox = e.x + Math.sin(e.yaw) * 0.45
+      const oz = e.z + Math.cos(e.yaw) * 0.45
+      const oy = e.y - 0.15
+      w.fireEnemyShot(e, ox, oy, oz, Math.sin(a), (1.05 - oy) / hd, Math.cos(a), BURST_SPEED, e.dmg)
+      w.sfx('enemyShot', e.x, e.z)
+      e.step++
+    }
+    if (e.st > BURST_GAP * 3 + 0.25) enterState(e, 'recover')
+  } else if (e.state === 'recover') {
+    e.y += (baseY - e.y) * Math.min(1, dt * 3)
+    keepRange(w, e, dt, 0.9)
+    if (e.st > 0.6) {
+      e.cd = cooldown()
+      enterState(e, 'engage')
+    }
+  }
+}
+
 const keepRange = (w: World, e: Enemy, dt: number, strafe = 0.6): void => {
   const d = distToPlayer(w, e)
   const [lo, hi] = e.def.range
@@ -1798,6 +1880,10 @@ const runArchetype = (w: World, e: Enemy, dt: number, d: number): void => {
     // ── Rotor drone: orbit, rise, swoop (parryable melee) ────────────────
     case 'heli': {
       const baseY = def.fly + Math.sin(e.anim * 2.2) * 0.12
+      if (e.burst) {
+        stepBurstDrone(w, e, dt, d, px, pz, baseY, canAttack, cooldown)
+        break
+      }
       if (e.state === 'engage') {
         e.y += (baseY - e.y) * Math.min(1, dt * 3)
         faceTo(e, px, pz, 5, dt)
@@ -1823,8 +1909,6 @@ const runArchetype = (w: World, e: Enemy, dt: number, d: number): void => {
         const dz = w.player.z - e.z
         const dd = Math.hypot(dx, dz)
         const sp = 11
-        // The block lesson may hold the ram just short of Flux (#171).
-        if (!e.hitPlayer && w.cueSwoop?.(e, Math.max(0, dd - 1.0 - PLAYER_R) / sp)) break
         if (dd > 0.05) step(w, e, (dx / dd) * sp * dt, (dz / dd) * sp * dt)
         e.y += (1.25 - e.y) * Math.min(1, dt * 7)
         if (!e.hitPlayer && dd < 1.0 + PLAYER_R) {

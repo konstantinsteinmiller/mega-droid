@@ -46,6 +46,9 @@ export default {
     'lastStand': 'Poslední vzdor! Systémy restartovány.',
     'weak': 'SLABINA!',
     'kranck': 'KRANCK!',
+    'autoGel': 'Opravný gel použit!',
+    'double': 'DVOJITÝ!',
+    'triple': 'TROJITÝ!',
     'tooWeak': 'MOC SLABÉ!',
     'dizzy': 'OMRÁČEN!',
     'dodge': 'ÚHYB!',
@@ -94,6 +97,8 @@ export default {
     'brute': 'Gardroid',
     'turret': 'Nástěnné dělo',
     'golem': 'Bednový golem',
+    'burstHeli': 'Dávkový dron',
+    'spyCam': 'Špionážní kamera',
     'elite': 'Elitní',
     'level': 'Úr. {n}'
   },
@@ -310,6 +315,10 @@ export default {
     'gelTouch': 'Klepni na zelené tlačítko opravného gelu: úplně tě opraví.'
   },
   'walk': {
+    'spyCam': 'Špionážní kamera sestřelena! {n}/{of}',
+    'visorUnlocked': 'Odemčen nátěr hledí ve Vexově červené!',
+    'pupFreed': 'Osvobodil jsi šrotové štěňátko!',
+    'yip': 'Haf!',
     'finishLessonOn': 'Dokonči lekci: {weapon}',
     'finishTutorial': 'Nejdřív dokonči tutoriál',
     'finishLesson': 'Dokonči lekci',
@@ -809,6 +818,9 @@ export default {
       'gel': 'Gel.',
       'criticalFirst': 'Kritický stav! Stáhni se!',
       'critical': 'Kritický stav!',
+      'bossSave': 'Neopovažuj se mi tu umřít!',
+      'bossSaveGel': 'Máš ještě jednu šanci, použil jsem pro tebe lékárničku!',
+      'stalk': 'Ví, že jsme tady.',
       'noGel': 'Gel došel. Hraj na jistotu.',
       'weLow': 'Málo energie zbraně. Dělo je zadarmo.',
       'weEmpty': 'V nádrži sucho.',
@@ -1070,6 +1082,9 @@ export default {
     'todo': 'ještě nehotovo',
     'done': 'hotovo',
     'checklist': 'Tutoriály',
+    'screen': {
+      'block': 'Perfektní blok',
+    },
     'name': {
       'weapon': 'Lekce zbraně',
       'gap': 'Tutoriál: Skok přes propast',

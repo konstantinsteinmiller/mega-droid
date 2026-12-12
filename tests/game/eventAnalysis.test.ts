@@ -7,10 +7,13 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 const measured: string[] = []
 vi.mock('@/use/useUser', () => ({ isPoki: true }))
 vi.mock('@/utils/pokiPlugin', () => ({
-  pokiMeasure: (c: string, w: string, a: string) => { measured.push(`${c}|${w}|${a}`) }
+  pokiMeasure: (c: string, w: string, a: string) => { measured.push(`${c}|${w}|${a}`) },
+  pokiGameplayStart: () => {},
+  pokiGameplayStop: () => {}
 }))
 
 import * as log from '@/game/playtestLog'
+import { syncGameplayLifecycle } from '@/use/useGameplayLifecycle'
 import { __resetAnalytics } from '@/use/useAnalytics'
 import type { Quest } from '@/game/data/quests'
 import { vexShipParts, SHIP_AT, AMBUSH_AT, CRASH_AT, SHIP_LEN, CRASH_LEN, frame, shipPoint, crashPoint } from '@/game/sim/tutorialOpening'
@@ -76,10 +79,24 @@ describe('the new playtest rows', () => {
   })
 
   it('a tutorial door: its room, done or waived, and how long it held him', () => {
+    syncGameplayLifecycle(true)
     log.lessonGate(1, false, 7)
     log.lessonGate(2, true, 15.2)
     log.lessonGate(-1, true, 16)
     expect(rows('lesson')).toEqual(['r1-done-5-10s', 'r2-waived-15-20s', 'gel-waived-15-20s'])
+    // (2.1.3 Section 5) The same row under a category of its own per door.
+    expect(rows('lesson-r1')).toEqual(['done-5-10s'])
+    expect(rows('lesson-gel')).toEqual(['waived-15-20s'])
+    syncGameplayLifecycle(false)
+  })
+
+  it('a door that opens while the gameplay bracket is shut: its row waits for the next start', () => {
+    syncGameplayLifecycle(false)
+    log.lessonGate(3, false, 4)
+    expect(rows('lesson')).toEqual([])
+    syncGameplayLifecycle(true)
+    expect(rows('lesson')).toEqual(['r3-done-0-5s'])
+    syncGameplayLifecycle(false)
   })
 
   it("a story stage's rooms once each, and the room of each down", () => {
@@ -151,11 +168,12 @@ describe('the opening', () => {
 })
 
 describe('the weapon tease', () => {
-  it("lends the Blaze Master's flame from a capsule in the charge room (and only what the map names after it)", () => {
+  it("lends the Blaze Master's flame from a capsule in the salvage bay's cargo pod (and only what the map names after it)", () => {
     const map = generateWakeUpCall(1)
     const spots = planBorrowed(map, { tutorial: true, owned: [], slots: [] })
     expect(spots[0]!.weapon).toBe('flameWave')
-    expect(spots[0]!.room).toBe(1)
+    // (Event-Analysis 2.1.3: in the burning cargo pod's mouth, the salvage bay.)
+    expect(spots[0]!.room).toBe(2)
     // The rest: the map's way capsules (2026-12-07, tests/game/tutorialHooks.test.ts).
     expect(spots.length).toBe(1 + (map.wayCapsules?.length ?? 0))
     expect(planBorrowed({ ...map, teaseCapsule: undefined, wayCapsules: undefined }, { tutorial: true })).toEqual([])

@@ -46,6 +46,9 @@ export default {
     'lastStand': 'Paskutinė kova! Sistemos paleistos iš naujo.',
     'weak': 'SILPNYBĖ!',
     'kranck': 'KRANCK!',
+    'autoGel': 'Panaudotas remonto gelis!',
+    'double': 'DVIGUBAS!',
+    'triple': 'TRIGUBAS!',
     'tooWeak': 'PER SILPNA!',
     'dizzy': 'APSVAIGO!',
     'dodge': 'IŠVENGTA!',
@@ -94,6 +97,8 @@ export default {
     'brute': 'Sargdroidas',
     'turret': 'Sieninė patranka',
     'golem': 'Dėžių golemas',
+    'burstHeli': 'Serijos dronas',
+    'spyCam': 'Šnipo kamera',
     'elite': 'Elitinis',
     'level': 'Lyg. {n}'
   },
@@ -310,6 +315,10 @@ export default {
     'gelTouch': 'Bakstelėk žalią remonto gelio mygtuką: jis tave visiškai sutaiso.'
   },
   'walk': {
+    'spyCam': 'Šnipo kamera numušta! {n}/{of}',
+    'visorUnlocked': 'Atrakinti Vekso raudoni antveidžio dažai!',
+    'pupFreed': 'Išlaisvinai metalo laužo šuniuką!',
+    'yip': 'Au!',
     'finishLessonOn': 'Užbaik pamoką: {weapon}',
     'finishTutorial': 'Pirmiausia užbaik mokymą',
     'finishLesson': 'Užbaik pamoką',
@@ -809,6 +818,9 @@ export default {
       'gel': 'Gelis.',
       'criticalFirst': 'Kritiška! Traukis!',
       'critical': 'Kritiška!',
+      'bossSave': 'Tik nenumirk man čia!',
+      'bossSaveGel': 'Turi dar vieną galimybę, panaudojau tau gydymo paketą!',
+      'stalk': 'Jis žino, kad mes čia.',
       'noGel': 'Gelio nebėra. Nerizikuok.',
       'weLow': 'Mažai ginklo energijos. Patranka nemokama.',
       'weEmpty': 'Bakas sausas.',
@@ -1070,6 +1082,9 @@ export default {
     'todo': 'dar neatlikta',
     'done': 'atlikta',
     'checklist': 'Mokymai',
+    'screen': {
+      'block': 'Tobulas blokas',
+    },
     'name': {
       'weapon': 'Ginklo pamoka',
       'gap': 'Šuolio per prarają mokymas',

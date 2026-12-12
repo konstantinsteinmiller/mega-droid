@@ -22,7 +22,13 @@ export interface HeroColors {
   accent: string // torso armour: chest plate, shoulder caps, pelvis (chest pieces tint it)
   buster: string // arm cannon shell (arm cannons and copied weapons tint it)
   core: string // the body's plasma: chest reactor, muzzle (NOT the head: see HERO_EYE)
+  /** The visor band's paint (`FluxHeadLook.visor`), when a paint is unlocked:
+   *  the tutorial's five spy cams give the Vex-red one (`VEX_VISOR`). */
+  visor?: [string, string, string, string]
 }
+
+/** The Vex-red visor paint (Event-Analysis 2.1.3: all five spy cams caught). */
+export const VEX_VISOR: [string, string, string, string] = ['#2a0508', '#8e1424', '#ff7a86', '#c8243a']
 
 /**
  * The head's lights, eye-lights and antenna tip: always this amber, whatever
@@ -849,7 +855,7 @@ export const buildHero = (c: HeroColors = DEFAULT_HERO_COLORS): Rig => {
   b.part('chest', hexGlow(0.04, 0.02), c.core, { p: [0, 0.052, 0.187], glow: true, outline: false })
 
   // ── Head ──
-  fluxHead(b, { ...FLUX_HEAD, main: c.main })
+  fluxHead(b, { ...FLUX_HEAD, main: c.main, ...(c.visor ? { visor: c.visor } : {}) })
 
   // ── Arms: round pearl caps, dark ball joints, pearl limbs, dark fists ──
   b.mirror((s, t) => {

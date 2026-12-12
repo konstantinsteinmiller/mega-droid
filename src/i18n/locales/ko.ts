@@ -46,6 +46,9 @@ export default {
     'lastStand': '불굴! 시스템 재가동.',
     'weak': '약점!',
     'kranck': 'KRANCK!',
+    'autoGel': '수리 젤 사용!',
+    'double': '더블!',
+    'triple': '트리플!',
     'tooWeak': '너무 약해!',
     'dizzy': '어질어질!',
     'dodge': '회피!',
@@ -94,6 +97,8 @@ export default {
     'brute': '가드로이드',
     'turret': '벽 포탑',
     'golem': '상자 골렘',
+    'burstHeli': '버스트 드론',
+    'spyCam': '스파이 캠',
     'elite': '엘리트',
     'level': '레벨 {n}'
   },
@@ -310,6 +315,10 @@ export default {
     'gelTouch': '초록색 수리 젤 버튼을 탭하세요: 완전히 회복돼요.'
   },
   'walk': {
+    'spyCam': '스파이 캠 격추! {n}/{of}',
+    'visorUnlocked': '벡스 레드 바이저 도색 해금!',
+    'pupFreed': '고철 강아지를 구해 줬어요!',
+    'yip': '멍!',
     'finishLessonOn': '{weapon} 레슨을 끝내세요',
     'finishTutorial': '먼저 튜토리얼을 끝내세요',
     'finishLesson': '레슨을 마치세요',
@@ -785,6 +794,9 @@ export default {
       'gel': '젤.',
       'criticalFirst': '위험! 물러나!',
       'critical': '위험!',
+      'bossSave': '여기서 쓰러지면 안 돼!',
+      'bossSaveGel': '한 번 더 기회를 줄게, 내가 회복 팩을 썼어!',
+      'stalk': '우리가 온 걸 알고 있어.',
       'noGel': '젤이 없어. 안전하게 가자.',
       'weLow': '무기 에너지 부족. 캐논은 공짜야.',
       'weEmpty': '에너지가 바닥났어.',
@@ -1051,6 +1063,9 @@ export default {
     'todo': '아직 안 함',
     'done': '완료',
     'checklist': '튜토리얼',
+    'screen': {
+      'block': '퍼펙트 블록',
+    },
     'name': {
       'weapon': '무기 레슨',
       'gap': '틈새 점프 튜토리얼',

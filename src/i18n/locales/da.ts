@@ -46,6 +46,9 @@ export default {
     'lastStand': 'Sidste kamp! Systemer genstartet.',
     'weak': 'SVAGT PUNKT!',
     'kranck': 'KRANCK!',
+    'autoGel': 'Reparationsgel brugt!',
+    'double': 'DOBBELT!',
+    'triple': 'TREDOBBELT!',
     'tooWeak': 'FOR SVAG!',
     'dizzy': 'SVIMMEL!',
     'dodge': 'UNDVEGET!',
@@ -94,6 +97,8 @@ export default {
     'brute': 'Vagtdroide',
     'turret': 'Vægkanon',
     'golem': 'Kassegolem',
+    'burstHeli': 'Salvedrone',
+    'spyCam': 'Spionkamera',
     'elite': 'Elite',
     'level': 'Niv. {n}'
   },
@@ -310,6 +315,10 @@ export default {
     'gelTouch': 'Tryk på den grønne Reparationsgel-knap: den reparerer dig helt.'
   },
   'walk': {
+    'spyCam': 'Spionkamera skudt ned! {n}/{of}',
+    'visorUnlocked': 'Vex-rød visirmaling låst op!',
+    'pupFreed': 'Du befriede en skrothvalp!',
+    'yip': 'Vov!',
     'finishLessonOn': 'Gør lektionen om {weapon} færdig',
     'finishTutorial': 'Gør træningen færdig først',
     'finishLesson': 'Gør lektionen færdig',
@@ -809,6 +818,9 @@ export default {
       'gel': 'Gel.',
       'criticalFirst': 'Kritisk! Træk dig tilbage!',
       'critical': 'Kritisk!',
+      'bossSave': 'Du dør ikke her, vel!',
+      'bossSaveGel': 'Du får en chance til, jeg brugte en helbredelsespakke på dig!',
+      'stalk': 'Den ved, vi er her.',
       'noGel': 'Ikke mere gel. Vær forsigtig.',
       'weLow': 'Lav våbenenergi. Kanonen er gratis.',
       'weEmpty': 'Tanken er tør.',
@@ -1070,6 +1082,9 @@ export default {
     'todo': 'ikke klaret endnu',
     'done': 'klaret',
     'checklist': 'Træning',
+    'screen': {
+      'block': 'Perfekt blokering',
+    },
     'name': {
       'weapon': 'Våbenlektion',
       'gap': 'Kløftspringtræning',

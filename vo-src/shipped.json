@@ -127,6 +127,18 @@
     "engine": "elevenlabs",
     "at": "2026-10-03"
   },
+  "de/atlas_hint_blaze_board": {
+    "engine": "elevenlabs",
+    "at": "2026-12-12"
+  },
+  "de/atlas_hint_blaze_crest": {
+    "engine": "elevenlabs",
+    "at": "2026-12-12"
+  },
+  "de/atlas_hint_blaze_guard": {
+    "engine": "elevenlabs",
+    "at": "2026-12-12"
+  },
   "de/atlas_hint_blaze_hammers": {
     "engine": "elevenlabs",
     "at": "2026-10-03"
@@ -290,6 +302,10 @@
   "de/atlas_hint_rotor_board": {
     "engine": "elevenlabs",
     "at": "2026-10-03"
+  },
+  "de/atlas_hint_scrapyard_bridge": {
+    "engine": "elevenlabs",
+    "at": "2026-12-12"
   },
   "de/atlas_hint_tide_deep": {
     "engine": "elevenlabs",
@@ -763,6 +779,14 @@
     "engine": "elevenlabs",
     "at": "2026-10-03"
   },
+  "de/atlas_warn_bossSave": {
+    "engine": "elevenlabs",
+    "at": "2026-12-12"
+  },
+  "de/atlas_warn_bossSaveGel": {
+    "engine": "elevenlabs",
+    "at": "2026-12-12"
+  },
   "de/atlas_warn_critical": {
     "engine": "elevenlabs",
     "at": "2026-10-03"
@@ -802,6 +826,10 @@
   "de/atlas_warn_pit": {
     "engine": "elevenlabs",
     "at": "2026-10-03"
+  },
+  "de/atlas_warn_stalk": {
+    "engine": "elevenlabs",
+    "at": "2026-12-12"
   },
   "de/atlas_warn_weEmpty": {
     "engine": "elevenlabs",
@@ -1367,6 +1395,18 @@
     "engine": "elevenlabs",
     "at": "2026-10-03"
   },
+  "en/atlas_hint_blaze_board": {
+    "engine": "elevenlabs",
+    "at": "2026-12-12"
+  },
+  "en/atlas_hint_blaze_crest": {
+    "engine": "elevenlabs",
+    "at": "2026-12-12"
+  },
+  "en/atlas_hint_blaze_guard": {
+    "engine": "elevenlabs",
+    "at": "2026-12-12"
+  },
   "en/atlas_hint_blaze_hammers": {
     "engine": "elevenlabs",
     "at": "2026-10-03"
@@ -1530,6 +1570,10 @@
   "en/atlas_hint_rotor_board": {
     "engine": "elevenlabs",
     "at": "2026-10-03"
+  },
+  "en/atlas_hint_scrapyard_bridge": {
+    "engine": "elevenlabs",
+    "at": "2026-12-12"
   },
   "en/atlas_hint_tide_deep": {
     "engine": "elevenlabs",
@@ -2003,6 +2047,14 @@
     "engine": "elevenlabs",
     "at": "2026-10-03"
   },
+  "en/atlas_warn_bossSave": {
+    "engine": "elevenlabs",
+    "at": "2026-12-12"
+  },
+  "en/atlas_warn_bossSaveGel": {
+    "engine": "elevenlabs",
+    "at": "2026-12-12"
+  },
   "en/atlas_warn_critical": {
     "engine": "elevenlabs",
     "at": "2026-10-03"
@@ -2042,6 +2094,10 @@
   "en/atlas_warn_pit": {
     "engine": "elevenlabs",
     "at": "2026-10-03"
+  },
+  "en/atlas_warn_stalk": {
+    "engine": "elevenlabs",
+    "at": "2026-12-12"
   },
   "en/atlas_warn_weEmpty": {
     "engine": "elevenlabs",
@@ -2775,6 +2831,18 @@
     "engine": "chatterbox",
     "at": "2026-10-06"
   },
+  "es/atlas_hint_blaze_board": {
+    "engine": "chatterbox",
+    "at": "2026-12-12"
+  },
+  "es/atlas_hint_blaze_crest": {
+    "engine": "chatterbox",
+    "at": "2026-12-12"
+  },
+  "es/atlas_hint_blaze_guard": {
+    "engine": "chatterbox",
+    "at": "2026-12-12"
+  },
   "es/atlas_hint_blaze_hammers": {
     "engine": "chatterbox",
     "at": "2026-10-06"
@@ -2938,6 +3006,10 @@
   "es/atlas_hint_rotor_board": {
     "engine": "chatterbox",
     "at": "2026-10-06"
+  },
+  "es/atlas_hint_scrapyard_bridge": {
+    "engine": "chatterbox",
+    "at": "2026-12-12"
   },
   "es/atlas_hint_tide_deep": {
     "engine": "chatterbox",
@@ -3411,6 +3483,14 @@
     "engine": "chatterbox",
     "at": "2026-10-06"
   },
+  "es/atlas_warn_bossSave": {
+    "engine": "chatterbox",
+    "at": "2026-12-12"
+  },
+  "es/atlas_warn_bossSaveGel": {
+    "engine": "chatterbox",
+    "at": "2026-12-12"
+  },
   "es/atlas_warn_critical": {
     "engine": "chatterbox",
     "at": "2026-10-06"
@@ -3450,6 +3530,10 @@
   "es/atlas_warn_pit": {
     "engine": "chatterbox",
     "at": "2026-10-06"
+  },
+  "es/atlas_warn_stalk": {
+    "engine": "chatterbox",
+    "at": "2026-12-12"
   },
   "es/atlas_warn_weEmpty": {
     "engine": "chatterbox",
@@ -4015,6 +4099,18 @@
     "engine": "chatterbox",
     "at": "2026-10-08"
   },
+  "fr/atlas_hint_blaze_board": {
+    "engine": "chatterbox",
+    "at": "2026-12-12"
+  },
+  "fr/atlas_hint_blaze_crest": {
+    "engine": "chatterbox",
+    "at": "2026-12-12"
+  },
+  "fr/atlas_hint_blaze_guard": {
+    "engine": "chatterbox",
+    "at": "2026-12-12"
+  },
   "fr/atlas_hint_blaze_hammers": {
     "engine": "chatterbox",
     "at": "2026-10-08"
@@ -4178,6 +4274,10 @@
   "fr/atlas_hint_rotor_board": {
     "engine": "chatterbox",
     "at": "2026-10-08"
+  },
+  "fr/atlas_hint_scrapyard_bridge": {
+    "engine": "chatterbox",
+    "at": "2026-12-12"
   },
   "fr/atlas_hint_tide_deep": {
     "engine": "chatterbox",
@@ -4651,6 +4751,14 @@
     "engine": "chatterbox",
     "at": "2026-10-08"
   },
+  "fr/atlas_warn_bossSave": {
+    "engine": "chatterbox",
+    "at": "2026-12-12"
+  },
+  "fr/atlas_warn_bossSaveGel": {
+    "engine": "chatterbox",
+    "at": "2026-12-12"
+  },
   "fr/atlas_warn_critical": {
     "engine": "chatterbox",
     "at": "2026-10-08"
@@ -4690,6 +4798,10 @@
   "fr/atlas_warn_pit": {
     "engine": "chatterbox",
     "at": "2026-10-08"
+  },
+  "fr/atlas_warn_stalk": {
+    "engine": "chatterbox",
+    "at": "2026-12-12"
   },
   "fr/atlas_warn_weEmpty": {
     "engine": "chatterbox",
@@ -5255,6 +5367,18 @@
     "engine": "chatterbox",
     "at": "2026-10-06"
   },
+  "zh/atlas_hint_blaze_board": {
+    "engine": "chatterbox",
+    "at": "2026-12-12"
+  },
+  "zh/atlas_hint_blaze_crest": {
+    "engine": "chatterbox",
+    "at": "2026-12-12"
+  },
+  "zh/atlas_hint_blaze_guard": {
+    "engine": "chatterbox",
+    "at": "2026-12-12"
+  },
   "zh/atlas_hint_blaze_hammers": {
     "engine": "chatterbox",
     "at": "2026-10-06"
@@ -5418,6 +5542,10 @@
   "zh/atlas_hint_rotor_board": {
     "engine": "chatterbox",
     "at": "2026-10-06"
+  },
+  "zh/atlas_hint_scrapyard_bridge": {
+    "engine": "chatterbox",
+    "at": "2026-12-12"
   },
   "zh/atlas_hint_tide_deep": {
     "engine": "chatterbox",
@@ -5891,6 +6019,14 @@
     "engine": "chatterbox",
     "at": "2026-10-06"
   },
+  "zh/atlas_warn_bossSave": {
+    "engine": "chatterbox",
+    "at": "2026-12-12"
+  },
+  "zh/atlas_warn_bossSaveGel": {
+    "engine": "chatterbox",
+    "at": "2026-12-12"
+  },
   "zh/atlas_warn_critical": {
     "engine": "chatterbox",
     "at": "2026-10-06"
@@ -5930,6 +6066,10 @@
   "zh/atlas_warn_pit": {
     "engine": "chatterbox",
     "at": "2026-10-06"
+  },
+  "zh/atlas_warn_stalk": {
+    "engine": "chatterbox",
+    "at": "2026-12-12"
   },
   "zh/atlas_warn_weEmpty": {
     "engine": "chatterbox",

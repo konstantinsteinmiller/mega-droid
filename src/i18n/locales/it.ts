@@ -46,6 +46,9 @@ export default {
     'lastStand': 'Ultimo Baluardo! Sistemi riavviati.',
     'weak': 'DEBOLE!',
     'kranck': 'KRANCK!',
+    'autoGel': 'Gel Riparatore usato!',
+    'double': 'DOPPIO!',
+    'triple': 'TRIPLO!',
     'tooWeak': 'TROPPO DEBOLE!',
     'dizzy': 'STORDITO!',
     'dodge': 'SCHIVATA!',
@@ -94,6 +97,8 @@ export default {
     'brute': 'Guardroide',
     'turret': 'Cannone a Muro',
     'golem': 'Golem Cassa',
+    'burstHeli': 'Drone a raffica',
+    'spyCam': 'Spia-cam',
     'elite': 'Élite',
     'level': 'Lv {n}'
   },
@@ -310,6 +315,10 @@ export default {
     'gelTouch': 'Tocca il pulsante verde del Gel Riparatore: ti ripara del tutto.'
   },
   'walk': {
+    'spyCam': 'Spia-cam abbattuta! {n}/{of}',
+    'visorUnlocked': 'Vernice visore rosso Vex sbloccata!',
+    'pupFreed': 'Hai liberato un cucciolo di rottami!',
+    'yip': 'Bau!',
     'finishLessonOn': 'Completa la lezione su {weapon}',
     'finishTutorial': 'Prima finisci il tutorial',
     'finishLesson': 'Completa la lezione',
@@ -785,6 +794,9 @@ export default {
       'gel': 'Gel.',
       'criticalFirst': 'Critico! Indietro!',
       'critical': 'Critico!',
+      'bossSave': 'Non morirmi proprio qui!',
+      'bossSaveGel': "Hai un'altra possibilità, ho usato un pacchetto di cure per te!",
+      'stalk': 'Sa che siamo qui.',
       'noGel': 'Niente più gel. Vai sul sicuro.',
       'weLow': 'Energia arma bassa. Il cannone è gratis.',
       'weEmpty': 'Serbatoio a secco.',
@@ -1051,6 +1063,9 @@ export default {
     'todo': 'non ancora fatto',
     'done': 'fatto',
     'checklist': 'Tutorial',
+    'screen': {
+      'block': 'Blocco perfetto',
+    },
     'name': {
       'weapon': "Lezione sull'Arma",
       'gap': 'Tutorial: Salto del Fosso',

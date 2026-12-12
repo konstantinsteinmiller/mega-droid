@@ -46,6 +46,9 @@ export default {
     'lastStand': 'Son Müqavimət! Sistemlər yenidən başladıldı.',
     'weak': 'ZƏİF!',
     'kranck': 'KRANCK!',
+    'autoGel': 'Təmir Geli istifadə olundu!',
+    'double': 'İKİQAT!',
+    'triple': 'ÜÇQAT!',
     'tooWeak': 'ÇOX ZƏİF!',
     'dizzy': 'BAŞI DÖNDÜ!',
     'dodge': 'YAYINDI!',
@@ -94,6 +97,8 @@ export default {
     'brute': 'Gözətçi Droid',
     'turret': 'Divar Topu',
     'golem': 'Yeşik Qolemi',
+    'burstHeli': 'Seriya Dronu',
+    'spyCam': 'Casus Kamera',
     'elite': 'Elit',
     'level': 'Sv. {n}'
   },
@@ -310,6 +315,10 @@ export default {
     'gelTouch': 'Yaşıl Təmir Geli düyməsinə toxun: o səni tam təmir edir.'
   },
   'walk': {
+    'spyCam': 'Casus kamera vuruldu! {n}/{of}',
+    'visorUnlocked': 'Veks qırmızısı vizor boyası açıldı!',
+    'pupFreed': 'Bir hurda küçüyünü xilas etdin!',
+    'yip': 'Hav!',
     'finishLessonOn': '{weapon} dərsini bitir',
     'finishTutorial': 'Əvvəlcə təlimi bitir',
     'finishLesson': 'Dərsi bitir',
@@ -809,6 +818,9 @@ export default {
       'gel': 'Gel.',
       'criticalFirst': 'Kritik! Geri çəkil!',
       'critical': 'Kritik!',
+      'bossSave': 'Burada ölmə sakın!',
+      'bossSaveGel': 'Daha bir şansın var, sənin üçün müalicə paketi istifadə etdim!',
+      'stalk': 'Burada olduğumuzu bilir.',
       'noGel': 'Gel qalmayıb. Riskə getmə.',
       'weLow': 'Silah enerjisi azdır. Top enerji istəmir.',
       'weEmpty': 'Çən qurudu.',
@@ -1070,6 +1082,9 @@ export default {
     'todo': 'hələ edilməyib',
     'done': 'edildi',
     'checklist': 'Təlimlər',
+    'screen': {
+      'block': 'Mükəmməl blok',
+    },
     'name': {
       'weapon': 'Silah Dərsi',
       'gap': 'Boşluqdan Tullanma Təlimi',

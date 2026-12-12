@@ -1033,6 +1033,12 @@ export class LessonDirector {
     return this.live === 'crate' ? this.crate : null
   }
 
+  /** The crate lesson's crate once it has one, broken or not (the scrap pup's
+   *  cage, `sim/tutorialLife.ts`). */
+  get lessonCrate(): Crate | null {
+    return this.crate
+  }
+
   /** The crate lesson's room (tests). */
   get lessonRoom(): number {
     return this.crateRoom

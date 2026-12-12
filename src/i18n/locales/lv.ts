@@ -46,6 +46,9 @@ export default {
     'lastStand': 'Pēdējā pretestība! Sistēmas pārstartētas.',
     'weak': 'VĀJŠ!',
     'kranck': 'KRANCK!',
+    'autoGel': 'Izmantots remonta gels!',
+    'double': 'DUBULTS!',
+    'triple': 'TRĪSKĀRŠS!',
     'tooWeak': 'PĀRĀK VĀJŠ!',
     'dizzy': 'APDULLIS!',
     'dodge': 'IZVAIRĪTIES!',
@@ -94,6 +97,8 @@ export default {
     'brute': 'Sargdroīds',
     'turret': 'Sienas lielgabals',
     'golem': 'Kastu golems',
+    'burstHeli': 'Zalvju drons',
+    'spyCam': 'Spiegu kamera',
     'elite': 'Elites',
     'level': 'Līm. {n}'
   },
@@ -310,6 +315,10 @@ export default {
     'gelTouch': 'Pieskaries zaļajai remonta gela pogai: tā tevi pilnībā salabo.'
   },
   'walk': {
+    'spyCam': 'Spiegu kamera notriekta! {n}/{of}',
+    'visorUnlocked': 'Atbloķēta Veksa sarkanā vizieru krāsa!',
+    'pupFreed': 'Tu atbrīvoji metāllūžņu kucēnu!',
+    'yip': 'Vau!',
     'finishLessonOn': 'Pabeidz nodarbību: {weapon}',
     'finishTutorial': 'Vispirms pabeidz apmācību',
     'finishLesson': 'Pabeidz nodarbību',
@@ -809,6 +818,9 @@ export default {
       'gel': 'Gels.',
       'criticalFirst': 'Kritiski! Atkāpies!',
       'critical': 'Kritiski!',
+      'bossSave': 'Tikai nenomirsti man te!',
+      'bossSaveGel': 'Tev ir vēl viena iespēja, es izmantoju tev ārstēšanas paku!',
+      'stalk': 'Tas zina, ka mēs esam šeit.',
       'noGel': 'Gela vairs nav. Neriskē.',
       'weLow': 'Maz ieroča enerģijas. Lielgabals ir par brīvu.',
       'weEmpty': 'Tvertne sausa.',
@@ -1070,6 +1082,9 @@ export default {
     'todo': 'vēl nav izdarīts',
     'done': 'izdarīts',
     'checklist': 'Apmācības',
+    'screen': {
+      'block': 'Ideāls bloks',
+    },
     'name': {
       'weapon': 'Ieroča nodarbība',
       'gap': 'Apmācība: Lēciens pār plaisu',

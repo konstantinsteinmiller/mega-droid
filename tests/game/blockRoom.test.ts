@@ -1,9 +1,10 @@
 // @vitest-environment jsdom
-// #128: the block lesson's Trooper stood near the room's entrance, so players
-// turned to it first and the hologram teaching the perfect block was off
-// screen. Playtest 2026-10-07: then it stood at the far end, away from the
-// hologram too. It stands beside the hologram's own Trooper now, 2 m to its
-// left as the player walks in: one view holds both.
+// (Event-Analysis 2.1.3) The perfect block is no longer a forced, frozen
+// lesson in the Shield hall: it is taught in an optional room off it. Its
+// door stands in the hall's south wall, to the right of the way through the
+// hall (the way on is ahead, behind the hall's Trooper), in the training
+// livery, a wall screen looping the move beside it. Inside: the block
+// hologram, and a Trooper rooted to its spot with three times the health.
 
 import { describe, expect, it, vi } from 'vitest'
 
@@ -16,33 +17,71 @@ vi.mock('@/game/sim/enemies', () => ({
 
 const { generateWakeUpCall } = await import('@/game/world/stages/tutorial')
 const { createNav } = await import('@/game/world/nav')
-const { cellCenter } = await import('@/game/world/levelGen')
-const { planWalkthrough, doorwayOf, roomHoloSpot } = await import('@/game/sim/walkthrough')
-const { spawnTutorial, TROOPER_BESIDE_HOLO } = await import('@/game/sim/spawn')
-const { HOLO_TROOPER_X } = await import('@/game/fx/lessonHologram')
+const { CELL, Cell } = await import('@/game/world/levelGen')
+const { planWalkthrough, doorwayOf } = await import('@/game/sim/walkthrough')
+const { spawnTutorial, TUTORIAL_HP_MUL } = await import('@/game/sim/spawn')
+const { SCREEN_W, BEZEL_PAD } = await import('@/game/fx/blockScreen')
 
-describe('the block room', () => {
-  it('its Trooper stands 2 m left of the hologram Trooper, as seen from the way in, and keeps its spot', async () => {
-    for (const seed of [1, 2, 3, 7, 42]) {
-      const map = generateWakeUpCall(seed)
-      const plan = planWalkthrough(map)
-      const gate = plan.gates.find(g => g.steps.includes('block'))!
-      expect(gate).toBeTruthy()
-      const cast = await spawnTutorial(map, createNav(map), plan, 1)
-      const t = cast.find(e => e.kind === 'trooper' && e.room === gate.room)!
-      expect(t.rooted).toBe(true)
-      const h = roomHoloSpot(map, plan, gate.room)!
-      const ux = Math.cos(h.yaw)
-      const uz = -Math.sin(h.yaw)
-      const hx = h.x + ux * HOLO_TROOPER_X
-      const hz = h.z + uz * HOLO_TROOPER_X
-      expect(Math.hypot(t.x - hx, t.z - hz)).toBeCloseTo(TROOPER_BESIDE_HOLO, 5)
-      // Left of the view from the doorway into the room.
-      const [ix, iz] = doorwayOf(map, gate.room)
-      const fx = hx - ix
-      const fz = hz - iz
-      const cross = fx * (t.z - hz) - fz * (t.x - hx)
-      expect(cross).toBeLessThan(0)
+describe('the Perfect Block room', () => {
+  const map = generateWakeUpCall(1)
+  const plan = planWalkthrough(map)
+  const br = map.blockRoom!
+  const hall = plan.gates[3]!.room
+
+  it('is a room off the Shield hall, off the walkthrough, behind a training door', () => {
+    expect(br).toBeTruthy()
+    expect(plan.path).not.toContain(br.room)
+    const d = map.doors[br.door]!
+    expect(d.training).toBe(true)
+    expect(d.boss).toBe(false)
+    expect(d.from).toBe(hall)
+    expect(d.to).toBe(br.room)
+    // Nothing else leads in or out: a dead end.
+    expect(map.doors.filter(x => x.to === br.room || x.from === br.room)).toHaveLength(1)
+    expect(map.cell[d.j * map.w + d.i]).toBe(Cell.Corridor)
+  })
+
+  it("stands to the right of the way through the hall, never on it", () => {
+    const d = map.doors[br.door]!
+    const [ix, iz] = doorwayOf(map, hall)
+    const out = map.doors[plan.gates[3]!.door]!
+    const ox = (out.i + 0.5) * CELL
+    const oz = (out.j + 0.5) * CELL
+    const tx = (d.i + 0.5) * CELL
+    const tz = (d.j + 0.5) * CELL
+    // Facing from the way in toward the way out: right of that line (three.js: x right of -z).
+    const fx = ox - ix
+    const fz = oz - iz
+    const cross = fx * (tz - iz) - fz * (tx - ix)
+    expect(cross).toBeGreaterThan(0)
+    expect(out.id).not.toBe(d.id)
+  })
+
+  it('hangs its screen on the hall wall beside the door, inside the hall, clear of the doorway', () => {
+    const d = map.doors[br.door]!
+    const s = br.screen
+    const R = map.rooms[hall]!
+    const half = SCREEN_W / 2 + BEZEL_PAD
+    expect(s.x - half).toBeGreaterThan(R.x0 * CELL)
+    expect(s.x + half).toBeLessThan(d.i * CELL)
+    // Just off the wall face, toward the hall.
+    expect(s.z).toBeLessThan((R.z0 + R.h) * CELL)
+    expect((R.z0 + R.h) * CELL - s.z).toBeLessThan(0.3)
+    // The wall behind it is wall all along.
+    for (let i = Math.floor((s.x - half) / CELL); i <= Math.floor((s.x + half) / CELL); i++) {
+      expect(map.room[(R.z0 + R.h) * map.w + i]).toBe(-1)
     }
+  })
+
+  it('casts a rooted Trooper with three times the health, and plays the block hologram inside', async () => {
+    const cast = await spawnTutorial(map, createNav(map), plan, 1)
+    const t = cast.filter(e => e.room === br.room)
+    expect(t.map(e => e.kind)).toEqual(['trooper'])
+    expect(t[0]!.rooted).toBe(true)
+    expect(t[0]!.maxHp).toBe(Math.round(30 * TUTORIAL_HP_MUL * 3))
+    const R = map.rooms[br.room]!
+    const inRoom = (x: number, z: number) => x > R.x0 * CELL && x < (R.x0 + R.w) * CELL && z > R.z0 * CELL && z < (R.z0 + R.h) * CELL
+    expect(inRoom(br.holo.x, br.holo.z)).toBe(true)
+    expect(inRoom(t[0]!.x, t[0]!.z)).toBe(true)
   })
 })

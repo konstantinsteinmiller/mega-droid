@@ -46,6 +46,9 @@ export default {
     'lastStand': 'Ostatni bastion! Systemy zrestartowane.',
     'weak': 'SŁABOŚĆ!',
     'kranck': 'KRANCK!',
+    'autoGel': 'Użyto żelu naprawczego!',
+    'double': 'PODWÓJNE!',
+    'triple': 'POTRÓJNE!',
     'tooWeak': 'ZA SŁABE!',
     'dizzy': 'OSZOŁOMIONY!',
     'dodge': 'UNIK!',
@@ -94,6 +97,8 @@ export default {
     'brute': 'Strażdroid',
     'turret': 'Działo ścienne',
     'golem': 'Golem-skrzynia',
+    'burstHeli': 'Dron seryjny',
+    'spyCam': 'Kamera szpiegowska',
     'elite': 'Elitarny',
     'level': 'Poz. {n}'
   },
@@ -310,6 +315,10 @@ export default {
     'gelTouch': 'Dotknij zielonego przycisku żelu naprawczego: w pełni cię naprawi.'
   },
   'walk': {
+    'spyCam': 'Kamera szpiegowska zestrzelona! {n}/{of}',
+    'visorUnlocked': 'Odblokowano malowanie wizjera w czerwieni Vexa!',
+    'pupFreed': 'Uwolniłeś złomowego szczeniaka!',
+    'yip': 'Hau!',
     'finishLessonOn': 'Ukończ lekcję: {weapon}',
     'finishTutorial': 'Najpierw ukończ samouczek',
     'finishLesson': 'Ukończ lekcję',
@@ -785,6 +794,9 @@ export default {
       'gel': 'Żel.',
       'criticalFirst': 'Stan krytyczny! Wycofaj się!',
       'critical': 'Stan krytyczny!',
+      'bossSave': 'Nie waż mi się tu umierać!',
+      'bossSaveGel': 'Masz jeszcze jedną szansę, użyłem dla ciebie apteczki!',
+      'stalk': 'Ono wie, że tu jesteśmy.',
       'noGel': 'Żel się skończył. Bez ryzyka.',
       'weLow': 'Mało energii broni. Działo strzela za darmo.',
       'weEmpty': 'Bak pusty.',
@@ -1051,6 +1063,9 @@ export default {
     'todo': 'jeszcze nie zrobione',
     'done': 'zrobione',
     'checklist': 'Samouczki',
+    'screen': {
+      'block': 'Idealny blok',
+    },
     'name': {
       'weapon': 'Lekcja broni',
       'gap': 'Samouczek: Skok nad przepaścią',

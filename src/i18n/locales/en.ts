@@ -55,6 +55,9 @@ export default {
     // A shot on a weak spot (a head, a back, a tail): a sound word, not
     // translated.
     'kranck': 'KRANCK!',
+    'autoGel': 'Repair Gel used!',
+    'double': 'DOUBLE!',
+    'triple': 'TRIPLE!',
     // The training drone turning a quick shot away (same amber wobble).
     'tooWeak': 'TOO WEAK!',
     'dizzy': 'DIZZY!',
@@ -110,6 +113,8 @@ export default {
     'brute': 'Guardroid',
     'turret': 'Wall Cannon',
     'golem': 'Crate Golem',
+    'burstHeli': 'Burst Drone',
+    'spyCam': 'Spy Cam',
     'elite': 'Elite',
     'level': 'Lv {n}'
   },
@@ -337,6 +342,10 @@ export default {
   // The one line of the tutorial walk: shown at a door held shut until
   // its room's lesson is done (DoorPrompt).
   'walk': {
+    'spyCam': 'Spy cam down! {n}/{of}',
+    'visorUnlocked': 'Vex-red visor paint unlocked!',
+    'pupFreed': 'You freed a scrap pup!',
+    'yip': 'Yip!',
     'finishLessonOn': 'Finish the lesson on {weapon}',
     'finishTutorial': 'Finish the Tutorial first',
     'finishLesson': 'Finish the lesson',
@@ -888,6 +897,9 @@ export default {
       'gel': 'Gel.',
       'criticalFirst': 'Critical! Back off!',
       'critical': 'Critical!',
+      'bossSave': "Don't you die on me there!",
+      'bossSaveGel': 'You get one more chance, I used a heal pack for you!',
+      'stalk': "It knows we're here.",
       'noGel': 'No gel left. Play it safe.',
       'weLow': "Weapon energy low. The cannon's free.",
       'weEmpty': "Tank's dry.",
@@ -1158,6 +1170,9 @@ export default {
     'todo': 'not done yet',
     'done': 'done',
     'checklist': 'Tutorials',
+    'screen': {
+      'block': 'Perfect block',
+    },
     'name': {
       'weapon': 'Weapon Lesson',
       'gap': 'Gap Leap Tutorial',

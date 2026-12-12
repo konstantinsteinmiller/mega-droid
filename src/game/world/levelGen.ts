@@ -63,6 +63,9 @@ export interface Door {
   /** A shortcut's way out of its battle room into a route room further on
    *  (`world/climbFeature.ts`): not the room's door in (`Room.door`). */
   shortcut?: boolean
+  /** The door of an optional training room (the tutorial's Perfect Block
+   *  room): its own livery (`buildDoor`'s training door), never held. */
+  training?: boolean
 }
 
 export interface Pillar {
@@ -109,6 +112,9 @@ export interface MapData {
   chargeAt?: { x: number; z: number; yaw: number }
   /** A built tutorial's one borrowed-weapon capsule (the weapon tease). */
   teaseCapsule?: { x: number; z: number; room: number; weapon: string }
+  /** A built tutorial's cargo pod (Event-Analysis 2.1.3, `sim/tutorialLife.ts`):
+   *  its foot on a wall's face (x, z), turned so +z is the room, in `room`. */
+  cargoPod?: { x: number; z: number; yaw: number; room: number }
   /** A built tutorial's capsules further along its way, each another Core
    *  Master's power (#Event-Analysis 2026-12-07: a new toy at the two-minute
    *  mark, where the Fit test lost a player in ten per lesson room). */
@@ -118,7 +124,25 @@ export interface MapData {
   encoreRoom?: number
   /** A built tutorial's machines in rooms OFF the walkthrough's path (#220's hidden
    *  way), by room id: each at a cell of its own (`spawnTutorial`). */
-  sideCast?: Record<number, Array<{ kind: string; i: number; j: number; leash?: [number, number, number, number] }>>
+  sideCast?: Record<number, Array<{
+    kind: string; i: number; j: number; leash?: [number, number, number, number]
+    /** Health on top of the tutorial's own (the Perfect Block room's Trooper: 3). */
+    hpMul?: number
+    /** Holds its spot (`Enemy.rooted`). */
+    rooted?: boolean
+    /** Its fall works the room's drawbridges too (`Enemy.opensBridge`). */
+    opensBridge?: boolean
+  }>>
+  /** A built tutorial's optional Perfect Block training room (Event-Analysis
+   *  2.1.3): its room, its door in from the Shield hall, the wall screen beside
+   *  that door (its centre on the wall, facing into the hall) and where the
+   *  block hologram plays inside. Off the walkthrough's path. */
+  blockRoom?: {
+    room: number
+    door: number
+    screen: { x: number; y: number; z: number; yaw: number }
+    holo: { x: number; z: number; yaw: number }
+  }
   /** Crates on the floor of cells outside any room (the hidden way's long corridor):
    *  `ox`/`oz` push the crate off the cell's centre (m), so the way stays open. */
   sideCrates?: Array<{ i: number; j: number; ox: number; oz: number }>
@@ -980,7 +1004,7 @@ export const corridorMouth = (map: MapData, d: Door): { x: number; z: number; ax
   let j = d.j
   let guard = 0
   // Back along the corridor to its last cell before the room.
-  while (map.cell[(j + dj) * map.w + i + di] === Cell.Corridor && guard++ < 20) {
+  while (map.cell[(j + dj) * map.w + i + di] === Cell.Corridor && guard++ < 40) {
     i += di
     j += dj
   }

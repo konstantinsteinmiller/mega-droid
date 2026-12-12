@@ -46,6 +46,9 @@ export default {
     'lastStand': 'Perlawanan Terakhir! Sistem dinyalakan ulang.',
     'weak': 'LEMAH!',
     'kranck': 'KRANCK!',
+    'autoGel': 'Gel Perbaikan dipakai!',
+    'double': 'GANDA!',
+    'triple': 'TIGA KALI!',
     'tooWeak': 'TERLALU LEMAH!',
     'dizzy': 'PUSING!',
     'dodge': 'MENGELAK!',
@@ -94,6 +97,8 @@ export default {
     'brute': 'Robot Penjaga',
     'turret': 'Meriam Dinding',
     'golem': 'Golem Peti',
+    'burstHeli': 'Drone Rentetan',
+    'spyCam': 'Kamera Mata-mata',
     'elite': 'Elit',
     'level': 'Lv {n}'
   },
@@ -310,6 +315,10 @@ export default {
     'gelTouch': 'Ketuk tombol hijau Gel Perbaikan: gel ini memulihkanmu sepenuhnya.'
   },
   'walk': {
+    'spyCam': 'Kamera mata-mata jatuh! {n}/{of}',
+    'visorUnlocked': 'Cat visor merah Vex terbuka!',
+    'pupFreed': 'Kamu membebaskan anak anjing rongsokan!',
+    'yip': 'Guk!',
     'finishLessonOn': 'Selesaikan pelajaran {weapon}',
     'finishTutorial': 'Selesaikan tutorial dulu',
     'finishLesson': 'Selesaikan pelajarannya',
@@ -785,6 +794,9 @@ export default {
       'gel': 'Gel.',
       'criticalFirst': 'Kritis! Mundur!',
       'critical': 'Kritis!',
+      'bossSave': 'Jangan mati di sini!',
+      'bossSaveGel': 'Kamu dapat satu kesempatan lagi, aku pakai paket penyembuh untukmu!',
+      'stalk': 'Ia tahu kita di sini.',
       'noGel': 'Gel habis. Main aman.',
       'weLow': 'Energi senjata menipis. Meriam gratis.',
       'weEmpty': 'Energi habis.',
@@ -1051,6 +1063,9 @@ export default {
     'todo': 'belum selesai',
     'done': 'selesai',
     'checklist': 'Tutorial',
+    'screen': {
+      'block': 'Blok sempurna',
+    },
     'name': {
       'weapon': 'Pelajaran Senjata',
       'gap': 'Tutorial Lompat Celah',

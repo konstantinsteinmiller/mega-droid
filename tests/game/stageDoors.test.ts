@@ -31,7 +31,7 @@ const audit = (m: MapData): string[] => {
   for (const d of m.doors) {
     const di = d.axis === 'x' ? -d.dir : 0
     const dj = d.axis === 'z' ? -d.dir : 0
-    for (let i = d.i, j = d.j, n = 0; m.cell[K(i, j)] === Cell.Corridor && n < 20; i += di, j += dj, n++) owned[K(i, j)] = 1
+    for (let i = d.i, j = d.j, n = 0; m.cell[K(i, j)] === Cell.Corridor && n < 40; i += di, j += dj, n++) owned[K(i, j)] = 1
   }
   for (let k = 0; k < owned.length; k++) {
     if (m.cell[k] !== Cell.Void && !owned[k]) out.push(`cell (${k % m.w}, ${Math.floor(k / m.w)}): walkable, owned by no room`)

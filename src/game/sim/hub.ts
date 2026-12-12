@@ -10,6 +10,7 @@ import { sceneQuality } from '../engine/quality'
 import { consumeEdges, isPointerLocked, releasePointerLock, requestPointerLock, type Input } from '../engine/input'
 import { buildHero, buildViewmodel, animateHeroIdle, animateHeroVictory, animateHeroWalk, type Viewmodel } from '../models/hero'
 import { buildPip, animatePip } from '../models/npc'
+import { buildScrapPup, posePup, type PupRig } from '../models/scrapPup'
 import { buildTeleporter, type PadMesh } from '../models/props'
 import { buildLabConsole, tickLabScreens } from '../models/labConsole'
 import { rcyl, rbox, torus, sph, ell, cap, xform, paint, paintBy, merge, lathe, rcone } from '../models/kit'
@@ -476,6 +477,10 @@ export class HubMode implements GameMode {
   private readonly pip: Rig
   private readonly pipRoot = new Group()
   private readonly pipAt = new Vector3()
+  /** The rescued scrap pup, and its happy spin (s left). */
+  private pup: PupRig | null = null
+  private pupSpin = 0
+  private pupNear = false
   private gauss: GaussRig | null = null
   /** Gauss's stasis capsule, and her in it (until the ending). */
   private gaussCap: StasisCapsule | null = null
@@ -656,6 +661,15 @@ export class HubMode implements GameMode {
       this.gaussAsleep = true
     }
     s.add(this.gauss.root)
+    // The scrap pup Flux freed in the tutorial (Event-Analysis 2.1.3,
+    // `sim/tutorialLife.ts`): it lives here now, in front of his capsule.
+    if (profile.world.seen.includes('pup:rescued')) {
+      this.pup = buildScrapPup()
+      const l = Math.hypot(FLUX_CAP_AT.x, FLUX_CAP_AT.z) || 1
+      const k = Math.max(0, 1 - 1.5 / l)
+      this.pup.root.position.set(FLUX_CAP_AT.x * k, 0, FLUX_CAP_AT.z * k)
+      s.add(this.pup.root)
+    }
     s.add(this.fx.points)
     this.trail = new HubTrail(s)
 
@@ -1128,6 +1142,7 @@ export class HubMode implements GameMode {
       if (this.victoryT > 2.4) this.victoryT = -1
     }
     this.stepAct(dt)
+    this.stepPup(dt)
     // Out of the lab he sees through his own eyes (easier to walk the hall);
     // back in, the chase camera (the lab is where he is shown).
     const fromMid = Math.hypot(w.x, w.z)
@@ -1711,8 +1726,26 @@ export class HubMode implements GameMode {
     this.fx.setScale(h * getRenderer().getPixelRatio(), this.camera.fov)
   }
 
+  /** The pup watches Flux, wags, and spins when he comes over. */
+  private stepPup(dt: number): void {
+    const r = this.pup
+    if (!r) return
+    const w = this.walker
+    const px = r.root.position.x
+    const pz = r.root.position.z
+    const d = Math.hypot(w.x - px, w.z - pz)
+    const near = d < 2.6
+    if (near && !this.pupNear) this.pupSpin = 0.55
+    this.pupNear = near
+    this.pupSpin -= dt
+    r.root.rotation.y = Math.atan2(w.x - px, w.z - pz)
+    posePup(r, this.t, 0, this.pupSpin > 0 ? 1 - this.pupSpin / 0.55 : 0, d < 6 ? 0.6 : 0)
+  }
+
   dispose(): void {
     this.disposed = true
+    this.pup?.dispose()
+    this.pup = null
     this.lockWant = false
     boardClosed()
     this.fx.dispose()

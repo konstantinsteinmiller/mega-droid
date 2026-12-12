@@ -46,6 +46,9 @@ export default {
     'lastStand': '食いしばり！ システム再起動。',
     'weak': '弱点！',
     'kranck': 'KRANCK!',
+    'autoGel': 'リペアジェルを使った！',
+    'double': 'ダブル！',
+    'triple': 'トリプル！',
     'tooWeak': '弱すぎる！',
     'dizzy': 'フラフラ！',
     'dodge': '回避！',
@@ -94,6 +97,8 @@ export default {
     'brute': 'ガードロイド',
     'turret': '壁面砲台',
     'golem': '木箱ゴーレム',
+    'burstHeli': 'バーストドローン',
+    'spyCam': 'スパイカメラ',
     'elite': 'エリート',
     'level': 'レベル{n}'
   },
@@ -310,6 +315,10 @@ export default {
     'gelTouch': '緑のリペアジェルボタンをタップ：完全回復できるよ。'
   },
   'walk': {
+    'spyCam': 'スパイカメラ撃墜！{n}/{of}',
+    'visorUnlocked': 'ヴェックスレッドのバイザー塗装を解放！',
+    'pupFreed': 'スクラップ子犬を助け出した！',
+    'yip': 'ワン！',
     'finishLessonOn': '{weapon}のレッスンを終えよう',
     'finishTutorial': 'まずチュートリアルを終えよう',
     'finishLesson': 'レッスンを終わらせよう',
@@ -785,6 +794,9 @@ export default {
       'gel': 'ジェル。',
       'criticalFirst': '危険！下がって！',
       'critical': '危険！',
+      'bossSave': 'こんなところで倒れるなよ！',
+      'bossSaveGel': 'もう一度チャンスだ、回復パックを使っておいた！',
+      'stalk': 'ヤツはこっちに気づいている。',
       'noGel': 'ジェル切れ。無理はしないで。',
       'weLow': '武器エネルギー低下。キャノンはタダだよ。',
       'weEmpty': 'タンクが空っぽだ。',
@@ -1051,6 +1063,9 @@ export default {
     'todo': '未完了',
     'done': '完了',
     'checklist': 'チュートリアル',
+    'screen': {
+      'block': 'パーフェクトガード',
+    },
     'name': {
       'weapon': '武器レッスン',
       'gap': '穴越えジャンプチュートリアル',

@@ -86,6 +86,18 @@ export const holoLoopAlpha = (id: HoloId, u: number): number => {
 const holoMaterial = (color = '#5fe8ff'): MeshBasicMaterial =>
   new MeshBasicMaterial({ color: new Color(color), transparent: true, opacity: 0.5, blending: AdditiveBlending, depthWrite: false, side: DoubleSide })
 
+/** (Event-Analysis 2.1.3) Who is who at a glance: Flux in cyan with a cyan
+ *  ring at his feet, the machine he fights in warning red with a red ring and
+ *  a red chevron over its head. The key Flux presses rides over his own head
+ *  (`LessonGlyph`). */
+export const HOLO_FOE_COLOR = '#ff5a4a'
+export const HOLO_FLUX_COLOR = '#5fe8ff'
+/** The feet rings' radius (m), their lift off the floor (m: clear of it, no
+ *  coplanar faces), and the chevron's height over the machine's root (m). */
+export const HOLO_FEET_R = 0.62
+export const HOLO_FEET_Y = 0.05
+const HOLO_CHEVRON_Y: Readonly<Record<string, number>> = { heli: 0.95, trooper: 2.55, hopper: 2.25 }
+
 /** A rig drawn in the hologram's light (every mesh one material, no outline). */
 const holoRig = (rig: Rig, mat: MeshBasicMaterial): Rig => {
   rig.root.traverse((o) => {
@@ -94,6 +106,14 @@ const holoRig = (rig: Rig, mat: MeshBasicMaterial): Rig => {
   })
   if (rig.outline) rig.outline.visible = false
   return rig
+}
+
+/** A thin ring flat over the floor, under an actor's feet. */
+const feetRing = (mat: MeshBasicMaterial): Mesh => {
+  const m = new Mesh(new RingGeometry(HOLO_FEET_R * 0.8, HOLO_FEET_R, 32, 1), mat)
+  m.rotation.x = -Math.PI / 2
+  m.position.y = HOLO_FEET_Y
+  return m
 }
 
 const smooth = (k: number): number => {
@@ -249,6 +269,12 @@ export class LessonHologram {
   private readonly fx: MeshBasicMaterial
   private readonly flux: Rig
   private readonly foe: Rig | null
+  /** The machine's own red light, its feet ring and chevron; Flux's feet ring. */
+  private readonly foeMat: MeshBasicMaterial | null = null
+  private readonly foeFeet: Mesh | null = null
+  private readonly foeChevron: Mesh | null = null
+  private readonly fluxFeet: Mesh
+  private readonly chevronY: number = 0
   private readonly motion = newMotion(7)
   private readonly shot: ChargedShotFx | null
   private readonly barrier: BarrierFx | null
@@ -284,8 +310,20 @@ export class LessonHologram {
     this.flux = holoRig(buildHero(), this.mat)
     this.root.add(this.flux.root)
     const kind = id === 'charge' ? 'heli' : id === 'block' ? 'trooper' : id === 'slide' ? 'hopper' : null
-    this.foe = kind ? holoRig(buildEnemyRig(kind), this.mat) : null
+    this.foeMat = kind ? holoMaterial(HOLO_FOE_COLOR) : null
+    this.foe = kind && this.foeMat ? holoRig(buildEnemyRig(kind), this.foeMat) : null
     if (this.foe) this.root.add(this.foe.root)
+    this.fluxFeet = feetRing(this.mat)
+    this.root.add(this.fluxFeet)
+    if (kind && this.foeMat) {
+      this.foeFeet = feetRing(this.foeMat)
+      this.root.add(this.foeFeet)
+      // Pointing down at it: "this one".
+      this.foeChevron = new Mesh(new ConeGeometry(0.2, 0.34, 4, 1), this.foeMat)
+      this.foeChevron.rotation.x = Math.PI
+      this.root.add(this.foeChevron)
+      this.chevronY = HOLO_CHEVRON_Y[kind] ?? 2
+    }
     this.shot = id === 'charge' || id === 'crate' ? buildChargedShot('charge2') : null
     if (this.shot) this.root.add(this.shot.root)
     this.barrier = id === 'block' ? buildBarrier({ free: 0.62 }) : null
@@ -428,12 +466,30 @@ export class LessonHologram {
       case 'chest': this.poseChest(u, t); break
       case 'kick': this.poseKick(u, t); break
     }
+    this.markActors(a, t)
+  }
+
+  /** The feet rings and the chevron follow their actors over the floor. */
+  private markActors(a: number, t: number): void {
+    const f = this.flux.root.position
+    this.fluxFeet.position.set(f.x, HOLO_FEET_Y, f.z)
+    const foe = this.foe
+    if (!foe || !this.foeMat) return
+    this.foeMat.opacity = 0.55 * a
+    const e = foe.root.position
+    this.foeFeet!.position.set(e.x, HOLO_FEET_Y, e.z)
+    this.foeFeet!.visible = foe.root.visible
+    const ch = this.foeChevron!
+    ch.visible = foe.root.visible
+    ch.position.set(e.x, e.y + this.chevronY + Math.sin(t * 4) * 0.08, e.z)
+    ch.rotation.y = t * 1.5
   }
 
   dispose(): void {
     this.root.removeFromParent()
     this.mat.dispose()
     this.fx.dispose()
+    this.foeMat?.dispose()
     this.lamp?.dispose()
   }
 

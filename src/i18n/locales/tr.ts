@@ -46,6 +46,9 @@ export default {
     'lastStand': 'Son Direniş! Sistemler yeniden başlatıldı.',
     'weak': 'ZAYIF!',
     'kranck': 'KRANCK!',
+    'autoGel': 'Tamir Jeli kullanıldı!',
+    'double': 'ÇİFTE!',
+    'triple': 'ÜÇLÜ!',
     'tooWeak': 'ÇOK ZAYIF!',
     'dizzy': 'SERSEM!',
     'dodge': 'KAÇTI!',
@@ -94,6 +97,8 @@ export default {
     'brute': 'Muhafız Droid',
     'turret': 'Duvar Topu',
     'golem': 'Sandık Golemi',
+    'burstHeli': 'Seri Atış Dronu',
+    'spyCam': 'Casus Kamera',
     'elite': 'Elit',
     'level': 'Sv {n}'
   },
@@ -312,6 +317,10 @@ export default {
     'gelTouch': 'Yeşil Tamir Jeli düğmesine dokun: seni tamamen onarır.'
   },
   'walk': {
+    'spyCam': 'Casus kamera düşürüldü! {n}/{of}',
+    'visorUnlocked': 'Vex kırmızısı vizör boyası açıldı!',
+    'pupFreed': 'Bir hurda yavrusunu kurtardın!',
+    'yip': 'Hav!',
     'finishLessonOn': '{weapon} dersini bitir',
     'finishTutorial': 'Önce eğitimi bitir',
     'finishLesson': 'Dersi tamamla',
@@ -787,6 +796,9 @@ export default {
       'gel': 'Jel.',
       'criticalFirst': 'Kritik! Geri çekil!',
       'critical': 'Kritik!',
+      'bossSave': 'Sakın burada ölme!',
+      'bossSaveGel': 'Bir şansın daha var, senin için bir can paketi kullandım!',
+      'stalk': 'Burada olduğumuzu biliyor.',
       'noGel': 'Jel kalmadı. Riske girme.',
       'weLow': 'Silah enerjisi az. Kol topu bedava.',
       'weEmpty': 'Depo kurudu.',
@@ -1053,6 +1065,9 @@ export default {
     'todo': 'henüz tamamlanmadı',
     'done': 'tamamlandı',
     'checklist': 'Eğitimler',
+    'screen': {
+      'block': 'Mükemmel blok',
+    },
     'name': {
       'weapon': 'Silah Dersi',
       'gap': 'Boşluk Sıçrayışı Eğitimi',

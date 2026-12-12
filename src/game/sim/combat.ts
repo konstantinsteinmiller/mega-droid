@@ -45,9 +45,6 @@ const _weak = { x: 0, y: 0, z: 0, r: 0 }
 export interface CombatHost extends World {
   /** A machine's shot ended on geometry (the boss arena counts these). */
   onShotBlocked?(s: Shot): void
-  /** A blockable machine shot is this close (s) to Flux: the block lesson may
-   *  hold it there (true: time has stopped, leave the shot be). */
-  cueBlock?(s: Shot, eta: number): boolean
   /** A machine a lesson still needs takes no damage at all (the block room's
    *  Trooper until the perfect block is learned): every hit tinks off. */
   lessonShield?(e: Enemy): boolean
@@ -856,13 +853,10 @@ export class CombatSystem {
         // — timed to the moment it TOUCHES him (rr out), not to his middle. Timed
         // to the middle, a slow orb (4 m/s) glinted 0.1 s before it landed: a
         // press on the glint always came in after the hit.
-        const toPlayer = Math.hypot(dx, dz)
-        const sp = Math.hypot(s.vx, s.vz) || 1
         const eta = Math.max(0, Math.hypot(dx, dy, dz) - rr) / (Math.hypot(s.vx, s.vy, s.vz) || 1)
         incomingShot(h.player, s.x, s.z, s.px, s.pz, s.vx, s.vz) // an off-screen shot whizzes from its side
         if (s.blockable && eta < (h.parryWindow?.() ?? parryWindow('mouse', h.stats.parryBonus))) {
           ;(s.sprite.material as SpriteMaterial).color.set('#ffffff')
-          if (h.cueBlock?.(s, toPlayer / sp)) continue
         }
         if (dx * dx + dy * dy + dz * dz < rr * rr) {
           const r = h.hitPlayer(s.source, s.dmg, { blockable: s.blockable, fromX: s.px, fromZ: s.pz, kind: 'shot', noChip: s.missile })

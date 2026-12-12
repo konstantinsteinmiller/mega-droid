@@ -1,4 +1,4 @@
-import { Cell, cellCenter, Ramp, type MapData, type RoomStyle } from '../levelGen'
+import { Cell, CELL, cellCenter, Ramp, type MapData, type RoomStyle } from '../levelGen'
 import { Builder, finish, YAW_PX, YAW_NX, YAW_PZ } from './builder'
 
 /**
@@ -23,25 +23,36 @@ import { Builder, finish, YAW_PX, YAW_NX, YAW_PZ } from './builder'
  *                      seen from the first minute (`sim/stages/bossPreview.ts`).
  *                      A weapon capsule (the Blaze Master's flame) by its
  *                      way out (moved off the pad 2026-12-08: too much at once)
- *   2 Salvage bay      a Hardhat, then the glowing crate (charge's second use)
- *   2 Shield hall      the Shield Trooper: block (and the perfect block)
- *   3 Crossing hall    a fighting room, no lesson (the gap lesson was cut):
- *                      a mortar turret, a Guardroid
- *   4 Store room       a chest: open it
- *   5 Stomper yard     the Stomper's red ring: slide out of it
- *   6 Drone room       two rotor drones: lock on and shoot (a playtest ask:
+ *   2 Salvage bay      a Hardhat, then the glowing crate (charge's second use);
+ *                      a burning cargo pod in the north wall holds the flame
+ *                      capsule (Event-Analysis 2.1.3), and the crate is a cage
+ *                      with a scrap pup inside (`sim/tutorialLife.ts`)
+ *   3 Shield hall      a Shield Trooper: block. In its south wall, right of
+ *                      the way on, the optional Perfect Block room's training
+ *                      door, a wall screen looping the move beside it
+ *                      (Event-Analysis 2.1.3: no frozen block lesson any more)
+ *   4 Crossing hall    a fighting room, no lesson (the gap lesson was cut):
+ *                      a mortar turret and two violet Burst Drones (the
+ *                      Guardroid moved on to the cliff hall, 2.1.3)
+ *   5 Store room       a chest: open it
+ *   6 Stomper yard     the Stomper's red ring: slide out of it (shown by its
+ *                      hologram, no freeze since 2.1.3)
+ *   7 Drone room       two rotor drones: lock on and shoot (a playtest ask:
  *                      the level had shrunk to its lessons)
- *   7 Wheel hall       a running wheel and a Shield Trooper together
- *   8 Golem room       one crate golem, asleep as a crate
+ *   8 Wheel hall       a running wheel and a Shield Trooper together
+ *   9 Golem room       one crate golem, asleep as a crate; under 30 % it calls
+ *                      a Burst Drone down from ten metres up (2.1.3)
  *      (the long corridor out: the Repair Gel plate and its lesson, with a
  *      whole room between it and the boss door, so the lesson never fires
  *      while the player is already at the shutter)
- *   9 Antechamber      a breather before the gate, and the first secret:
+ *  10 Antechamber      a breather before the gate, and the first secret:
  *                      one button to shoot, an alcove with a blue buster
- *  10 Cliff hall       (#215) a pit nine metres wide and two drawbridges, each
+ *  11 Cliff hall       (#215) a pit nine metres wide and two drawbridges, each
  *                      folded into a tower a wall-kick high. A blue Rotor
- *                      Drone hovers over the far lip: shoot it down and both
- *                      decks slide out. The wall-kick's hologram stands at
+ *                      Drone hovers over the far lip: shoot it down, or the
+ *                      Hardhat on the near side (2.1.3), and both decks slide
+ *                      out; the Guardroid from the Crossing hall waits there.
+ *                      The wall-kick's hologram stands at
  *                      the foot of the first tower; a chest on the far
  *                      ledge holds a blue (tuned) buster
  *   Arena              the Scrapper, 7 × 7
@@ -65,23 +76,47 @@ import { Builder, finish, YAW_PX, YAW_NX, YAW_PZ } from './builder'
 /** (#Event-Analysis: eight more columns in the west for the new start pad; the
  *  rest of the level moved east by them, unchanged.) */
 const W = 60
-/** (Rows 27..31 hold the hidden way's supply corridor, #220.) */
-const H = 32
+/** (Rows 27..31, shifted by `S` since 2.1.3, hold the hidden way's supply
+ *  corridor, #220.) */
+const H = 38
+
+/** (Event-Analysis 2.1.3) Every room from the Store room on sits this many
+ *  rows further south than it used to: the band under the first row of rooms
+ *  holds the optional Perfect Block training room off the Shield hall. */
+export const S = 6
+/** How far in front of the cargo pod's wall its capsule floats (m: `POD_MOUTH`). */
+export const POD_MOUTH_Z = 1.7
+/** A row of the lower part of the map (the Store room on), shifted by `S`. */
+const L = (j: number): number => j + S
 
 /** The cliff hall's towers and drawbridge decks: one wall-kick high (m). */
 const TOWER = 1.5
 /** The loot key of the cliff hall's chest (`lootTaken`): once per save. */
 export const TUTORIAL_CLIFF_CHEST = 'tutorial-cliff'
 
+/** The optional Perfect Block room (Event-Analysis 2.1.3): x0, z0, w, h in
+ *  cells, in the free band under the Shield hall (`S`). */
+export const BLOCK_ROOM = [27, 9, 7, 5] as const
+/** Its doorway: one corridor cell in the Shield hall's south wall. */
+export const BLOCK_DOOR = [30, 8] as const
+/** The Shield hall's wall screen stands this far off its south wall's face (m). */
+const SCREEN_OFF = 0.12
+
 /** The loot key the tutorial secret's prize is recorded under (`lootTaken`). */
 export const TUTORIAL_SECRET = 'tutorial-secret'
 
+/** (Event-Analysis 2.1.3) The Shield hall no longer teaches the block: its
+ *  frozen cue lost one desktop player in four. Its Trooper is a plain fight;
+ *  the perfect block is taught in the optional room off it (`blockRoom`). */
 export const TUTORIAL_STEPS: string[][] = [
-  ['clear'], ['charge'], ['crate'], ['block'], ['clear'], ['chest'], ['slide'], ['clear'], ['clear'], ['clear'], ['rest'], ['rest']
+  ['clear'], ['charge'], ['crate'], ['clear'], ['clear'], ['chest'], ['slide'], ['clear'], ['clear'], ['clear'], ['rest'], ['rest']
 ]
 /** Who stands in each walkthrough room (by its place on the path), where the
  *  lesson's own teacher is not enough: the fighting rooms after the lessons. */
-export const TUTORIAL_CAST: string[][] = [['heli', 'heli', 'heli'], [], [], [], ['turret', 'brute'], [], [], ['heli', 'heli'], ['roller', 'trooper'], ['golem'], [], []]
+/** (Event-Analysis 2.1.3) The Crossing hall's Guardroid was a step too big
+ *  three minutes in: it waits in the cliff hall now (`sideCast`), and two
+ *  Burst Drones ('burst': violet, ranged, `BURST_DEF`) are the new thing here. */
+export const TUTORIAL_CAST: string[][] = [['heli', 'heli', 'heli'], [], [], ['trooper'], ['turret', 'burst', 'burst'], [], [], ['heli', 'heli'], ['roller', 'trooper'], ['golem'], [], []]
 
 /**
  * Every room its own look (#118): a wall colour, an accent and a wall prop it
@@ -138,56 +173,56 @@ export const generateWakeUpCall = (seed: number): MapData => {
   // ── 4 Crossing hall ───────────────────────────────────────────────────────
   b.addRoom(34, 2, 8, 5, 'combat', 'hall', y)
   b.checkpoint(35, 4, YAW_PX, [[34, 3], [34, 4], [34, 5], [35, 4]])
-  b.corridor(40, 7, 0, 1, 3, y)
+  b.corridor(40, 7, 0, 1, 3 + S, y)
 
   // ── 5 Store room ──────────────────────────────────────────────────────────
-  b.addRoom(37, 10, 7, 6, 'treasure', 'hall', y)
-  b.chest(42, 13, YAW_NX)
-  b.checkpoint(40, 11, YAW_NX, [[39, 10], [40, 10], [41, 10], [40, 11]])
-  b.corridor(36, 12, -1, 0, 2, y)
+  b.addRoom(37, L(10), 7, 6, 'treasure', 'hall', y)
+  b.chest(42, L(13), YAW_NX)
+  b.checkpoint(40, L(11), YAW_NX, [[39, L(10)], [40, L(10)], [41, L(10)], [40, L(11)]])
+  b.corridor(36, L(12), -1, 0, 2, y)
 
   // ── 6 Stomper yard ────────────────────────────────────────────────────────
-  b.addRoom(27, 9, 8, 8, 'combat', 'hall', y)
-  b.checkpoint(33, 12, YAW_NX, [[34, 11], [34, 12], [34, 13], [33, 12]])
-  b.corridor(26, 12, -1, 0, 2, y)
+  b.addRoom(27, L(9), 8, 8, 'combat', 'hall', y)
+  b.checkpoint(33, L(12), YAW_NX, [[34, L(11)], [34, L(12)], [34, L(13)], [33, L(12)]])
+  b.corridor(26, L(12), -1, 0, 2, y)
 
   // ── 7 Drone room ──────────────────────────────────────────────────────────
-  b.addRoom(19, 10, 6, 6, 'combat', 'hall', y)
-  b.checkpoint(24, 12, YAW_NX, [[24, 11], [24, 12], [24, 13], [23, 12]])
-  b.corridor(18, 12, -1, 0, 2, y)
+  b.addRoom(19, L(10), 6, 6, 'combat', 'hall', y)
+  b.checkpoint(24, L(12), YAW_NX, [[24, L(11)], [24, L(12)], [24, L(13)], [23, L(12)]])
+  b.corridor(18, L(12), -1, 0, 2, y)
 
   // ── 8 Wheel hall ──────────────────────────────────────────────────────────
-  b.addRoom(10, 9, 7, 7, 'combat', 'hall', y)
-  b.checkpoint(16, 12, YAW_NX, [[16, 11], [16, 12], [16, 13], [15, 12]])
-  b.corridor(13, 16, 0, 1, 2, y)
+  b.addRoom(10, L(9), 7, 7, 'combat', 'hall', y)
+  b.checkpoint(16, L(12), YAW_NX, [[16, L(11)], [16, L(12)], [16, L(13)], [15, L(12)]])
+  b.corridor(13, L(16), 0, 1, 2, y)
 
   // ── 9 Golem room ──────────────────────────────────────────────────────────
-  b.addRoom(10, 18, 7, 6, 'combat', 'hall', y)
-  b.checkpoint(13, 18, YAW_PZ, [[12, 18], [13, 18], [14, 18], [13, 19]])
+  b.addRoom(10, L(18), 7, 6, 'combat', 'hall', y)
+  b.checkpoint(13, L(18), YAW_PZ, [[12, L(18)], [13, L(18)], [14, L(18)], [13, L(19)]])
   // The gel corridor: six cells, the plate well before the door.
-  b.corridor(17, 21, 1, 0, 6, y)
+  b.corridor(17, L(21), 1, 0, 6, y)
 
   // ── 10 Antechamber ────────────────────────────────────────────────────────
-  b.addRoom(23, 19, 5, 5, 'combat', 'hall', y)
-  b.checkpoint(23, 21, YAW_PX, [[23, 20], [23, 21], [23, 22], [24, 21]])
-  b.corridor(28, 21, 1, 0, 2, y)
+  b.addRoom(23, L(19), 5, 5, 'combat', 'hall', y)
+  b.checkpoint(23, L(21), YAW_PX, [[23, L(20)], [23, L(21)], [23, L(22)], [24, L(21)]])
+  b.corridor(28, L(21), 1, 0, 2, y)
   // The first secret: one lamp button on the bare north wall, a false wall
   // in the south one (off the way from door to door). One shot opens it: a
   // Tuned buster and a Skill Chip, once per save.
-  b.secret(10, 'lights', [25, 24, 25, 25], { i: 25, j: 24, axis: 'z' }, [[25, 19, 'n']], [1], 'gear').once = TUTORIAL_SECRET
+  b.secret(10, 'lights', [25, L(24), 25, L(25)], { i: 25, j: L(24), axis: 'z' }, [[25, L(19), 'n']], [1], 'gear').once = TUTORIAL_SECRET
 
   // ── 11 Cliff hall (#215) ──────────────────────────────────────────────────
-  b.addRoom(30, 18, 12, 8, 'combat', 'hall', y)
-  b.checkpoint(31, 21, YAW_PX, [[30, 20], [30, 21], [30, 22], [31, 21]])
+  b.addRoom(30, L(18), 12, 8, 'combat', 'hall', y)
+  b.checkpoint(31, L(21), YAW_PX, [[30, L(20)], [30, L(21)], [30, L(22)], [31, L(21)]])
   // The cliff: three cells of pit right across the hall. A tower against the
   // north and the south wall, a wall-kick high (two cells each, the shaft
   // up its front), and on each the end of a deck that slides out over the
   // pit onto a ramp down to the far ledge.
-  b.pits(35, 18, 37, 25)
-  for (const [j, foot, dj] of [[18, 19, -1], [25, 24, 1]] as const) {
+  b.pits(35, L(18), 37, L(25))
+  for (const [j, foot, dj] of [[L(18), L(19), -1], [L(25), L(24), 1]] as const) {
     b.level(33, j, 34, j, TOWER)
     b.stair(38, j, Ramp.NX, 0, TOWER)
-    b.drawbridge(35, j, 1, 0, 3, TOWER, { i: 39, j: 21 })
+    b.drawbridge(35, j, 1, 0, 3, TOWER, { i: 39, j: L(21) })
     b.ladders.push({ i: 33, j: foot, di: 0, dj, y0: y, y1: TOWER, side: true, kick: true })
     b.climbs.push({
       room: 11, tier: 0, cells: [b.k(33, j), b.k(34, j)], ladders: [b.ladders.length - 1], reward: 'bolts',
@@ -196,13 +231,13 @@ export const generateWakeUpCall = (seed: number): MapData => {
     b.rewards.push({ x: cellCenter(33), z: cellCenter(j), y: TOWER, room: 11, kind: 'bolts' })
   }
   // The trail follows the first tower, then hops the cliff.
-  b.link([33, 19], [39, 19], 'leap')
+  b.link([33, L(19)], [39, L(19)], 'leap')
   // The reward for the puzzle: a chest on the far ledge, against the east wall.
-  b.chest(41, 24, YAW_NX, { rarity: 'tuned', slot: 'buster', key: TUTORIAL_CLIFF_CHEST })
-  b.corridor(42, 21, 1, 0, 2, y, true)
+  b.chest(41, L(24), YAW_NX, { rarity: 'tuned', slot: 'buster', key: TUTORIAL_CLIFF_CHEST })
+  b.corridor(42, L(21), 1, 0, 2, y, true)
 
   // ── Arena ─────────────────────────────────────────────────────────────────
-  b.addRoom(44, 18, 7, 7, 'boss', 'arena', y)
+  b.addRoom(44, L(18), 7, 7, 'boss', 'arena', y)
 
   // ── The hidden way (#220) ───────────────────────────────────────────────────
   // Everything at the tower's height (TOWER, a kick), off the walkthrough's path.
@@ -225,16 +260,16 @@ export const generateWakeUpCall = (seed: number): MapData => {
   // Three lamps on the walls, the panel beside the false wall: shoot them to match it.
   b.secret(den, 'lights', [48, 9, 48, 10], { i: 48, j: 9, axis: 'z' }, [[46, 2, 'n'], [50, 2, 'n'], [44, 5, 'w']], [1, 0, 1], 'tank')
   // The long corridor down the east edge, and the supply corridor under the grid.
-  lane(55, 9, 0, 1, 19)
-  const supply = b.sideRoom(31, 28, 26, 3, 'hall', Z)
-  door(55, 27, 'z', 1, den, supply)
+  lane(55, 9, 0, 1, 19 + S)
+  const supply = b.sideRoom(31, L(28), 26, 3, 'hall', Z)
+  door(55, L(27), 'z', 1, den, supply)
   b.craneRooms.push(supply)
   // Two blue drones held in the air over it (a target to pop, nothing waits on them).
-  b.dummyDrones.push({ x: cellCenter(41), y: Z, z: cellCenter(29), room: supply }, { x: cellCenter(49), y: Z, z: cellCenter(29), room: supply })
+  b.dummyDrones.push({ x: cellCenter(41), y: Z, z: cellCenter(L(29)), room: supply }, { x: cellCenter(49), y: Z, z: cellCenter(L(29)), room: supply })
   // Out onto a ledge in the cliff hall's south-west: a cell a kick high, the drop its way on.
-  lane(31, 27, 0, -1, 2)
-  door(31, 26, 'z', -1, supply, 11, true)
-  b.level(31, 25, 31, 25, Z)
+  lane(31, L(27), 0, -1, 2)
+  door(31, L(26), 'z', -1, supply, 11, true)
+  b.level(31, L(25), 31, L(25), Z)
   b.climbs.push({ room: 4, tier: 0, cells: [b.k(41, 3), b.k(41, 4)], ladders: [kickId], reward: 'bolts', top: { i: 41, j: 4, y: Z }, extra: true })
 
   // ── The boss window (#Event-Analysis): the charge room looks into a sealed
@@ -254,7 +289,28 @@ export const generateWakeUpCall = (seed: number): MapData => {
   const start = { x: cellCenter(2), z: cellCenter(4), yaw: YAW_PX }
   // The weapon lesson room behind the boss, where the grid has room for it.
   b.exitRoom()
+
+  // ── Perfect Block training (Event-Analysis 2.1.3) ─────────────────────────
+  // Optional, off the Shield hall's south wall: to the right of its Trooper as
+  // Flux comes in (the way on is straight ahead, east). A door in the training
+  // livery, a wall screen beside it looping the perfect block over the words
+  // "Perfect block", and inside, the block hologram and a Trooper (three times
+  // the health, held to its spot) to practise on. Nothing waits on it.
+  const blockRoom = b.sideRoom(BLOCK_ROOM[0], BLOCK_ROOM[1], BLOCK_ROOM[2], BLOCK_ROOM[3], 'hall', y)
+  b.cell[b.k(BLOCK_DOOR[0], BLOCK_DOOR[1])] = Cell.Corridor
+  b.floor[b.k(BLOCK_DOOR[0], BLOCK_DOOR[1])] = y
+  const blockDoor = b.doors.length
+  b.doors.push({ id: blockDoor, i: BLOCK_DOOR[0], j: BLOCK_DOOR[1], axis: 'z', dir: 1, from: 3, to: blockRoom, boss: false, training: true })
+
   const map = finish(b, start, seed)
+  map.blockRoom = {
+    room: blockRoom,
+    door: blockDoor,
+    // On the hall's south wall, a cell and a half west of the door, facing north into the hall.
+    screen: { x: BLOCK_DOOR[0] * CELL - 1.6, y: 2.0, z: BLOCK_DOOR[1] * CELL - SCREEN_OFF, yaw: Math.PI },
+    // Mid-room, playing side-on to the way in (the Trooper stands at its far wall).
+    holo: { x: cellCenter(BLOCK_DOOR[0]) - 1.5, z: cellCenter(BLOCK_ROOM[1] + 1), yaw: 0 }
+  }
   map.walkSteps = TUTORIAL_STEPS
   map.walkCast = TUTORIAL_CAST
   map.roomStyle = TUTORIAL_ROOM_STYLE
@@ -267,7 +323,11 @@ export const generateWakeUpCall = (seed: number): MapData => {
   // door): on the pad, with the ambush, the ship and the crash, it was too much
   // at once (owner, 2026-12-08). The training drones pop only to a charged
   // shot, so the flame cannot skip the lesson.
-  map.teaseCapsule = { x: cellCenter(14), z: cellCenter(6), room: 1, weapon: 'flameWave' }
+  // (Event-Analysis 2.1.3) The flame capsule waits in Vex's cargo pod, which
+  // crashes through the salvage bay's north wall in the first seconds: its
+  // smoke column and beacon are seen from the first rooms (`sim/tutorialLife.ts`).
+  map.cargoPod = { x: cellCenter(18), z: 1 * CELL, yaw: 0, room: 2 }
+  map.teaseCapsule = { x: cellCenter(18), z: 1 * CELL + POD_MOUTH_Z, room: 2, weapon: 'flameWave' }
   // (#Event-Analysis 2026-12-07) A second Master's power in the Shield hall,
   // reached ~2.5 min in: the Cryo Master's Ice Lance, against the north wall
   // off the way from door to door. A borrowed weapon cannot hold the block
@@ -277,18 +337,27 @@ export const generateWakeUpCall = (seed: number): MapData => {
   map.encoreRoom = 4
   // The hidden way's machines, each at a cell of its own (`spawnTutorial`).
   map.sideCast = {
+    // The cliff hall (Event-Analysis 2.1.3): a Hardhat on the near side whose
+    // fall lowers the drawbridges too (the blue drone still does), and the
+    // Guardroid from the Crossing hall on the far ledge, held to it.
+    11: [
+      { kind: 'hardhat', i: 34, j: L(21), leash: [32, L(20), 34, L(23)], opensBridge: true },
+      { kind: 'brute', i: 40, j: L(21), leash: [38, L(19), 41, L(23)] }
+    ],
+    // The Perfect Block room's Trooper: at its far wall, facing the door.
+    [blockRoom]: [{ kind: 'trooper', i: BLOCK_DOOR[0] + 1, j: BLOCK_ROOM[1] + BLOCK_ROOM[3] - 2, hpMul: 3, rooted: true }],
     // The long corridor down the east edge (i = 55, j = 9..27) was empty for 57 m:
     // two Hardhats in its middle, held to its cells (`leash`: cell bounds).
     [den]: [
       { kind: 'golem', i: 53, j: 3 }, { kind: 'roller', i: 50, j: 6 }, { kind: 'heli', i: 48, j: 3 }, { kind: 'heli', i: 52, j: 7 },
-      { kind: 'hardhat', i: 55, j: 14, leash: [55, 11, 55, 17] }, { kind: 'hardhat', i: 55, j: 21, leash: [55, 18, 55, 25] }
+      { kind: 'hardhat', i: 55, j: L(14), leash: [55, L(11), 55, L(17)] }, { kind: 'hardhat', i: 55, j: L(21), leash: [55, L(18), 55, L(25)] }
     ],
     [supply]: [
-      { kind: 'turret', i: 37, j: 28 }, { kind: 'turret', i: 47, j: 30 }, { kind: 'hardhat', i: 43, j: 29 }
+      { kind: 'turret', i: 37, j: L(28) }, { kind: 'turret', i: 47, j: L(30) }, { kind: 'hardhat', i: 43, j: L(29) }
     ]
   }
   // …and two supply crates in it, one on each side, so the way stays open.
-  map.sideCrates = [{ i: 55, j: 12, ox: -0.85, oz: 0 }, { i: 55, j: 23, ox: 0.85, oz: 0 }]
+  map.sideCrates = [{ i: 55, j: L(12), ox: -0.85, oz: 0 }, { i: 55, j: L(23), ox: 0.85, oz: 0 }]
   // A built stage lists no spots; the scripted cast and the crate lesson
   // need them: every floor cell of a room, less its doorways.
   const doorCells = new Set<number>()
@@ -297,7 +366,7 @@ export const generateWakeUpCall = (seed: number): MapData => {
     doorCells.add((d.j + (d.axis === 'z' ? d.dir : 0)) * W + d.i + (d.axis === 'x' ? d.dir : 0))
   }
   // …less the hidden way's tower, its foot and the cells beside, and the ledge.
-  const keepClear = new Set<number>([b.k(31, 25)])
+  const keepClear = new Set<number>([b.k(31, L(25))])
   for (let j = 2; j <= 5; j++) for (let i = 39; i <= 41; i++) keepClear.add(b.k(i, j))
   for (const r of map.rooms) {
     r.spots = []

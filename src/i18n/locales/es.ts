@@ -46,6 +46,9 @@ export default {
     'lastStand': '¡Último aliento! Sistemas reiniciados.',
     'weak': '¡DEBILIDAD!',
     'kranck': 'KRANCK!',
+    'autoGel': '¡Gel reparador usado!',
+    'double': '¡DOBLE!',
+    'triple': '¡TRIPLE!',
     'tooWeak': '¡DEMASIADO DÉBIL!',
     'dizzy': '¡MAREADO!',
     'dodge': '¡ESQUIVA!',
@@ -94,6 +97,8 @@ export default {
     'brute': 'Guardroide',
     'turret': 'Cañón de pared',
     'golem': 'Gólem de caja',
+    'burstHeli': 'Dron de ráfaga',
+    'spyCam': 'Cámara espía',
     'elite': 'Élite',
     'level': 'Nv. {n}'
   },
@@ -310,6 +315,10 @@ export default {
     'gelTouch': 'Toca el botón verde del gel reparador: te repara por completo.'
   },
   'walk': {
+    'spyCam': '¡Cámara espía abatida! {n}/{of}',
+    'visorUnlocked': '¡Pintura de visor rojo Vex desbloqueada!',
+    'pupFreed': '¡Liberaste a un cachorro de chatarra!',
+    'yip': '¡Guau!',
     'finishLessonOn': 'Termina la lección de {weapon}',
     'finishTutorial': 'Termina primero el tutorial',
     'finishLesson': 'Termina la lección',
@@ -785,6 +794,9 @@ export default {
       'gel': 'Gel.',
       'criticalFirst': '¡Crítico! ¡Retrocede!',
       'critical': '¡Crítico!',
+      'bossSave': '¡No te me mueras ahí!',
+      'bossSaveGel': 'Tienes otra oportunidad, ¡usé un botiquín por ti!',
+      'stalk': 'Sabe que estamos aquí.',
       'noGel': 'No queda gel. Ve con cuidado.',
       'weLow': 'Poca energía de arma. El cañón es gratis.',
       'weEmpty': 'Depósito seco.',
@@ -1051,6 +1063,9 @@ export default {
     'todo': 'aún no',
     'done': 'hecho',
     'checklist': 'Tutoriales',
+    'screen': {
+      'block': 'Bloqueo perfecto',
+    },
     'name': {
       'weapon': 'Lección de armas',
       'gap': 'Tutorial de salto sobre el vacío',

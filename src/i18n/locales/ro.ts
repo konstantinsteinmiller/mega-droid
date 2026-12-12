@@ -46,6 +46,9 @@ export default {
     'lastStand': 'Ultima Rezistență! Sisteme repornite.',
     'weak': 'SLAB!',
     'kranck': 'KRANCK!',
+    'autoGel': 'Gel Reparator folosit!',
+    'double': 'DUBLU!',
+    'triple': 'TRIPLU!',
     'tooWeak': 'PREA SLAB!',
     'dizzy': 'AMEȚIT!',
     'dodge': 'EVITAT!',
@@ -94,6 +97,8 @@ export default {
     'brute': 'Gardroid',
     'turret': 'Tun de Perete',
     'golem': 'Golem-Ladă',
+    'burstHeli': 'Dronă-Rafală',
+    'spyCam': 'Cameră-spion',
     'elite': 'Elită',
     'level': 'Nv. {n}'
   },
@@ -310,6 +315,10 @@ export default {
     'gelTouch': 'Atinge butonul verde de Gel Reparator: te repară complet.'
   },
   'walk': {
+    'spyCam': 'Cameră-spion doborâtă! {n}/{of}',
+    'visorUnlocked': 'Vopsea de vizor roșu Vex deblocată!',
+    'pupFreed': 'Ai eliberat un cățeluș de fier vechi!',
+    'yip': 'Ham!',
     'finishLessonOn': 'Termină lecția despre {weapon}',
     'finishTutorial': 'Termină mai întâi tutorialul',
     'finishLesson': 'Termină lecția',
@@ -809,6 +818,9 @@ export default {
       'gel': 'Gel.',
       'criticalFirst': 'Critic! Retrage-te!',
       'critical': 'Critic!',
+      'bossSave': 'Să nu-mi mori aici!',
+      'bossSaveGel': 'Mai ai o șansă, am folosit un kit de vindecare pentru tine!',
+      'stalk': 'Știe că suntem aici.',
       'noGel': 'Nu mai ai gel. Joacă prudent.',
       'weLow': 'Energia armei e scăzută. Tunul e gratis.',
       'weEmpty': 'Rezervorul e sec.',
@@ -1070,6 +1082,9 @@ export default {
     'todo': 'încă nefăcut',
     'done': 'gata',
     'checklist': 'Tutoriale',
+    'screen': {
+      'block': 'Blocare perfectă',
+    },
     'name': {
       'weapon': 'Lecția Armei',
       'gap': 'Tutorial: Săritura peste gol',

@@ -46,6 +46,9 @@ export default {
     'lastStand': 'Utolsó Kiállás! Rendszerek újraindítva.',
     'weak': 'GYENGE!',
     'kranck': 'KRANCK!',
+    'autoGel': 'Javítózselé felhasználva!',
+    'double': 'DUPLA!',
+    'triple': 'TRIPLA!',
     'tooWeak': 'TÚL GYENGE!',
     'dizzy': 'SZÉDÜL!',
     'dodge': 'KITÉRÉS!',
@@ -94,6 +97,8 @@ export default {
     'brute': 'Gárdoid',
     'turret': 'Falágyú',
     'golem': 'Ládagólem',
+    'burstHeli': 'Sorozatdrón',
+    'spyCam': 'Kémkamera',
     'elite': 'Elit',
     'level': '{n}. szint'
   },
@@ -310,6 +315,10 @@ export default {
     'gelTouch': 'Koppints a zöld Javítózselé gombra: teljesen megjavít.'
   },
   'walk': {
+    'spyCam': 'Kémkamera lelőve! {n}/{of}',
+    'visorUnlocked': 'Vex-vörös sisakrostély-festés feloldva!',
+    'pupFreed': 'Kiszabadítottál egy fémkutyakölyköt!',
+    'yip': 'Vau!',
     'finishLessonOn': 'Fejezd be a leckét: {weapon}',
     'finishTutorial': 'Előbb fejezd be az oktatást',
     'finishLesson': 'Fejezd be a leckét',
@@ -809,6 +818,9 @@ export default {
       'gel': 'Zselé.',
       'criticalFirst': 'Kritikus! Vonulj vissza!',
       'critical': 'Kritikus!',
+      'bossSave': 'Itt aztán ne halj meg nekem!',
+      'bossSaveGel': 'Kapsz még egy esélyt, felhasználtam neked egy gyógycsomagot!',
+      'stalk': 'Tudja, hogy itt vagyunk.',
       'noGel': 'Elfogyott a zselé. Csak óvatosan.',
       'weLow': 'Kevés a fegyverenergia. Az ágyú ingyen van.',
       'weEmpty': 'Száraz a tank.',
@@ -1070,6 +1082,9 @@ export default {
     'todo': 'még nincs kész',
     'done': 'kész',
     'checklist': 'Oktatások',
+    'screen': {
+      'block': 'Tökéletes védés',
+    },
     'name': {
       'weapon': 'Fegyverlecke',
       'gap': 'Szakadékugrás-oktatás',

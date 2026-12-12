@@ -216,7 +216,7 @@ const additive = (color: string, opacity: number, vertexColors = false): MeshBas
  * on its posts. A trophy waits, not a Core Master: no skull, no hazard
  * stripes, no red light.
  */
-export const buildDoor = (theme: Theme, boss: boolean, approach: 1 | -1 = 1, challenge = false): DoorMesh => {
+export const buildDoor = (theme: Theme, boss: boolean, approach: 1 | -1 = 1, challenge = false, training = false): DoorMesh => {
   const root = new Group()
   const panels: Group[] = []
   const w = CELL
@@ -224,7 +224,9 @@ export const buildDoor = (theme: Theme, boss: boolean, approach: 1 | -1 = 1, cha
   if (boss) return buildBossDoor(root, panels, w, h, approach)
   const leaf = challenge
     ? { body: CHALLENGE_BLUE, stripe: CHALLENGE_GOLD, trim: CHALLENGE_BLUE_DEEP, disc: CHALLENGE_GOLD, glow: CHALLENGE_AMBER }
-    : { body: theme.crate, stripe: theme.hazard, trim: theme.crateTrim, disc: theme.crateTrim, glow: theme.accent }
+    : training
+      ? { body: TRAINING_WHITE, stripe: TRAINING_CYAN, trim: TRAINING_TEAL_DEEP, disc: TRAINING_CYAN, glow: TRAINING_GLOW }
+      : { body: theme.crate, stripe: theme.hazard, trim: theme.crateTrim, disc: theme.crateTrim, glow: theme.accent }
   // Both halves in one body, one outline and one glow (three draw calls, not
   // six): each half lies wholly on its own side of x = 0, and a morph target
   // slides every vertex 0.35 m outward along x by its side.
@@ -251,8 +253,8 @@ export const buildDoor = (theme: Theme, boss: boolean, approach: 1 | -1 = 1, cha
   leaves.root.traverse((o) => { if ((o as Mesh).morphTargetInfluences) slid.push(o as Mesh) })
   const part = (k: number): void => { for (const m of slid) m.morphTargetInfluences![0] = k }
   const lampMat = new MeshBasicMaterial({ color: new Color(PAL.glowGreen), toneMapped: false })
-  if (challenge) {
-    const fx = challengeFrame(root, w, h, lampMat)
+  if (challenge || training) {
+    const fx = challengeFrame(root, w, h, lampMat, training)
     return { root, panels, part, boss, lamp: fx.lamp, lampMat, warn: null, beacon: fx.beacon }
   }
   const lamp = new Mesh(new CylinderGeometry(0.16, 0.16, 0.12, 12), lampMat)
@@ -270,6 +272,79 @@ const CHALLENGE_BLUE_DEEP = '#18225c'
 const CHALLENGE_GOLD = '#f2b51f'
 const CHALLENGE_GOLD_DEEP = '#a8700f'
 const CHALLENGE_AMBER = '#ffc04a'
+
+// The training livery (Event-Analysis 2.1.3, the tutorial's optional Perfect
+// Block room): white leaves with cyan bands in a cyan frame under a teal
+// banner with a glowing white-cyan SHIELD — the block's own sign — and cyan
+// beacons. Optional, friendly, nothing like the boss door's red or the
+// challenge door's gold.
+const TRAINING_WHITE = '#e9f6fb'
+const TRAINING_CYAN = '#2fd3ef'
+const TRAINING_TEAL = '#127d96'
+const TRAINING_TEAL_DEEP = '#0a4a5c'
+const TRAINING_GLOW = '#7ff4ff'
+
+/** A door frame's colours and its banner's sign (`frameParts`). */
+interface FrameLivery { post: string; postDeep: string; banner: string; rim: string; sign: 'star' | 'shield'; signColor: string; halo: string; beacon: string }
+const CHALLENGE_LIVERY: FrameLivery = {
+  post: CHALLENGE_GOLD, postDeep: CHALLENGE_GOLD_DEEP, banner: CHALLENGE_BLUE, rim: CHALLENGE_GOLD,
+  sign: 'star', signColor: CHALLENGE_GOLD, halo: CHALLENGE_AMBER, beacon: CHALLENGE_AMBER
+}
+const TRAINING_LIVERY: FrameLivery = {
+  post: TRAINING_CYAN, postDeep: TRAINING_TEAL, banner: TRAINING_TEAL_DEEP, rim: TRAINING_CYAN,
+  sign: 'shield', signColor: TRAINING_WHITE, halo: TRAINING_GLOW, beacon: TRAINING_GLOW
+}
+
+/** A flat plate of outline `ring` (counter-clockwise, convex around its
+ *  origin), `depth` thick along z, centred on z = 0: indexed, with normals. */
+const polyPlate = (ring: ReadonlyArray<readonly [number, number]>, depth: number): BufferGeometry => {
+  const n = ring.length
+  const pos: number[] = []
+  const idx: number[] = []
+  const zf = depth / 2
+  for (const z of [zf, -zf]) {
+    const c = pos.length / 3
+    pos.push(0, 0, z)
+    for (const [x, y] of ring) pos.push(x, y, z)
+    for (let k = 0; k < n; k++) {
+      const a = c + 1 + k
+      const b = c + 1 + ((k + 1) % n)
+      if (z > 0) idx.push(c, a, b)
+      else idx.push(c, b, a)
+    }
+  }
+  for (let k = 0; k < n; k++) {
+    const [x0, y0] = ring[k]!
+    const [x1, y1] = ring[(k + 1) % n]!
+    const b = pos.length / 3
+    pos.push(x0, y0, zf, x1, y1, zf, x1, y1, -zf, x0, y0, -zf)
+    idx.push(b, b + 2, b + 1, b, b + 3, b + 2)
+  }
+  const g = new BufferGeometry()
+  g.setAttribute('position', new Float32BufferAttribute(pos, 3))
+  g.setIndex(idx)
+  g.computeVertexNormals()
+  return g
+}
+
+/** A heater shield's plate, `r` its half-width: a flat top with rounded
+ *  shoulders, the sides curving down to a point (`polyPlate`, counter-clockwise). */
+export const shieldPlate = (r: number, depth: number): BufferGeometry => {
+  const ring: Array<[number, number]> = []
+  // From the right shoulder down the right side to the point…
+  for (let k = 0; k <= 6; k++) {
+    const a = k / 6
+    ring.push([r * Math.cos(a * Math.PI / 2) ** 0.8, r * 0.55 - a * r * 1.65])
+  }
+  // …up the left side (the point already in), across the top.
+  for (let k = 5; k >= 0; k--) {
+    const a = k / 6
+    ring.push([-r * Math.cos(a * Math.PI / 2) ** 0.8, r * 0.55 - a * r * 1.65])
+  }
+  ring.push([-r * 0.8, r * 0.75], [0, r * 0.82], [r * 0.8, r * 0.75])
+  // The outline above runs clockwise from the right shoulder: reverse it.
+  return polyPlate(ring.reverse(), depth)
+}
 
 /**
  * A five-pointed star plate, `depth` thick along z (centred on z = 0), its
@@ -321,36 +396,45 @@ export const starPlate = (rOut: number, rIn: number, depth: number): BufferGeome
  * and no top is level with another: nothing lies in one plane with anything
  * else (`tests/game/challenge.test.ts`).
  */
-const challengeFrame = (root: Group, w: number, h: number, lampMat: MeshBasicMaterial): { lamp: Mesh; beacon: MeshBasicMaterial } => {
-  const p = challengeFrameParts(w, h)
+const challengeFrame = (root: Group, w: number, h: number, lampMat: MeshBasicMaterial, training = false): { lamp: Mesh; beacon: MeshBasicMaterial } => {
+  const p = training ? trainingFrameParts(w, h) : challengeFrameParts(w, h)
   const f = assemble(p.toon, p.glow, 0.026)
   root.add(f.root)
   const lamp = new Mesh(merge(p.lamps), lampMat)
   root.add(lamp)
-  const beacon = new MeshBasicMaterial({ color: new Color(CHALLENGE_AMBER), toneMapped: false })
+  const beacon = new MeshBasicMaterial({ color: new Color(training ? TRAINING_GLOW : CHALLENGE_AMBER), toneMapped: false })
   root.add(new Mesh(merge(p.globes), beacon))
   return { lamp, beacon }
 }
 
 /** The challenge door frame's parts, each its own geometry (`challengeFrame`
  *  merges them; the z-fighting test reads them apart). */
-export const challengeFrameParts = (w = CELL, h = WALL_H - 0.9): { toon: BufferGeometry[]; glow: BufferGeometry[]; lamps: BufferGeometry[]; globes: BufferGeometry[] } => {
+export const challengeFrameParts = (w = CELL, h = WALL_H - 0.9): FrameParts => frameParts(w, h, CHALLENGE_LIVERY)
+
+/** The training door's frame (`buildDoor`'s `training`): the challenge
+ *  frame's shape in the training livery, a shield where the star was. */
+export const trainingFrameParts = (w = CELL, h = WALL_H - 0.9): FrameParts => frameParts(w, h, TRAINING_LIVERY)
+
+type FrameParts = { toon: BufferGeometry[]; glow: BufferGeometry[]; lamps: BufferGeometry[]; globes: BufferGeometry[] }
+
+const frameParts = (w: number, h: number, L: FrameLivery): FrameParts => {
   const toon: BufferGeometry[] = []
   const glowG: BufferGeometry[] = []
   const px = w / 2 - 0.2
   const postTop = h + 0.78
   for (const s of [-1, 1]) {
     toon.push(paintBy(xform(rbox(0.3, postTop, 0.7, 0.22), [s * px, postTop / 2, 0]),
-      (_x, y) => (y > postTop - 0.5 || (y > 0.35 && y < 0.6) ? CHALLENGE_GOLD_DEEP : CHALLENGE_GOLD)))
+      (_x, y) => (y > postTop - 0.5 || (y > 0.35 && y < 0.6) ? L.postDeep : L.post)))
   }
-  // The banner: blue, its gold rim a slightly bigger, thinner plate behind it.
+  // The banner, its rim a slightly bigger, thinner plate behind it.
   const by = h + 0.36
-  toon.push(xform(paint(rbox(w - 0.62, 0.62, 0.56, 0.2), CHALLENGE_BLUE), [0, by, 0]))
-  toon.push(xform(paint(rbox(w - 0.5, 0.74, 0.48, 0.2), CHALLENGE_GOLD), [0, by, 0]))
-  // The star on both faces, sunk into the banner, and its glowing halo.
+  toon.push(xform(paint(rbox(w - 0.62, 0.62, 0.56, 0.2), L.banner), [0, by, 0]))
+  toon.push(xform(paint(rbox(w - 0.5, 0.74, 0.48, 0.2), L.rim), [0, by, 0]))
+  // The sign on both faces, sunk into the banner, and its glowing halo.
   for (const s of [-1, 1]) {
-    glowG.push(xform(paint(starPlate(0.27, 0.12, 0.1), CHALLENGE_GOLD), [0, by, s * 0.3]))
-    glowG.push(xform(paint(torus(0.34, 0.025, 6, 28), CHALLENGE_AMBER), [0, by, s * 0.3]))
+    const sign = L.sign === 'star' ? starPlate(0.27, 0.12, 0.1) : shieldPlate(0.2, 0.1)
+    glowG.push(xform(paint(sign, L.signColor), [0, by, s * 0.3]))
+    glowG.push(xform(paint(torus(0.34, 0.025, 6, 28), L.halo), [0, by, s * 0.3]))
   }
   // The state lamps: two pucks through the banner, beside the star.
   const puck = (x: number) => xform(stripUv(new CylinderGeometry(0.09, 0.09, 0.66, 12)), [x, by, 0], [Math.PI / 2, 0, 0])

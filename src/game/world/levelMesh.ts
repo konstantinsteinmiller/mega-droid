@@ -97,7 +97,9 @@ export const cellOwners = (map: MapData): Int16Array => {
     let i = d.i
     let j = d.j
     let guard = 0
-    while (map.cell[j * map.w + i] === Cell.Corridor && guard++ < 20) {
+    // 40: the tutorial's hidden-way lane is 25 cells (Event-Analysis 2.1.3's
+    // Perfect Block room pushed the south half of the map down).
+    while (map.cell[j * map.w + i] === Cell.Corridor && guard++ < 40) {
       owner[j * map.w + i] = d.from
       i += di
       j += dj

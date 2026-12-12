@@ -24,7 +24,10 @@ import { placeClimbs } from '../climbFeature'
  *   2 Catwalks        ledge to ledge down 3 m at a time over LAVA, and one
  *                     dash-leap gap (1 cell, equal floors) in the middle
  *   3 Vent walkway    fire vents burst on a rhythm (wall jets and floor
- *                     columns); every column of the walk keeps a cold cell
+ *                     columns); every column of the walk keeps a cold cell.
+ *                     The challenge door (the Steel Hound) opens off its
+ *                     north wall (Event-Analysis 2.1.3: a mini-boss two
+ *                     rooms after the roof, not after the big drop)
  *   4 Ember barrels   a stair run down, three flat steps between the ramps;
  *                     glowing barrels roll ACROSS each step from the side
  *                     (a hatch, a lamp, a gutter), so the descent is a
@@ -210,7 +213,9 @@ const lorryRide = (p: Builder, rng: () => number): void => {
  * golem's walk is a platform one wall-kick up (the way up at the entry
  * platform's south end, the way down a drop off its west end), and a second,
  * taller tower in the platform's corner opens a hidden way round the level
- * that ends on a ledge over the challenge room, whose only way on is the drop.
+ * that ends on a ledge over its landing room, whose only way on is the drop.
+ * (The landing was the challenge room until Event-Analysis 2.1.3 moved that
+ * off the vent walkway, near the start: same place, same size, a plain door.)
  *
  *   tower        two kicks (3 m) up the entry platform's east end, from the
  *                face toward the way in or from its side; a repair and a
@@ -225,7 +230,9 @@ const lorryRide = (p: Builder, rng: () => number): void => {
  *   H3 Hammer gallery  three hammers over a walkway above lava; two levers on
  *                its walls (`Terrain.levers`) hold them up for a few seconds
  *   ledge        a one-cell room of its own on the gallery's west, a storey
- *                over the challenge room's floor: the drop is the way on
+ *                over the landing room's floor: the drop is the way on
+ *   landing      off the big drop's bottom ledge (its door in the shaft's
+ *                south wall), a bolt pile in it; built first
  *
  * All off the route (rooms of their own like the challenge room, no
  * checkpoints: a fall comes back to the hammer room's). Heights step down a
@@ -239,11 +246,13 @@ const hiddenRun = (p: Builder, seed: number): ClimbSpot[] => {
   const L3 = 3 * STOREY
   const TOP = L3 + 3
   const ham = RIDE_ROOMS + 5
-  const ch = p.challenge
-  const cr = ch ? p.rooms[ch.room] : undefined
-  // The ledge opens onto the challenge room's east side, on its last row.
-  if (!cr || cr.x0 + cr.w !== 23 || cr.z0 + cr.h - 1 !== Z(23)) throw new Error('[blaze] the hidden run expects the challenge room at x17..22, z18..23')
   const k = (i: number, j: number) => p.k(i, Z(j))
+  // ── The landing: x17..22, z18..23 at the drop's bottom ledge's height ─────
+  // Its door in the shaft's south wall, two cells of corridor off the ledge.
+  const landing = p.sideRoom(17, Z(18), 6, 6, 'hall', STOREY)
+  for (const j of [16, 17]) { p.cell[k(20, j)] = Cell.Corridor; p.floor[k(20, j)] = STOREY }
+  p.doors.push({ id: p.doors.length, i: 20, j: Z(17), axis: 'z', dir: 1, from: RIDE_ROOMS + 6, to: landing, boss: false })
+  p.rewards.push({ x: cellCenter(19), z: cellCenter(Z(21)), y: STOREY, room: landing, kind: 'bolts' })
   const makeRoom = (x0: number, z0: number, w: number, h: number, y: number, kind: SectionKind): number => {
     const id = p.rooms.length
     const r: Room = { id, x0, z0: Z(z0), w, h, depth: 0, parent: -1, children: [], role: 'combat', door: -1, spots: [], wallSpots: [] }
@@ -350,8 +359,8 @@ const hiddenRun = (p: Builder, seed: number): ClimbSpot[] => {
   p.rewards.push({ x: cellCenter(25), z: cellCenter(Z(22)), y: L3 - 3, room: h3, kind: 'bolts' })
   p.rewards.push({ x: cellCenter(25), z: cellCenter(Z(24)), y: L3 - 3, room: h3, kind: 'hp' })
   // The ledge: a one-cell room of its own past a doorway on the platform's
-  // west, a storey over the challenge room's floor, no wall between them (the
-  // drop is the way on). Not the challenge room's: its door stays the only one.
+  // west, a storey over the landing's floor, no wall between them (the drop
+  // is the way on). Not the landing's: its door stays the only one.
   lane(24, 23, -1, 0, 1, L3 - 3)
   const ledge = makeRoom(23, 23, 1, 1, L3 - 3, 'hall')
   door(24, 23, 'x', -1, h3, ledge)
@@ -590,8 +599,8 @@ export const generateMeltdown = (seed: number): MapData => {
   }
 
   // The big drop's bottom ledge runs on to the shaft's south wall: the
-  // challenge room's door (below) opens off it, level with the ledge, over
-  // the void like the stack.
+  // hidden run's landing room's door opens off it (`hiddenRun`), level with
+  // the ledge, over the void like the stack.
   floor(19, 15, 21, 15, L(1))
 
   // ── The lorry ride, laid in front (#212) ──────────────────────────────────
@@ -609,10 +618,14 @@ export const generateMeltdown = (seed: number): MapData => {
   const start = { x: (41 + 2) * CELL, z: cellCenter(9), yaw: YAW_NZ }
   // The weapon lesson room behind the boss, where the grid has room for it.
   p.exitRoom()
-  // The challenge room (`sim/challenge.ts`): off the big drop's bottom
-  // ledge; the challenge door in the shaft's south wall faces Flux as he
-  // lands, the way on (west, to the lift) never passes it.
-  p.challengeRoom(6 + RIDE_ROOMS, { mouth: { i: 20, j: 15 + LEAD_ROWS, di: 0, dj: 1 } })
+  // The challenge room (`sim/challenge.ts`): off the vent walkway, two rooms
+  // after the roof's sky shoot (Event-Analysis 2.1.3: the Blaze level's
+  // mini-boss came after the big drop, past where many new players stop; the
+  // roof itself has no free side for it). Its corridor leaves the walkway's
+  // north wall at the exit column, clear of the vent nozzles (columns 21..25):
+  // one cell of corridor, the room a column west of centre (the strip under
+  // the lorry ride is just deep enough, the Rolling barrels room crowds the east).
+  p.challengeRoom(2 + RIDE_ROOMS, { mouth: { i: 26, j: 3 + LEAD_ROWS, di: 0, dj: -1 }, n: 1, sizes: [[6, 5]], shift: -1 })
   // The hidden run (#219): built before the climbs so they keep off it, its
   // towers recorded after them so the plan's own come first.
   const hidden = hiddenRun(p, seed)

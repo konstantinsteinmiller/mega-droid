@@ -46,6 +46,9 @@ export default {
     'lastStand': 'Sista striden! System omstartade.',
     'weak': 'SVAG PUNKT!',
     'kranck': 'KRANCK!',
+    'autoGel': 'Reparationsgel använd!',
+    'double': 'DUBBEL!',
+    'triple': 'TRIPPEL!',
     'tooWeak': 'FÖR SVAG!',
     'dizzy': 'YR!',
     'dodge': 'UNDVEK!',
@@ -94,6 +97,8 @@ export default {
     'brute': 'Vaktdroid',
     'turret': 'Väggkanon',
     'golem': 'Lådgolem',
+    'burstHeli': 'Salvodrönare',
+    'spyCam': 'Spionkamera',
     'elite': 'Elit',
     'level': 'Nv. {n}'
   },
@@ -310,6 +315,10 @@ export default {
     'gelTouch': 'Tryck på den gröna Reparationsgel-knappen: den lagar dig helt.'
   },
   'walk': {
+    'spyCam': 'Spionkamera nedskjuten! {n}/{of}',
+    'visorUnlocked': 'Vex-röd visirfärg upplåst!',
+    'pupFreed': 'Du befriade en skrotvalp!',
+    'yip': 'Voff!',
     'finishLessonOn': 'Klara lektionen om {weapon}',
     'finishTutorial': 'Klara övningen först',
     'finishLesson': 'Klara lektionen',
@@ -809,6 +818,9 @@ export default {
       'gel': 'Gel.',
       'criticalFirst': 'Kritiskt! Backa!',
       'critical': 'Kritiskt!',
+      'bossSave': 'Dö inte här nu!',
+      'bossSaveGel': 'Du får en chans till, jag använde ett läkepaket åt dig!',
+      'stalk': 'Den vet att vi är här.',
       'noGel': 'Ingen gel kvar. Ta det försiktigt.',
       'weLow': 'Låg vapenenergi. Kanonen är gratis.',
       'weEmpty': 'Tanken är torr.',
@@ -1070,6 +1082,9 @@ export default {
     'todo': 'inte klar än',
     'done': 'klar',
     'checklist': 'Övningar',
+    'screen': {
+      'block': 'Perfekt block',
+    },
     'name': {
       'weapon': 'Vapenlektion',
       'gap': 'Avgrundshoppövning',

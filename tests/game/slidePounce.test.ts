@@ -18,10 +18,12 @@ import { Mission } from '@/game/sim/mission'
 import { hopperLeapTime } from '@/game/sim/enemies'
 import { createNav, hasLineOfSight } from '@/game/world/nav'
 import { CELL, cellCenter } from '@/game/world/levelGen'
+import { hud } from '@/game/state/hud'
 
-type Frozen = {
-  stepFreeze(dt: number, first: boolean): void
-  combat: { iframes: number; slideCd: number; power: number; maxPower: number }
+type Cue = {
+  stepSlideCue(e: unknown): void
+  slideCounts(): boolean
+  lessonShield(e: unknown): boolean
 }
 
 type Fake = {
@@ -37,18 +39,28 @@ describe('the slide lesson\'s pounce, in the Wake-Up Call', () => {
   const ox = door.axis === 'x' ? door.dir : 0
   const oz = door.axis === 'z' ? door.dir : 0
 
-  it('the forced slide covers the whole rest of the leap: its landing cannot hit', () => {
-    // Held at 47 % of a 20 m leap.
+  // (Event-Analysis 2.1.3) The leap no longer freezes time: its arrows show
+  // while it is in the air, a slide under it ticks the lesson off, and its
+  // landing ends the Stomper's shield, slide or not.
+  it('the held leap is gone: arrows while it flies, a slide under it counts, the landing ends the shield', () => {
     const air = hopperLeapTime(20)
-    const e = { sx: 0, sz: 0, tx: 20, tz: 0, st: air * 0.47 }
+    const e = { sx: 0, sz: 0, tx: 20, tz: 0, st: air * 0.6, state: 'act', kind: 'hopper', room }
+    let froze = false
+    const tr = { id: 'slide', done: new Set<string>(), counts: () => true }
     const m = Object.assign(Object.create(Mission.prototype) as Record<string, unknown>, {
-      slideCue: e, slideCueDone: false, freeze: { shot: { kind: 'lesson' }, end: () => {} },
-      input: { slideQueued: true, anyPressed: true }, combat: { iframes: 0, slideCd: 3, power: 0, maxPower: 100 },
-      writeHud: () => {}
-    }) as unknown as Frozen
-    m.stepFreeze(1 / 60, true)
-    expect(m.combat.iframes).toBeGreaterThan(air - e.st)
-    expect([m.combat.slideCd, m.combat.power]).toEqual([0, 100])
+      training: tr, slideCueDone: false, slideWaitAt: -1, slideCued: null, slideCue: null, slideMissed: false, time: 0,
+      walk: { active: true, current: { room, steps: ['slide'] } },
+      startFreeze: () => { froze = true }
+    }) as unknown as Cue
+    m.stepSlideCue(e)
+    expect(froze).toBe(false)
+    expect(hud.slideCue).toBe(true)
+    expect(m.slideCounts()).toBe(true)
+    expect(m.lessonShield(e)).toBe(true)
+    e.state = 'recover'
+    m.stepSlideCue(e)
+    expect(hud.slideCue).toBe(false)
+    expect(m.lessonShield(e)).toBe(false)
   })
 
   it('the way in is the doorway and the corridor cell before it, not the room before', () => {

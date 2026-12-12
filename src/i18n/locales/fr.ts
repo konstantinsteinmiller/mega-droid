@@ -46,6 +46,9 @@ export default {
     'lastStand': 'Dernier rempart ! Systèmes redémarrés.',
     'weak': 'FAIBLESSE !',
     'kranck': 'KRANCK!',
+    'autoGel': 'Gel réparateur utilisé !',
+    'double': 'DOUBLÉ !',
+    'triple': 'TRIPLÉ !',
     'tooWeak': 'TROP FAIBLE !',
     'dizzy': 'SONNÉ !',
     'dodge': 'ESQUIVE !',
@@ -94,6 +97,8 @@ export default {
     'brute': 'Gardroïde',
     'turret': 'Canon mural',
     'golem': 'Golem-caisse',
+    'burstHeli': 'Drone à rafales',
+    'spyCam': 'Caméra espion',
     'elite': 'Élite',
     'level': 'Niv. {n}'
   },
@@ -310,6 +315,10 @@ export default {
     'gelTouch': 'Touche le bouton vert du gel réparateur : il te répare entièrement.'
   },
   'walk': {
+    'spyCam': 'Caméra espion abattue ! {n}/{of}',
+    'visorUnlocked': 'Peinture de visière rouge Vex débloquée !',
+    'pupFreed': 'Tu as libéré un chiot de ferraille !',
+    'yip': 'Ouaf !',
     'finishLessonOn': 'Termine la leçon sur {weapon}',
     'finishTutorial': "Termine d'abord le tutoriel",
     'finishLesson': 'Termine la leçon',
@@ -785,6 +794,9 @@ export default {
       'gel': 'Un gel.',
       'criticalFirst': 'Critique ! Recule !',
       'critical': 'Critique !',
+      'bossSave': 'Ne me lâche pas maintenant !',
+      'bossSaveGel': "Tu as encore une chance, j'ai utilisé une trousse de soin pour toi !",
+      'stalk': "Il sait qu'on est là.",
       'noGel': 'Plus de gel. Joue la prudence.',
       'weLow': "Énergie d'arme faible. Le canon est gratuit.",
       'weEmpty': 'Réservoir à sec.',
@@ -1051,6 +1063,9 @@ export default {
     'todo': 'pas encore fait',
     'done': 'fait',
     'checklist': 'Tutoriels',
+    'screen': {
+      'block': 'Blocage parfait',
+    },
     'name': {
       'weapon': "Leçon d'arme",
       'gap': 'Tutoriel du saut de fossé',

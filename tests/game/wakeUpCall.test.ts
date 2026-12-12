@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { generateWakeUpCall, TUTORIAL_STEPS } from '@/game/world/stages/tutorial'
+import { generateWakeUpCall, TUTORIAL_STEPS, S } from '@/game/world/stages/tutorial'
 import { planWalkthrough } from '@/game/sim/walkthrough'
 import { createNav, floorAt, walkStep } from '@/game/world/nav'
 import { planDecor } from '@/game/world/decor'
@@ -84,11 +84,13 @@ describe('Wake-Up Call (the built tutorial)', () => {
       expect(q.room).toBe(charge)
       expect(map.cell[(q.j - 1) * map.w + q.i]).toBe(Cell.Void)
     }
-    // The weapon tease stands in the charge room (off the pad since 2026-12-08:
-    // too much at once there), off the row from the door to the lesson's drones.
+    // The weapon tease: off the pad since 2026-12-08 (too much at once there),
+    // and since Event-Analysis 2.1.3 out of the charge room too, in the mouth
+    // of the burning cargo pod in the salvage bay's north wall.
     const tc = map.teaseCapsule!
-    expect(map.room[Math.floor(tc.z / CELL) * map.w + Math.floor(tc.x / CELL)]).toBe(charge)
-    expect(Math.floor(tc.z / CELL)).not.toBe(Math.floor(map.chargeAt!.z / CELL))
+    const bay = plan.path[2]!
+    expect(map.room[Math.floor(tc.z / CELL) * map.w + Math.floor(tc.x / CELL)]).toBe(bay)
+    expect(map.cargoPod!.room).toBe(bay)
   })
 
   it("finds a corridor's mouth for every door, whichever way it runs", () => {
@@ -176,12 +178,13 @@ describe('Wake-Up Call: the hidden way (#220)', () => {
       expect(any(kicked), `room ${r}`).toBe(true)
     }
     // The ledge in the cliff hall: a kick high, reached; the hall below it too.
-    expect(kicked.has(idx(31, 25))).toBe(true)
-    expect(t.floor[idx(31, 25)]).toBe(1.5)
-    expect(kicked.has(idx(31, 24))).toBe(true)
+    // (Rows from the Store room on sit S lower since the Perfect Block room, Event-Analysis 2.1.3.)
+    expect(kicked.has(idx(31, 25 + S))).toBe(true)
+    expect(t.floor[idx(31, 25 + S)]).toBe(1.5)
+    expect(kicked.has(idx(31, 24 + S))).toBe(true)
     // Down is a step, back up is none.
-    expect(walkStep(map, 31, 25, 31, 24)).toBe(true)
-    expect(walkStep(map, 31, 24, 31, 25)).toBe(false)
+    expect(walkStep(map, 31, 25 + S, 31, 24 + S)).toBe(true)
+    expect(walkStep(map, 31, 24 + S, 31, 25 + S)).toBe(false)
     // The cliff hall keeps its one door in (the ledge's doorway is a second way into it, `shortcut`).
     expect(map.doors.filter(d => d.to === 11 && !d.shortcut)).toHaveLength(1)
     expect(map.doors.filter(d => d.to === 11 && d.shortcut)).toHaveLength(1)
@@ -210,7 +213,7 @@ describe('Wake-Up Call: the hidden way (#220)', () => {
     for (const c of [...lane, ...map.sideCrates!]) {
       expect(c.i).toBe(55)
       expect(c.j).toBeGreaterThanOrEqual(9)
-      expect(c.j).toBeLessThanOrEqual(27)
+      expect(c.j).toBeLessThanOrEqual(27 + S)
       expect(t.pit[idx(c.i, c.j)]).toBe(0)
     }
     // A crate sits off the centre line, so the corridor stays passable beside it.

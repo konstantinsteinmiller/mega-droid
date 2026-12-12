@@ -48,7 +48,7 @@
         //- Poki (`platformPolicy.freeOptionFirst`): the free Retreat comes before
         //- the rewarded Reboot and is never smaller — an invisible copy of the
         //- offer's label sizes it.
-        FButton(v-if="freeFirst" type="danger" icon="back" @click="retreat")
+        FButton(v-if="freeFirst && canRetreat" type="danger" icon="back" @click="retreat")
           span.free-label
             span {{ t('defeat.retreat') }}
             span.sizer.ad-label(v-if="offerReboot" aria-hidden="true")
@@ -65,7 +65,7 @@
           span.ad-label
             RewardAdBadge
             span {{ t('defeat.rebootAd') }}
-        FButton(v-if="!freeFirst" type="danger" icon="back" :label="t('defeat.retreat')" @click="retreat")
+        FButton(v-if="!freeFirst && canRetreat" type="danger" icon="back" :label="t('defeat.retreat')" @click="retreat")
 </template>
 
 <script setup lang="ts">
@@ -101,6 +101,10 @@ const freeFirst = platformPolicy.freeOptionFirst
 /** The first boss's free reboot (read when the modal opens). */
 const freeReboot = computed(() => open.value && !!currentMission()?.freeReboot)
 const freeBoss = computed(() => open.value && !!currentMission()?.freeBossReboot)
+/** No Retreat in the first boss fight (Event-Analysis 2.1.3: one down, then
+ *  Retreat, ended one in six sessions that reached the Scrapper): the free
+ *  reboot and the respawn timer bring him back into it. */
+const canRetreat = computed(() => !currentMission()?.firstBossFight)
 const offerReboot = computed(() => canAd.value && !revivedByAd.value && !freeReboot.value)
 const rebootFree = () => { playtest.defeatChoice('free'); currentMission()?.rebootFree() }
 const tally = computed(() => {

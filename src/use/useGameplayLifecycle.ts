@@ -129,6 +129,7 @@ let reportedCrazy = false
  * already in, so callers may fire it as often as their reactive source changes.
  */
 export const syncGameplayLifecycle = (live: boolean, crazyLive: boolean = live): void => {
+  const opened = live && !reported
   reported = live
   reportedCrazy = crazyLive
   syncCrazyGameplay(crazyLive)
@@ -139,6 +140,16 @@ export const syncGameplayLifecycle = (live: boolean, crazyLive: boolean = live):
   }
 
   syncPlaygamaGameplay(live)
+  // Rows held back while the bracket was closed go out now (`playtestLog`).
+  if (opened) for (const fn of liveListeners) fn()
+}
+
+/** Whether the portals were last told gameplay is live. */
+export const gameplayReportedLive = (): boolean => reported
+const liveListeners: Array<() => void> = []
+/** Called each time the bracket opens (a gameplay start is reported). */
+export const onGameplayOpened = (fn: () => void): void => {
+  liveListeners.push(fn)
 }
 
 /**

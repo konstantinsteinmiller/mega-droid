@@ -18,7 +18,7 @@ import type { SectorId } from '../world/themes'
 import { SKILL_BY_ID, chipsSpent, canBuyMod } from '../data/skills'
 import { SECTORS } from '../data/regions'
 import { baseStats, type PlayerStats } from '../sim/stats'
-import { DEFAULT_HERO_COLORS, type HeroColors } from '../models/hero'
+import { DEFAULT_HERO_COLORS, VEX_VISOR, type HeroColors } from '../models/hero'
 
 /**
  * ─── The player profile ──────────────────────────────────────────────────────
@@ -470,6 +470,8 @@ export const heroColors = (): HeroColors => {
     c.buster = WEAPONS[w].shell
     c.core = WEAPONS[w].color
   }
+  // The tutorial's spy cams, all five caught (`sim/tutorialLife.ts` VISOR_KEY).
+  if (profile.world.seen.includes('paint:vexVisor')) c.visor = VEX_VISOR
   return c
 }
 

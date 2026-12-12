@@ -46,6 +46,9 @@ export default {
     'lastStand': 'Laatste adem! Systemen herstart.',
     'weak': 'ZWAKTE!',
     'kranck': 'KRANCK!',
+    'autoGel': 'Reparatiegel gebruikt!',
+    'double': 'DUBBEL!',
+    'triple': 'DRIEDUBBEL!',
     'tooWeak': 'TE ZWAK!',
     'dizzy': 'DUIZELIG!',
     'dodge': 'ONTWEKEN!',
@@ -94,6 +97,8 @@ export default {
     'brute': 'Wachtdroid',
     'turret': 'Wandkanon',
     'golem': 'Kistgolem',
+    'burstHeli': 'Salvodrone',
+    'spyCam': 'Spionagecamera',
     'elite': 'Elite',
     'level': 'Lv. {n}'
   },
@@ -310,6 +315,10 @@ export default {
     'gelTouch': 'Tik op de groene reparatiegelknop: die lapt je helemaal op.'
   },
   'walk': {
+    'spyCam': 'Spionagecamera neergehaald! {n}/{of}',
+    'visorUnlocked': 'Vex-rode vizierlak ontgrendeld!',
+    'pupFreed': 'Je hebt een schroothondje bevrijd!',
+    'yip': 'Waf!',
     'finishLessonOn': 'Rond de les over {weapon} af',
     'finishTutorial': 'Rond eerst de tutorial af',
     'finishLesson': 'Maak de les af',
@@ -785,6 +794,9 @@ export default {
       'gel': 'Gel.',
       'criticalFirst': 'Kritiek! Trek je terug!',
       'critical': 'Kritiek!',
+      'bossSave': 'Ga hier niet dood, hoor!',
+      'bossSaveGel': 'Je krijgt nog één kans, ik heb een medipack voor je gebruikt!',
+      'stalk': 'Het weet dat we hier zijn.',
       'noGel': 'Geen gel meer. Doe voorzichtig.',
       'weLow': 'Wapenenergie laag. Het kanon is gratis.',
       'weEmpty': 'De tank staat droog.',
@@ -1051,6 +1063,9 @@ export default {
     'todo': 'nog niet klaar',
     'done': 'klaar',
     'checklist': 'Tutorials',
+    'screen': {
+      'block': 'Perfecte blok',
+    },
     'name': {
       'weapon': 'Wapenles',
       'gap': 'Tutorial: Kloofsprong',

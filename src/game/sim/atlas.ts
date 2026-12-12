@@ -88,7 +88,7 @@ export const atlasKey = (l: AtlasLine): string => `atlas.${l}`
 const PRIO: Partial<Record<AtlasLine, number>> = {
   lowHp: 9, lowHpGel: 9, bossAhead: 8, trap: 7, plate: 7, lowWe: 6, bossDown: 8, vexDown: 8,
   exit: 7, levelUp: 5, landed: 4,
-  'warn.gelFirst': 9, 'warn.gel': 9, 'warn.criticalFirst': 9, 'warn.critical': 9, 'warn.noGel': 9, 'warn.down': 9,
+  'warn.gelFirst': 9, 'warn.gel': 9, 'warn.criticalFirst': 9, 'warn.critical': 9, 'warn.noGel': 9, 'warn.down': 9, 'warn.bossSave': 9, 'warn.bossSaveGel': 9, 'warn.stalk': 8,
   'warn.boss': 8, 'boss.signalFirst': 8, 'warn.flame': 7, 'warn.blade': 7, 'warn.crusher': 7, 'warn.ladder': 7, 'warn.pit': 7,
   'warn.weLow': 6, 'warn.weEmpty': 6, 'hint.done': 6, 'hint.rescue': 6, 'hint.levelUp': 5, 'hint.locator': 4, 'hint.upgrade': 4
 }

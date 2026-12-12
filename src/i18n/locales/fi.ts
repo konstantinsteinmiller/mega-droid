@@ -46,6 +46,9 @@ export default {
     'lastStand': 'Viimeinen voima! Järjestelmät käynnistetty.',
     'weak': 'HEIKKOUS!',
     'kranck': 'KRANCK!',
+    'autoGel': 'Korjausgeeli käytetty!',
+    'double': 'TUPLA!',
+    'triple': 'TRIPLA!',
     'tooWeak': 'LIIAN HEIKKO!',
     'dizzy': 'PYÖRRYKSISSÄ!',
     'dodge': 'VÄISTÖ!',
@@ -94,6 +97,8 @@ export default {
     'brute': 'Vartiodroidi',
     'turret': 'Seinätykki',
     'golem': 'Laatikkogolem',
+    'burstHeli': 'Sarjadrooni',
+    'spyCam': 'Vakoilukamera',
     'elite': 'Eliitti',
     'level': 'Taso {n}'
   },
@@ -310,6 +315,10 @@ export default {
     'gelTouch': 'Napauta vihreää korjausgeelipainiketta: se korjaa sinut täysin.'
   },
   'walk': {
+    'spyCam': 'Vakoilukamera ammuttu alas! {n}/{of}',
+    'visorUnlocked': 'Vexin punainen visiirimaali avattu!',
+    'pupFreed': 'Vapautit romupennun!',
+    'yip': 'Vuh!',
     'finishLessonOn': 'Suorita oppitunti: {weapon}',
     'finishTutorial': 'Suorita ensin opetus',
     'finishLesson': 'Suorita oppitunti',
@@ -809,6 +818,9 @@ export default {
       'gel': 'Geeli.',
       'criticalFirst': 'Kriittinen! Peräänny!',
       'critical': 'Kriittinen!',
+      'bossSave': 'Älä sinä minulle tähän kuole!',
+      'bossSaveGel': 'Saat vielä yhden mahdollisuuden, käytin sinuun parannuspakkauksen!',
+      'stalk': 'Se tietää, että olemme täällä.',
       'noGel': 'Geeli loppui. Pelaa varman päälle.',
       'weLow': 'Aseenergia vähissä. Tykki on ilmainen.',
       'weEmpty': 'Tankki on kuivilla.',
@@ -1070,6 +1082,9 @@ export default {
     'todo': 'ei vielä tehty',
     'done': 'tehty',
     'checklist': 'Opetukset',
+    'screen': {
+      'block': 'Täydellinen suojaus',
+    },
     'name': {
       'weapon': 'Aseoppitunti',
       'gap': 'Kuiluhyppyopetus',

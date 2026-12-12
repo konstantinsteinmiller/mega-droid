@@ -44,7 +44,7 @@ const makeBridge = (o: { id?: string; language?: string; isPaused?: boolean; isA
 }
 
 let bridge: ReturnType<typeof makeBridge>
-const pause = { pauseGame: vi.fn(), resumeGame: vi.fn() }
+const pause = { pauseGame: vi.fn(), resumeGame: vi.fn(), onForceResume: vi.fn() }
 const audio = { setPlatformAudioMuted: vi.fn() }
 const portal = { setPortalBoard: vi.fn() }
 

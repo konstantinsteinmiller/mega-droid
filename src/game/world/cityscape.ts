@@ -775,13 +775,22 @@ export const skyClear = (obstacles: SkyObstacle[], x: number, y: number, z: numb
   return true
 }
 
+/** The traffic on the shared lanes, for the blimp to keep over: the widest
+ *  vehicle's reach round its lane (a hauler) and how far one rises above it
+ *  (a quadcopter's bob, a hauler's roof), in m. */
+const TRAFFIC_REACH = 10
+const TRAFFIC_UP = 8
+
 /**
  * The blimp's loop (#170): a ring round the level at radius `r0` and at
  * least `y0` high that is clear of every obstacle by construction — it bends
  * outward round each `wall` and climbs over everything else under it, with
  * gentle ramps (it never dips into a tower it is passing; it rose before it).
+ * It climbs over the `traffic` lanes where they pass under it too: a chord
+ * lane lifted over a tall tower rose to the blimp's own height over the
+ * same tower, and a taxi flew through it.
  */
-export const blimpLane = (cx: number, cz: number, r0: number, y0: number, obstacles: SkyObstacle[]): Lane & { peak: number } => {
+export const blimpLane = (cx: number, cz: number, r0: number, y0: number, obstacles: SkyObstacle[], traffic: readonly Lane[] = []): Lane & { peak: number } => {
   const N = 720
   const MARGIN = 6
   const ang = (i: number) => (i / N) * Math.PI * 2
@@ -827,6 +836,21 @@ export const blimpLane = (cx: number, cz: number, r0: number, y0: number, obstac
     for (let i = 0; i < N; i++) {
       const [px, pz] = pts[i]!
       if (Math.hypot(px - o.x, pz - o.z) < keep) alt[i] = Math.max(alt[i]!, o.top + BLIMP_BELOW + MARGIN)
+    }
+  }
+  // …and over the traffic's lanes near it, sampled every few metres.
+  const lp = new Vector3()
+  const keepT = TRAFFIC_REACH + BLIMP_REACH + MARGIN + step
+  for (const lane of traffic) {
+    const n = Math.max(2, Math.ceil(lane.length / 4))
+    for (let k = 0; k < n; k++) {
+      lane.at((k / n) * lane.length, lp)
+      for (let i = 0; i < N; i++) {
+        const [px, pz] = pts[i]!
+        if (Math.abs(px - lp.x) < keepT && Math.abs(pz - lp.z) < keepT && Math.hypot(px - lp.x, pz - lp.z) < keepT) {
+          alt[i] = Math.max(alt[i]!, lp.y + TRAFFIC_UP + BLIMP_BELOW + MARGIN)
+        }
+      }
     }
   }
   rampLimit(alt, 0.35)
@@ -1683,7 +1707,8 @@ export const buildCityscape = async (
   // it never sails through one (#170).
   {
     const [b, g] = blimp()
-    route = blimpLane(cx, cz, reach + 120, y0 + 54, obstacles)
+    // Over the lanes that carry traffic (lane 4, on its own ring, carries none).
+    route = blimpLane(cx, cz, reach + 120, y0 + 54, obstacles, [0, 1, 2, 3, 5, 6].map(k => lanes[k]!))
     const f = fleet(b, g, 1, vehMat, (_i, t, p, q, s) => {
       along(route, t * 4, p, q)
       s.setScalar(1)

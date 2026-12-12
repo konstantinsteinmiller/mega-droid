@@ -90,9 +90,12 @@ describe('vite.config.ts: resolved once, for this build', () => {
 
   it('gives Playgama its own outDir, and pins the Bridge SDK into its own chunk — Playgama only', () => {
     expect(cfg).toMatch(/\.\.\.\(isPlaygama \? \{ outDir: PLAYGAMA_OUT_DIR \} : \{\}\)/)
-    // manualChunks exists on the Playgama build only…
-    const chunks = /\.\.\.\(isPlaygama\s*\?\s*\{\s*manualChunks: \(id: string\) => \{([\s\S]*?)\n\s*\}\s*\}\s*: \{\}\)/.exec(cfg)
+    // manualChunks exists on the Playgama build only (inside its own
+    // `...(isPlaygama ? { … } : {})` block, after its neutral chunk names),
+    // and nowhere else…
+    const chunks = /\.\.\.\(isPlaygama\s*\?\s*\{(?:(?!: \{\}\))[\s\S])*?manualChunks: \(id: string\) => \{([\s\S]*?)\n\s*\}\s*\}\s*: \{\}\)/.exec(cfg)
     expect(chunks, 'manualChunks is not Playgama-only').not.toBeNull()
+    expect(cfg.match(/manualChunks:/g)?.length, 'manualChunks set outside the Playgama block').toBe(1)
     const body = chunks![1]!
     // …the Bridge SDK goes into its honestly named chunk, first…
     expect(body).toMatch(/^\s*if \(id\.includes\('@playgama\/bridge'\)\) return PLAYGAMA_BRIDGE_CHUNK/)

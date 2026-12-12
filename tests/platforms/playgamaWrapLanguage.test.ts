@@ -45,7 +45,7 @@ const load = async (bridge: ReturnType<typeof makeBridge>) => {
   drainAndResetModules()
   vi.stubEnv('VITE_APP_PLAYGAMA', 'true')
   vi.doMock('@/utils/playgamaBridgeLoader', () => ({ loadPlaygamaBridge: async () => bridge }))
-  vi.doMock('@/use/useGamePause', () => ({ pauseGame: vi.fn(), resumeGame: vi.fn() }))
+  vi.doMock('@/use/useGamePause', () => ({ pauseGame: vi.fn(), resumeGame: vi.fn(), onForceResume: vi.fn() }))
   vi.doMock('@/use/useGamePauseAudio', () => ({ setPlatformAudioMuted: vi.fn() }))
   vi.doMock('@/use/usePortalLeaderboard', () => ({ setPortalBoard: vi.fn() }))
   vi.doMock('@/utils/save/PlaygamaStrategy', () => ({ PlaygamaStrategy: class {} }))

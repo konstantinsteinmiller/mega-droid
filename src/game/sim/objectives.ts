@@ -68,6 +68,8 @@ export interface Crate {
   soft?: boolean
   /** Dropped by the Scrapper's crane: an energy pill, nothing else. */
   crane?: boolean
+  /** A tutorial crane's supply drop: a health and an energy capsule inside. */
+  supply?: boolean
 }
 
 export interface Core {

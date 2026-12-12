@@ -45,7 +45,26 @@ interface Hit { t: number; state: string; attack: string; blockable: boolean }
  * wind-up, floor telegraph (a marker, a cone) and whatever it asked of the
  * world (a slow, a shove, a drone).
  */
+/** A seeded stand-in for Math.random (mulberry32): the machines' own rolls
+ *  (which attack, where a pylon drops) are the same on every run, so a fight
+ *  never passes or fails on luck. */
+const seeded = (seed: number) => () => {
+  seed = (seed + 0x6d2b79f5) | 0
+  let r = Math.imul(seed ^ (seed >>> 15), 1 | seed)
+  r = (r + Math.imul(r ^ (r >>> 7), 61 | r)) ^ r
+  return ((r ^ (r >>> 14)) >>> 0) / 4294967296
+}
+
 const fight = (spec: MiniBossSpec, secs: number, o: { hurt?: number; orbit?: number; speed?: number; seed?: number; each?: (e: Enemy, w: World, t: number) => void } = {}) => {
+  const roll = vi.spyOn(Math, 'random').mockImplementation(seeded(o.seed ?? 4242))
+  try {
+    return fightUnseeded(spec, secs, o)
+  } finally {
+    roll.mockRestore()
+  }
+}
+
+const fightUnseeded = (spec: MiniBossSpec, secs: number, o: { hurt?: number; orbit?: number; speed?: number; seed?: number; each?: (e: Enemy, w: World, t: number) => void }) => {
   const map = generateMap({ seed: o.seed ?? 4242, rooms: 9, boss: false, challenge: true })
   const ch = map.challenge!
   const room = map.rooms[ch.room]!
@@ -242,7 +261,9 @@ describe("a mini-boss's floor props round the eye (eyeAt)", () => {
 
 describe('the Arc Spider', () => {
   it('lands nothing during its entrance, and every blow after a wind-up with its lines or rings on the floor', () => {
-    fair(fight(ARC_SPIDER as MiniBossSpec, 60), SPIDER_INTRO)
+    // A slow Flux, as for the Brute: a quick one can walk out of every line
+    // and ring for the whole minute, and a fight with no blow proves nothing.
+    fair(fight(ARC_SPIDER as MiniBossSpec, 60, { speed: 0.15 }), SPIDER_INTRO)
     fair(fight(ARC_SPIDER as MiniBossSpec, 60, { hurt: 0.45, speed: 0.15, seed: 31337 }), SPIDER_INTRO)
   })
 

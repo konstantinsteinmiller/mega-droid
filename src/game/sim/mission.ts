@@ -2356,6 +2356,13 @@ export class Mission implements GameMode, CombatHost, ObjectiveHost, ExitHost, T
   }
 
   onCrateBroken(c: Crate): void {
+    // A tutorial crane's supply crate: a health and an energy capsule, bolts.
+    if (c.supply) {
+      this.system.spawnPickup('hp', 0, c.x, c.y + 0.8, c.z)
+      this.system.spawnPickup('we', 0, c.x, c.y + 0.8, c.z)
+      this.system.spawnPickup('bolt', 2 + Math.floor(Math.random() * 3), c.x, c.y + 0.8, c.z)
+      return
+    }
     // The crane's crates: an energy pill, nothing else.
     if (c.crane) {
       this.crane?.forget(c)
@@ -2433,8 +2440,9 @@ export class Mission implements GameMode, CombatHost, ObjectiveHost, ExitHost, T
    * The tutorial's supply drops (Event-Analysis 2.1.3 follow-up): Flux hurt
    * (under CRANE_SUPPLY_HP) under a crane with a crate on its hook — the crane
    * rolls over a free spot a few metres ahead of him and lets the crate go; it
-   * bursts open on the floor with a health capsule and some bolts. Once per
-   * crane every CRANE_SUPPLY_GAP s; the hook refills (`RoomCrane.refills`).
+   * lands whole, and shot open (any shot) it gives a health capsule, an energy
+   * capsule and some bolts. Once per crane every CRANE_SUPPLY_GAP s; the hook
+   * refills (`RoomCrane.refills`).
    */
   private stepCraneSupply(): void {
     if (!this.setup.tutorial || hud.phase !== 'play' || this.combat.dead) return
@@ -2443,12 +2451,17 @@ export class Mission implements GameMode, CombatHost, ObjectiveHost, ExitHost, T
     const p = this.player
     for (const cr of this.roomCranes) {
       if (!cr.canDrop || !cr.covers(p.x, p.z) || this.time < (this.craneSupplyAt.get(cr) ?? 0)) continue
+      // One unopened supply crate under a crane at a time.
+      if (this.objects.crates.some(c => c.supply && !c.broken && cr.covers(c.x, c.z))) continue
       const at = this.supplySpot(cr)
       if (!at) continue
       this.craneSupplyAt.set(cr, this.time + CRANE_SUPPLY_GAP)
       cr.dropLoad(at.x, at.z, at.y, () => {
-        this.system.spawnPickup('hp', 0, at.x, at.y + 0.6, at.z)
-        for (let k = 0; k < 2; k++) this.system.spawnPickup('bolt', 2 + Math.floor(Math.random() * 3), at.x, at.y + 0.6, at.z)
+        const c = this.objects.addCrate(at.x, at.z, Math.random() * Math.PI, 'crate', at.y)
+        // Breaks to any shot (a hurt Flux needs no charged shot for it).
+        c.supply = true
+        c.soft = true
+        c.hp = 1
       })
       return
     }

@@ -161,8 +161,10 @@ export class RoomCrane {
 
   /**
    * A supply drop (the tutorial: Flux is hurt under the crane): the crane
-   * rolls over (x, z) with its own crate and lets it go; it bursts open on the
-   * floor at `groundY` (`onLand`: the mission spills its health capsule).
+   * rolls over (x, z) with its own crate and lets it go. It lands whole on
+   * the floor at `groundY` with a thud and a puff of dust; `onLand` stands
+   * the real, breakable crate there in its place (the carried one is only
+   * its look in flight: no solid, no target, while it swings overhead).
    * False when it has no crate to drop right now.
    */
   dropLoad(x: number, z: number, groundY: number, onLand: () => void): boolean {
@@ -172,8 +174,10 @@ export class RoomCrane {
     this.emptyHook()
     this.deliver(obj, x, z, groundY, CRATE_H, () => {
       const fx = this.host.fx
-      fx.sparks(x, groundY + 0.5, z, this.theme.crate, 18, 5, 0.24)
-      fx.emit({ x, y: groundY + 0.5, z, color: '#ffffff', size: 1.1, sizeEnd: 1.8, life: 0.18 })
+      for (let k = 0; k < 10; k++) {
+        const a = (k / 10) * Math.PI * 2
+        fx.emit({ x: x + Math.cos(a) * 0.6, y: groundY + 0.1, z: z + Math.sin(a) * 0.6, vy: 0.4, color: '#c9bfa8', size: 0.45, sizeEnd: 0.9, life: 0.4 })
+      }
       this.host.sfx('bonk', x, z)
       obj.removeFromParent()
       onLand()

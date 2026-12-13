@@ -108,6 +108,8 @@ export const camPerchY = (low: number | null | undefined): number =>
 export const CAM_FLEE_ANGLE = 0.16
 const CAM_FLEE_NEAR = 24
 const CAM_SPEED = 9
+/** A cam's red lamp blinks this often (s). */
+export const CAM_BLINK = 1.1
 /** A caught cam's bolt piñata. */
 const PINATA_N = 8
 const PINATA_V = 3
@@ -147,7 +149,24 @@ export const nextPerch = (perches: ReadonlyArray<readonly [number, number]>, at:
   return best
 }
 
-interface Cam { k: number; e: Enemy; perches: Array<[number, number]>; at: number; to: number; caught: boolean }
+/** The corner a cam starts in: of the room's high corners ahead of where Flux
+ *  comes in (at `ex`, `ez`, looking along `fx`, `fz`), the one nearest his
+ *  line of sight, so he can spot it from the doorway (owner, 2026-12-13: the
+ *  corner farthest from the door was off screen on a phone). */
+export const firstPerch = (perches: ReadonlyArray<readonly [number, number]>, ex: number, ez: number, fx: number, fz: number): number => {
+  let best = 0
+  let bestA = Infinity
+  for (let k = 0; k < perches.length; k++) {
+    const [x, z] = perches[k]!
+    const dx = x - ex
+    const dz = z - ez
+    const a = Math.abs(Math.atan2(dx * fz - dz * fx, dx * fx + dz * fz))
+    if (a < bestA) { bestA = a; best = k }
+  }
+  return best
+}
+
+interface Cam { k: number; e: Enemy; perches: Array<[number, number]>; at: number; to: number; caught: boolean; blink: number }
 interface Wave { left: Enemy[]; chain: number; lastAt: number; lastX: number; lastZ: number }
 
 export class TutorialLife {
@@ -460,12 +479,19 @@ export class TutorialLife {
       const x1 = (r.x0 + r.w) * CELL - inset
       const z1 = (r.z0 + r.h) * CELL - inset
       const perches: Array<[number, number]> = [[x0, z0], [x1, z0], [x1, z1], [x0, z1]]
-      // It starts in the corner farthest from the room's door.
+      // It starts in the corner nearest his line of sight as he comes in:
+      // from the room's door looking in, or (the start pad) from where he
+      // lands, the way he faces.
       const d = this.h.map.doors[r.door]
-      const dx = d ? (d.i + 0.5) * CELL : x0
-      const dz = d ? (d.j + 0.5) * CELL : z0
-      let at = 0
-      perches.forEach(([x, z], i) => { if (Math.hypot(x - dx, z - dz) > Math.hypot(perches[at]![0] - dx, perches[at]![1] - dz)) at = i })
+      const s = this.h.map.start
+      const cx = (r.x0 + r.w / 2) * CELL
+      const cz = (r.z0 + r.h / 2) * CELL
+      const ex = d ? (d.i + 0.5) * CELL : s.x
+      const ez = d ? (d.j + 0.5) * CELL : s.z
+      const ix = d ? cx - ex : -Math.sin(s.yaw)
+      const iz = d ? cz - ez : -Math.cos(s.yaw)
+      const il = Math.hypot(ix, iz) || 1
+      const at = firstPerch(perches, ex, ez, ix / il, iz / il)
       const [px, pz] = perches[at]!
       const e = createEnemy('heli', this.h.enemyLevel, px, pz, room!, { weak: true, small: false, colors: SPY_COLORS })
       e.hp = e.maxHp = 1
@@ -479,7 +505,7 @@ export class TutorialLife {
       e.hover = [y, y]
       e.leash = [r.x0 * CELL, r.z0 * CELL, (r.x0 + r.w) * CELL, (r.z0 + r.h) * CELL]
       this.h.addEnemy(e)
-      this.cams.push({ k, e, perches, at, to: at, caught: false })
+      this.cams.push({ k, e, perches, at, to: at, caught: false, blink: k * 0.37 })
     }
   }
 
@@ -492,6 +518,12 @@ export class TutorialLife {
       if (c.caught || e.state === 'dead') continue
       // Its lens on him.
       e.yaw = Math.atan2(p.x - e.x, p.z - e.z)
+      // A red lamp blinking on top: a dark cam high in a corner, easy to miss.
+      c.blink -= dt
+      if (c.blink <= 0) {
+        c.blink += CAM_BLINK
+        this.h.fx.emit({ x: e.x, y: (e.floor ?? 0) + e.y + 0.3, z: e.z, vx: 0, vy: 0, vz: 0, color: '#ff3048', size: 0.7, sizeEnd: 0.15, life: 0.4 })
+      }
       const [tx, tz] = c.perches[c.to]!
       const dx = tx - e.x
       const dz = tz - e.z

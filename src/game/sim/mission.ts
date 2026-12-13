@@ -68,7 +68,7 @@ import { sfx } from '../audio/sfx'
 import { setMusicTrack } from '@/use/useSound'
 import { Coach, type CoachContext, type HintView } from './coach'
 import { LessonDirector, roomAt, type LessonTick } from './lessons'
-import { Walkthrough, planWalkthrough, doorwayOf, helperSpot, roomHoloSpot, type HoloSpot, type WalkChest, type WalkPlan, type GelPlan, type WalkNeed, STRAGGLE_AFTER } from './walkthrough'
+import { Walkthrough, planWalkthrough, doorwayOf, helperSpot, ambushSpots, roomHoloSpot, type HoloSpot, type WalkChest, type WalkPlan, type GelPlan, type WalkNeed, STRAGGLE_AFTER } from './walkthrough'
 import { StrandedClock, exitStalled, strayGuards } from './lockSafety'
 import { DoorPrompt, IDLE_RANGE, CLOSE_RANGE, type DoorTick } from './doorPrompt'
 import { TrapSystem, planTraps, type TrapTick } from './traps'
@@ -2979,11 +2979,24 @@ export class Mission implements GameMode, CombatHost, ObjectiveHost, ExitHost, T
    *  since the build, beam in awake (`quiet`: a resume, no show). */
   private revealAmbush(quiet: boolean): void {
     let any = false
+    // In front of him, whichever way he looks now (owner, 2026-12-13: a first
+    // player ran for the door with the drones behind him, and the door would
+    // not open with no machine in sight).
+    const p = this.player
+    let spots: Array<[number, number] | null> = []
+    let n = 0
     for (const e of this.enemies) {
       if (!e.ambush || !e.offstage || e.state === 'dead') continue
       e.offstage = false
       any = true
       if (quiet) continue
+      if (n === 0) spots = ambushSpots(this.nav, this.map, e.room, p.x, p.z, p.yaw)
+      const at = spots[n++]
+      if (at) {
+        e.x = at[0]
+        e.z = at[1]
+        e.yaw = Math.atan2(p.x - at[0], p.z - at[1])
+      }
       this.fx.riseRing(e.x, 0.1, e.z, '#ff3048', 0.8, 18)
       this.fx.sparks(e.x, e.y, e.z, '#ff6a6a', 10, 5, 0.18)
       wake(this, e)

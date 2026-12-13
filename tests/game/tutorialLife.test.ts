@@ -18,7 +18,7 @@ vi.mock('@/game/sim/enemies', async (orig) => ({
 const { generateWakeUpCall } = await import('@/game/world/stages/tutorial')
 const { createNav } = await import('@/game/world/nav')
 const { CELL, WALL_H } = await import('@/game/world/levelGen')
-const { planWalkthrough } = await import('@/game/sim/walkthrough')
+const { planWalkthrough, ambushSpots, AMBUSH_ANGLES } = await import('@/game/sim/walkthrough')
 const life = await import('@/game/sim/tutorialLife')
 const { TutorialLife, chainStamp, nextPerch, camKey, VISOR_KEY, CAM_ROOMS, WAVE_SIZES } = life
 type Enemy = import('@/game/sim/world').Enemy
@@ -31,11 +31,11 @@ const roomOf = (x: number, z: number) => map.room[Math.floor(z / CELL) * map.w +
 
 const host = (seen = new Set<string>()) => {
   const enemies: Enemy[] = []
-  const calls = { stamps: [] as string[], toasts: [] as string[], pickups: 0, cams: [] as boolean[] }
+  const calls = { stamps: [] as string[], toasts: [] as string[], pickups: 0, cams: [] as boolean[], blinks: 0 }
   const p0 = map.start
   const h = {
     scene: new Scene(),
-    fx: { emit: () => {}, sparks: () => {}, burst: () => {}, ring: () => {} } as never,
+    fx: { emit: () => { calls.blinks++ }, sparks: () => {}, burst: () => {}, ring: () => {} } as never,
     map, nav, enemies,
     player: { x: p0.x, y: 0, z: p0.z, yaw: 0, pitch: 0 },
     enemyLevel: 1,
@@ -139,6 +139,32 @@ describe('the tutorial life: spy cams', () => {
     L.dispose()
   })
 
+  // Owner, 2026-12-13: spy cams should be spotted early. Each starts in the
+  // corner nearest the line of sight of a player coming in (the start pad's:
+  // from the landing, the way he faces), within a phone's narrowest view
+  // (62° wide), and its red lamp blinks.
+  it('starts each cam in sight of a player coming in, and blinks its lamp', () => {
+    const { h, enemies, calls } = host()
+    const L = new TutorialLife(h, plan.path, false)
+    L.update(0.016, true)
+    CAM_ROOMS.forEach((k, i) => {
+      const e = enemies[i]!
+      const r = map.rooms[plan.path[k]!]!
+      const d = map.doors[r.door]
+      const ex = d ? (d.i + 0.5) * CELL : map.start.x
+      const ez = d ? (d.j + 0.5) * CELL : map.start.z
+      const fx = d ? (r.x0 + r.w / 2) * CELL - ex : -Math.sin(map.start.yaw)
+      const fz = d ? (r.z0 + r.h / 2) * CELL - ez : -Math.cos(map.start.yaw)
+      const dx = e.x - ex
+      const dz = e.z - ez
+      const off = Math.abs(Math.atan2(dx * fz - dz * fx, dx * fx + dz * fz))
+      expect(off, `room ${k}`).toBeLessThan((31 * Math.PI) / 180)
+    })
+    for (let n = 0; n < 40; n++) L.update(0.05, true)
+    expect(calls.blinks).toBeGreaterThanOrEqual(CAM_ROOMS.length)
+    L.dispose()
+  })
+
   it('skips cams caught on an earlier run', () => {
     const { h, enemies, calls } = host(new Set([camKey(0), camKey(3)]))
     const L = new TutorialLife(h, plan.path, false)
@@ -191,5 +217,44 @@ describe('the burning cargo pod', () => {
     const tc = map.teaseCapsule!
     expect(tc.room).toBe(pod.room)
     expect(Math.hypot(tc.x - pod.x, tc.z - pod.z)).toBeLessThan(2.5)
+  })
+})
+
+// Owner, 2026-12-13: a first player ran for the start pad's door with the
+// ambush beamed in behind him; the door stayed shut with no machine in sight.
+describe("the start pad's ambush beams in where Flux looks", () => {
+  const r = map.rooms[plan.path[0]!]!
+  const inView = (x: number, z: number, px: number, pz: number, yaw: number) => {
+    const fx = -Math.sin(yaw)
+    const fz = -Math.cos(yaw)
+    const dx = x - px
+    const dz = z - pz
+    return Math.abs(Math.atan2(dx * fz - dz * fx, dx * fx + dz * fz))
+  }
+  it('three spots in the room, in front of him, on a phone held upright too, whichever way he faces', () => {
+    const p = map.start
+    for (const yaw of [p.yaw, p.yaw + Math.PI / 2, p.yaw - Math.PI / 2, p.yaw + Math.PI]) {
+      const spots = ambushSpots(nav, map, r.id, p.x, p.z, yaw)
+      expect(spots).toHaveLength(AMBUSH_ANGLES.length)
+      for (const at of spots) {
+        expect(at).not.toBeNull()
+        const [x, z] = at!
+        expect(roomOf(x, z)).toBe(r.id)
+        expect(inView(x, z, p.x, p.z, yaw)).toBeLessThanOrEqual(0.31)
+        expect(Math.hypot(x - p.x, z - p.z)).toBeGreaterThanOrEqual(2.5)
+      }
+    }
+  })
+  it('running for the door: between him and it, not behind', () => {
+    // Two cells short of the exit, facing it.
+    const d = map.doors.find(d => d.from === r.id)
+    const ex = d ? (d.i + 0.5) * CELL : (r.x0 + r.w) * CELL
+    const ez = d ? (d.j + 0.5) * CELL : (r.z0 + r.h / 2) * CELL
+    const px = (r.x0 + r.w - 1.5) * CELL
+    const pz = ez
+    const yaw = Math.atan2(-(ex - px), -(ez - pz))
+    const spots = ambushSpots(nav, map, r.id, px, pz, yaw).filter(Boolean)
+    expect(spots.length).toBeGreaterThanOrEqual(1)
+    for (const [x, z] of spots as Array<[number, number]>) expect(inView(x, z, px, pz, yaw)).toBeLessThanOrEqual(0.31)
   })
 })

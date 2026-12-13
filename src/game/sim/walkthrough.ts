@@ -308,6 +308,45 @@ export const helperSpot = (
   return best
 }
 
+/** How far off the aim (rad) and how far ahead (m) the start pad's ambush
+ *  beams in: the horizontal view is never narrower than 62° (`renderer`), so
+ *  ±0.3 rad is on screen on a phone held upright too. */
+export const AMBUSH_ANGLES = [0, -0.3, 0.3] as const
+const AMBUSH_DIST = [6.5, 5.5, 5.5] as const
+const AMBUSH_MIN = 2.5
+
+/**
+ * Where the start pad's ambush beams in (owner, 2026-12-13): IN FRONT of Flux,
+ * whichever way he looks then. A first player ran for the door with the
+ * drones beamed in behind him, and stood at a door that would not open with
+ * no machine in sight. Each drone keeps to its angle and comes nearer until
+ * the spot is in the room, open and in sight; none found, it is left out
+ * (the caller keeps its old spot). Pure (tests).
+ */
+export const ambushSpots = (
+  nav: Nav, map: MapData, roomId: number, px: number, pz: number, yaw: number
+): Array<[number, number] | null> => {
+  const fx = -Math.sin(yaw)
+  const fz = -Math.cos(yaw)
+  return AMBUSH_ANGLES.map((a, n) => {
+    const c = Math.cos(a)
+    const s = Math.sin(a)
+    // The aim turned by `a` (positive: to his right).
+    const dx = fx * c - fz * s
+    const dz = fz * c + fx * s
+    for (let d: number = AMBUSH_DIST[n]!; d >= AMBUSH_MIN; d -= 0.5) {
+      const x = px + dx * d
+      const z = pz + dz * d
+      const i = Math.floor(x / CELL)
+      const j = Math.floor(z / CELL)
+      if (i < 0 || j < 0 || i >= map.w || j >= map.h || map.room[j * map.w + i] !== roomId) continue
+      if (isSolidAt(nav, x, z) || !hasLineOfSight(nav, px, pz, x, z)) continue
+      return [x, z] as [number, number]
+    }
+    return null
+  })
+}
+
 /** The steps done only with the room's machines down too (the drone and the
  *  chest need no quiet room). */
 /** Steps whose door also waits for the room's machines to be down. Not the

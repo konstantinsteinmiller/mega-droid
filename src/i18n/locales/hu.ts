@@ -442,7 +442,8 @@ export default {
       'more': '{w1} / {w2}: különleges fegyverek · {target}: célpontváltás · P: szünet',
       'space': 'Szóköz',
       'press': '{key}: {action}',
-      'either': '{a} vagy {b}'
+      'either': '{a} vagy {b}',
+      'alsoKey': 'Vagy nyomd meg: {key}.'
     }
   },
   'levelUp': {
@@ -718,7 +719,7 @@ export default {
       'slide': 'Csúszás',
       'block': 'Védés',
       'interact': 'Használat',
-      'pip': 'Pip készletei',
+      'fire': 'Lövés (tartsd a töltéshez)',
       'beam': 'Teleport',
       'tank': 'Javítózselé',
       'weapon1': '1. különleges fegyver',

@@ -135,6 +135,17 @@ describe('the opening', () => {
     expect(coplanarOverlaps([...p.toon, ...p.glow])).toBe(0)
   })
 
+  // Owner, 2026-12-13: it hangs in sight for long, so it is detailed (and
+  // armed: cannons, weapon pods, four engines, a skull on the prow), but no
+  // more than 10k triangles.
+  it("Vex's ship stays within its 10k-triangle budget, and is detailed", () => {
+    const p = vexShipParts()
+    const tris = [...p.toon, ...p.glow].reduce((n, g) => n + (g.index ? g.index.count : g.attributes.position!.count) / 3, 0)
+    expect(tris).toBeLessThanOrEqual(10_000)
+    expect(tris).toBeGreaterThan(6_000)
+    expect(p.toon.length + p.glow.length).toBeGreaterThan(80)
+  })
+
   // Seen from the landing spot, looking at the pad's wall 9 m ahead (half
   // the 6-cell pad), with the game's own camera, on a phone in portrait too.
   it('puts the ship and the burst on screen, above the pad wall, whichever way Flux looks', () => {

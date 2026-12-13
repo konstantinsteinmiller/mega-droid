@@ -442,7 +442,8 @@ export default {
       'more': '{w1} / {w2}: spesialvåpen · {target}: bytt mål · P: pause',
       'space': 'Mellomrom',
       'press': '{key}: {action}',
-      'either': '{a} eller {b}'
+      'either': '{a} eller {b}',
+      'alsoKey': 'Eller trykk {key}.'
     }
   },
   'levelUp': {
@@ -718,7 +719,7 @@ export default {
       'slide': 'Skli',
       'block': 'Blokker',
       'interact': 'Bruk',
-      'pip': 'Pips forsyninger',
+      'fire': 'Skyt (hold for å lade)',
       'beam': 'Teleporter',
       'tank': 'Reparasjonsgel',
       'weapon1': 'Spesialvåpen 1',

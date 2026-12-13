@@ -131,7 +131,7 @@ import { generateWakeUpCall } from '../world/stages/tutorial'
 import { buildClimbLevel } from '../world/climbMesh'
 import { ClimbRun, walkBlend } from './climb'
 import { spawnClimb } from './climbSpawn'
-import { BorrowedRun, planBorrowed, secretWeapon } from './borrowed'
+import { BorrowedRun, planBorrowed, secretWeapon, TUTORIAL_LENT_SHOTS } from './borrowed'
 import { Fumble, isHardHit, strayDir, FUMBLE_PANIC } from './fumble'
 import { buildWeaponCapsule } from '../models/weaponCapsule'
 import { loadBossCraneModule, loadFinaleModules } from '../lazy'
@@ -315,6 +315,8 @@ const _v = new Vector3()
 /** The lesson hologram's glyph spot (world, then screen). */
 const _holoAt = { x: 0, y: 0, z: 0 }
 const _holoPt = { x: 0, y: 0, visible: false }
+/** The encore ship's screen point (is it in view?). */
+const _shipPt = { x: 0, y: 0, visible: false }
 // Portal-culling scratch (no per-frame allocation).
 const _frustum = new Frustum()
 const _pv = new Matrix4()
@@ -1177,7 +1179,7 @@ export class Mission implements GameMode, CombatHost, ObjectiveHost, ExitHost, T
     // the crash. A resume skips the show; its ambush is in the room at once.
     if (setup.tutorial && this.map.chargeAt) {
       if (setup.snapshot) this.revealAmbush(true)
-      else this.opening = new TutorialOpening(this.scene, this.fx, (n, x, z) => this.sfx(n, x, z))
+      else this.opening = new TutorialOpening(this.scene, this.fx, (n, x, z) => this.sfx(n, x, z), () => playVoiceSoon('vex.laugh.maniacal'))
     }
     // The sky shoot's ring (#178): after the snapshot (its drones are not on
     // the build's list a resume marks), before the precompile (their
@@ -2255,7 +2257,7 @@ export class Mission implements GameMode, CombatHost, ObjectiveHost, ExitHost, T
       v.root.position.set(s.x, s.y, s.z)
       this.propParent(s.x, s.z).add(v.root)
       return v
-    })
+    }, this.setup.tutorial ? TUTORIAL_LENT_SHOTS : Infinity)
   }
 
   /** The borrowed weapon (third button / 3): no Weapon Energy, one charge a
@@ -3888,7 +3890,17 @@ export class Mission implements GameMode, CombatHost, ObjectiveHost, ExitHost, T
     // The tutorial's opening (#Event-Analysis): the ship, the ambush, the crash.
     const op = this.opening
     if (op && first && hud.phase === 'play') {
-      op.update(dt, { x: p.x, y: p.y + EYE_H, z: p.z, yaw: p.yaw })
+      const er = this.map.encoreRoom ?? -1
+      op.update(dt, {
+        x: p.x, y: p.y + EYE_H, z: p.z, yaw: p.yaw,
+        cleared: op.encored && !this.enemies.some(e => e.room === er && e.state !== 'dead' && !e.offstage),
+        inView: (x, y, z) => {
+          this.project(x, y, z, _shipPt)
+          const size = getRenderer().getSize(_projSize)
+          if (!(_shipPt.visible && _shipPt.x > 0 && _shipPt.x < size.x && _shipPt.y > 0 && _shipPt.y < size.y)) return false
+          return this.skyClear(p.x, p.y + EYE_H, p.z, x, y, z)
+        }
+      })
       if (op.ambushDue) this.revealAmbush(false)
     }
     // Tutorial rooms reached (#Event-Analysis), a few times a second.
@@ -3947,7 +3959,7 @@ export class Mission implements GameMode, CombatHost, ObjectiveHost, ExitHost, T
       const door = this.bossStarted ? undefined : this.doors.find(d => d.locked && !d.held && Math.hypot(d.x - p.x, d.z - p.z) < 3.4)
       this.interact = near ?? (door ? { kind: 'door', ref: door } : null)
       // F (Pip's key in the lab) still interacts here, as it always did.
-      if (first && (this.input.interactQueued || this.input.pipQueued)) this.doInteract()
+      if (first && this.input.interactQueued) this.doInteract()
       // Playtesters stood at the sealed shutter pressing shoot and block:
       // either one opens it too, when Flux faces it.
       else if (first && door && this.interact?.ref === door && (this.input.firePressed || this.input.blockPressed) &&
@@ -4935,7 +4947,7 @@ export class Mission implements GameMode, CombatHost, ObjectiveHost, ExitHost, T
   private buildBlockRoom(): void {
     const br = this.map.blockRoom
     if (!br) return
-    const sc = new BlockScreen()
+    const sc = new BlockScreen(br.screen.off)
     sc.place(this.scene, br.screen.x, Math.max(0, floorAt(this.nav, br.screen.x, br.screen.z - 1)) + br.screen.y, br.screen.z, br.screen.yaw)
     this.blockScreen = sc
     this.addHolo('block', br.room, br.holo.x, br.holo.z, br.holo.yaw)
@@ -6426,7 +6438,8 @@ export class Mission implements GameMode, CombatHost, ObjectiveHost, ExitHost, T
     // Which hand is playing, and whether the mouse still needs capturing.
     hud.device = this.input.device
     hud.lookMode = this.input.lockRefused ? 'drag' : 'lock'
-    hud.pointerFree = this.input.device === 'mouse' && !this.input.locked && !this.input.lockRefused
+    // Not while the bot drives: the mouse is the player's then, nothing to capture.
+    hud.pointerFree = !botHook.driver && this.input.device === 'mouse' && !this.input.locked && !this.input.lockRefused
     const lv = this.lessons.view()
     const lsig = lv ? `${lv.id}${lv.nudge}${lv.done ? 'd' : ''}${lv.slot}` : ''
     if (lsig !== this.lessonSig) {
@@ -7200,6 +7213,50 @@ export class Mission implements GameMode, CombatHost, ObjectiveHost, ExitHost, T
   }
 
   /** Project a world point to CSS pixels on the canvas (for the HUD). */
+  /**
+   * Is a point in the sky in sight from the eye, over the walls? Marches the
+   * level grid toward it: a wall cell where the sight line still runs under
+   * the wall's top hides it. Out past the map's edge nothing does.
+   */
+  skyClear(ex: number, ey: number, ez: number, x: number, y: number, z: number): boolean {
+    const d = Math.hypot(x - ex, z - ez)
+    if (d < 0.01) return true
+    // Walls stand on the cells' edges (`hasLineOfSight` knows them): the
+    // first one along the line, by halving, up to the map's edge.
+    const W = this.map.w * CELL
+    const H = this.map.h * CELL
+    let far = d
+    const ux = (x - ex) / d
+    const uz = (z - ez) / d
+    if (ux > 0) far = Math.min(far, (W - 0.01 - ex) / ux)
+    if (ux < 0) far = Math.min(far, (0.01 - ex) / ux)
+    if (uz > 0) far = Math.min(far, (H - 0.01 - ez) / uz)
+    if (uz < 0) far = Math.min(far, (0.01 - ez) / uz)
+    if (far <= 0 || hasLineOfSight(this.nav, ex, ez, ex + ux * far, ez + uz * far)) return true
+    let lo = 0
+    let hi = far
+    for (let n = 0; n < 12; n++) {
+      const mid = (lo + hi) / 2
+      if (hasLineOfSight(this.nav, ex, ez, ex + ux * mid, ez + uz * mid)) lo = mid
+      else hi = mid
+    }
+    // The sight line over that wall: above its top (and the cap), in sight.
+    // A climb level's rooms have walls of their own height (`Terrain.wallTop`):
+    // the taller of the rooms on either side of it.
+    const at = ey + (y - ey) * hi / d
+    const t = this.map.terrain
+    const topAt = (s: number): number => {
+      const i = Math.floor((ex + ux * s) / CELL)
+      const j = Math.floor((ez + uz * s) / CELL)
+      if (i < 0 || j < 0 || i >= this.map.w || j >= this.map.h) return -Infinity
+      const k = j * this.map.w + i
+      const r = this.map.room[k] ?? -1
+      if (t) return r >= 0 ? t.wallTop[r]! : t.floor[k]! + WALL_H + 0.8
+      return floorAt(this.nav, ex + ux * s, ez + uz * s) + WALL_H
+    }
+    return at > Math.max(topAt(lo), topAt(hi + 0.05)) + 0.4
+  }
+
   project(x: number, y: number, z: number, out: { x: number; y: number; visible: boolean }): void {
     _v3.set(x, y, z).project(this.camera)
     // The canvas's CSS size as last set (`setSize`), not `clientWidth`: a

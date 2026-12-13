@@ -57,6 +57,9 @@ export const CAPSULE_CHANCE = 0.35
 /** Charges per capsule: five for every weapon (owner, 2026-12-08: a borrowed
  *  power is a short burst, not a second arsenal; was 6–10). */
 export const LENT_CHARGES = 5
+/** In the tutorial a borrowed power holds three (owner, Event-Analysis 2.1.3
+ *  follow-up: five ice shots made the Scrapper too easy to spam down). */
+export const TUTORIAL_LENT_SHOTS = 3
 export const LENT_SHOTS: Record<WeaponId, number> = {
   scrapBurst: LENT_CHARGES, flameWave: LENT_CHARGES, iceLance: LENT_CHARGES, thunderArc: LENT_CHARGES, galeGuard: LENT_CHARGES,
   magnetPull: LENT_CHARGES, drillBomb: LENT_CHARGES, bubbleLance: LENT_CHARGES, neonBlade: LENT_CHARGES, droneSwarm: LENT_CHARGES
@@ -248,6 +251,13 @@ export class BorrowedSlot {
   id: WeaponId | '' = ''
   shots = 0
   max = 0
+  /** At most this many charges per capsule (the tutorial's `TUTORIAL_LENT_SHOTS`). */
+  constructor(readonly cap = Infinity) {}
+
+  /** The charges a capsule of `id` gives here. */
+  full(id: WeaponId): number {
+    return Math.min(LENT_SHOTS[id], this.cap)
+  }
 
   /** Would a capsule of `id` add anything? (A full slot of the same weapon
    *  leaves the capsule standing for later.) */
@@ -259,7 +269,7 @@ export class BorrowedSlot {
   grant(id: WeaponId): 'new' | 'topup' | 'replace' {
     const was = this.id
     this.id = id
-    this.max = LENT_SHOTS[id]
+    this.max = this.full(id)
     this.shots = this.max
     return !was ? 'new' : was === id ? 'topup' : 'replace'
   }
@@ -313,7 +323,7 @@ export interface BorrowedView {
 export const NO_BORROWED: BorrowedView = { id: '', shots: 0, max: 0, color: '#ffffff', ready: false, teach: false, spent: 0 }
 
 export class BorrowedRun {
-  readonly slot = new BorrowedSlot()
+  readonly slot: BorrowedSlot
   readonly capsules: CapsuleRt[] = []
   /** The first-take teach is due: on until the weapon is fired once. */
   teach = false
@@ -324,8 +334,9 @@ export class BorrowedRun {
   private host: BorrowedHost
   private sig = ''
 
-  constructor(host: BorrowedHost, spots: CapsuleSpot[], makeView?: (s: CapsuleSpot) => WeaponCapsuleMesh | null) {
+  constructor(host: BorrowedHost, spots: CapsuleSpot[], makeView?: (s: CapsuleSpot) => WeaponCapsuleMesh | null, cap = Infinity) {
     this.host = host
+    this.slot = new BorrowedSlot(cap)
     for (const spot of spots) this.capsules.push({ spot, view: makeView?.(spot) ?? null, taken: false })
     // A new mission starts with nothing borrowed on the HUD.
     hud.borrowed = NO_BORROWED
@@ -437,7 +448,7 @@ export class BorrowedRun {
     const id = s.w as WeaponId
     if (id && id in WEAPONS && s.shots > 0) {
       this.slot.id = id
-      this.slot.max = LENT_SHOTS[id]
+      this.slot.max = this.slot.full(id)
       this.slot.shots = Math.max(1, Math.min(this.slot.max, Math.round(s.shots)))
       this.lastColor = WEAPONS[id].color
     }

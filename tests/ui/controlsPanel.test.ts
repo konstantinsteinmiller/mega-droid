@@ -113,12 +113,12 @@ describe('the row sets', () => {
     expect(w.find('.input.wasd').exists()).toBe(false)
   })
 
-  it('mouse + keys: F2 mute, H gel, E interact and B beam out each have a keycap row', () => {
+  it('mouse + keys: F2 mute, H gel, F interact and B beam out each have a keycap row', () => {
     const w = legend('mouse')
     const cases = [
       ['mute', 'F2', 'sound', en.hud.mute],
       ['tank', 'H', 'flask', en.combat.tank],
-      ['use', 'E', 'chest', en.pause.label.interact],
+      ['use', 'F', 'chest', en.pause.label.interact],
       ['beam', 'B', 'up', en.hud.beamOut]
     ] as const
     for (const [k, letter, icon, verb] of cases) {
@@ -133,6 +133,18 @@ describe('the row sets', () => {
     expect(keys(w)).toContain('look')
     expect(w.find('.input.finger').exists()).toBe(false)
     expect(w.find('.input.infinity').exists()).toBe(false)
+  })
+
+  // A trackpad or a school Chromebook: every mouse row names its key too.
+  it('mouse rows wear their key: E beside fire and charge, Shift beside block and parry', () => {
+    const w = legend('mouse')
+    for (const [k, cap, spoken] of [['fire', 'E', 'E'], ['charge', 'E', 'E'], ['block', 'Shift', 'Shift'], ['parry', 'Shift', 'Shift']] as const) {
+      const row = w.get(`[data-row="${k}"]`)
+      expect(row.get('.m-key text.label').text(), k).toBe(cap)
+      expect(row.attributes('aria-label'), k).toContain(en.pause.keys.alsoKey.replace('{key}', spoken))
+    }
+    // Looking by mouse has no key.
+    expect(w.get('[data-row="look"]').find('.m-key').exists()).toBe(false)
   })
 
   it('block is held, a parry is one press on the beat: a closing ring on the parry row only', () => {

@@ -1192,8 +1192,10 @@ export class HubMode implements GameMode {
     }
     if (first) {
       if (this.act === 'walk' && !panel && !flow.modal && !hubDialog.open && !blocked) {
-        if (inp.pipQueued) this.openPip()
-        else if (inp.interactQueued) this.interact()
+        // F (the interact key) is Pip's here; E (the fire key: nothing
+        // fires in the lab) talks, as it always did.
+        if (inp.interactQueued) this.openPip()
+        else if (inp.fireKeyQueued) this.interact()
         else if (inp.beamQueued && this.slotOf(hubUi.near)?.poi.kind !== 'station') this.interact()
       }
       consumeEdges(inp)

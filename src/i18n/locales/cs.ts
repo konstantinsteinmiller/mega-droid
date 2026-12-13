@@ -442,7 +442,8 @@ export default {
       'more': '{w1} / {w2}: speciální zbraně · {target}: změna cíle · P: pauza',
       'space': 'Mezerník',
       'press': '{key}: {action}',
-      'either': '{a} nebo {b}'
+      'either': '{a} nebo {b}',
+      'alsoKey': 'Nebo stiskni {key}.'
     }
   },
   'levelUp': {
@@ -718,7 +719,7 @@ export default {
       'slide': 'Skluz',
       'block': 'Blok',
       'interact': 'Akce',
-      'pip': 'Pipovy zásoby',
+      'fire': 'Střelba (podrž pro nabití)',
       'beam': 'Teleport',
       'tank': 'Opravný gel',
       'weapon1': 'Speciální zbraň 1',

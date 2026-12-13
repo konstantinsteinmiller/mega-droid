@@ -442,7 +442,8 @@ export default {
       'more': '{w1} / {w2}: specialieji ginklai · {target}: keisti taikinį · P: pauzė',
       'space': 'Tarpas',
       'press': '{key}: {action}',
-      'either': '{a} arba {b}'
+      'either': '{a} arba {b}',
+      'alsoKey': 'Arba spausk {key}.'
     }
   },
   'levelUp': {
@@ -718,7 +719,7 @@ export default {
       'slide': 'Slysti',
       'block': 'Blokuoti',
       'interact': 'Sąveika',
-      'pip': 'Pipo atsargos',
+      'fire': 'Šauti (laikyk, kad įkrautum)',
       'beam': 'Teleportuotis',
       'tank': 'Remonto gelis',
       'weapon1': 'Specialusis ginklas 1',

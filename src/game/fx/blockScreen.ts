@@ -1,5 +1,7 @@
 import { BoxGeometry, CanvasTexture, Group, Mesh, MeshBasicMaterial, PlaneGeometry, SRGBColorSpace, type BufferGeometry } from 'three'
 import { gameText } from '@/i18n/gameText'
+import { boundCode } from '@/game/engine/keyBindings'
+import { keyLabel } from '@/game/engine/keyLabels'
 import { Toon, toonFlux, toonTrooper } from './toon2d'
 
 /**
@@ -30,6 +32,12 @@ export const SCREEN_H = 1.375
 export const BEZEL_PAD = 0.1
 export const BEZEL_D = 0.08
 export const SCREEN_PROUD = 0.03
+/** The wall bracket behind the bezel (m): narrower and shorter than the panel,
+ *  kept under the wall rail's height, its front sunk in the bezel and its
+ *  back in the wall (neither face in another's plane). */
+export const MOUNT_W = 0.7
+export const MOUNT_H = 0.5
+export const MOUNT_SINK = 0.03
 /** The canvas (px). */
 export const TEX_W = 1024
 export const TEX_H = 640
@@ -67,13 +75,20 @@ const GOLD = '#ffd84a'
 
 export type ScreenDevice = 'mouse' | 'touch'
 
-/** The panel's parts in its own frame (bezel, screen): for the z-fighting test. */
-export const blockScreenParts = (): BufferGeometry[] => {
+/** The panel's parts in its own frame (bezel, screen, and the bracket back
+ *  to a wall `off` m behind the root, when there is one): for the z-fighting
+ *  test. */
+export const blockScreenParts = (off = 0): BufferGeometry[] => {
   const bezel = new BoxGeometry(SCREEN_W + BEZEL_PAD * 2, SCREEN_H + BEZEL_PAD * 2, BEZEL_D)
   bezel.translate(0, 0, -BEZEL_D / 2)
   const screen = new PlaneGeometry(SCREEN_W, SCREEN_H)
   screen.translate(0, 0, SCREEN_PROUD)
-  return [bezel, screen]
+  const front = -BEZEL_D + MOUNT_SINK
+  const back = -off - MOUNT_SINK
+  if (back >= front - MOUNT_SINK * 2) return [bezel, screen]
+  const mount = new BoxGeometry(MOUNT_W, MOUNT_H, front - back)
+  mount.translate(0, 0, (front + back) / 2)
+  return [bezel, screen, mount]
 }
 
 export class BlockScreen {
@@ -89,7 +104,9 @@ export class BlockScreen {
   private bg: HTMLCanvasElement | null = null
   private hexTile: HTMLCanvasElement | null = null
 
-  constructor() {
+  /** `off`: how far the panel's root stands off the wall behind it (m); its
+   *  bracket reaches back into the wall. */
+  constructor(off = 0) {
     const c = document.createElement('canvas')
     c.width = TEX_W
     c.height = TEX_H
@@ -99,8 +116,9 @@ export class BlockScreen {
     this.tex.colorSpace = SRGBColorSpace
     this.tex.anisotropy = 8
     this.screenMat = new MeshBasicMaterial({ map: this.tex, toneMapped: false })
-    const [bezel, screen] = blockScreenParts()
+    const [bezel, screen, mount] = blockScreenParts(off)
     this.root.add(new Mesh(bezel, this.bezelMat), new Mesh(screen, this.screenMat))
+    if (mount) this.root.add(new Mesh(mount, this.bezelMat))
     this.draw(0)
   }
 
@@ -578,6 +596,51 @@ export class BlockScreen {
         g.stroke()
       }
     }
+    this.drawKey(g, x + 112, y + 6, down)
+  }
+
+  /** The block key beside the mouse, after a slash: Shift (as bound), for a
+   *  trackpad or a school Chromebook with no right button to hold. Lit with
+   *  the mouse button. */
+  private drawKey(g: CanvasRenderingContext2D, x: number, y: number, down: boolean): void {
+    const code = boundCode('ShiftLeft')
+    const text = code.startsWith('Shift') ? 'Shift' : keyLabel(code)
+    g.font = "800 34px system-ui, 'Segoe UI', sans-serif"
+    const w = Math.max(64, g.measureText(text).width + 36)
+    const h = 58
+    const cut = 14
+    const cap = (yy: number): void => {
+      g.beginPath()
+      g.moveTo(x + cut, yy)
+      g.lineTo(x + w, yy)
+      g.lineTo(x + w, yy + h - cut)
+      g.lineTo(x + w - cut, yy + h)
+      g.lineTo(x, yy + h)
+      g.lineTo(x, yy + cut)
+      g.closePath()
+    }
+    // The slash between the mouse and the key: either works.
+    g.strokeStyle = '#ffffff'
+    g.lineWidth = 6
+    g.lineCap = 'round'
+    g.beginPath()
+    g.moveTo(x - 14, y - 26)
+    g.lineTo(x - 30, y + 26)
+    g.stroke()
+    const top = y - h / 2 + (down ? 4 : 0)
+    g.fillStyle = '#070d1c'
+    cap(y - h / 2 + 8)
+    g.fill()
+    g.fillStyle = down ? '#ffcd00' : '#1b2c52'
+    g.strokeStyle = down ? '#ffe98f' : '#4de8ff'
+    g.lineWidth = 4
+    cap(top)
+    g.fill()
+    g.stroke()
+    g.fillStyle = down ? '#070d1c' : '#a8f5ff'
+    g.textAlign = 'center'
+    g.textBaseline = 'middle'
+    g.fillText(text, x + w / 2, top + h / 2 + 1)
   }
 }
 

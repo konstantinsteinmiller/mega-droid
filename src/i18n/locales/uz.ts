@@ -417,7 +417,8 @@ export default {
       'more': '{w1} / {w2}: maxsus qurollar · {target}: nishonni almashtirish · P: pauza',
       'space': 'Probel',
       'press': '{key}: {action}',
-      'either': '{a} yoki {b}'
+      'either': '{a} yoki {b}',
+      'alsoKey': 'Yoki {key} tugmasini bosing.'
     }
   },
   'levelUp': {
@@ -693,7 +694,7 @@ export default {
       'slide': 'Sirpanish',
       'block': 'Himoya',
       'interact': 'Harakat',
-      'pip': 'Pipning jihozlari',
+      'fire': 'Otish (quvvatlash uchun bosib turing)',
       'beam': 'Teleport',
       'tank': 'Taʼmir geli',
       'weapon1': 'Maxsus qurol 1',

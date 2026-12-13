@@ -467,7 +467,7 @@ export class TutorialLife {
       let at = 0
       perches.forEach(([x, z], i) => { if (Math.hypot(x - dx, z - dz) > Math.hypot(perches[at]![0] - dx, perches[at]![1] - dz)) at = i })
       const [px, pz] = perches[at]!
-      const e = createEnemy('heli', this.h.enemyLevel, px, pz, room!, { weak: true, colors: SPY_COLORS })
+      const e = createEnemy('heli', this.h.enemyLevel, px, pz, room!, { weak: true, small: false, colors: SPY_COLORS })
       e.hp = e.maxHp = 1
       e.hold = true
       e.fixture = true

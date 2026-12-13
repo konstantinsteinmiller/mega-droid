@@ -360,10 +360,12 @@ export const POLAR_OPEN = 1.8
 /** A swarm machine's (#219) share of its kind's hit points, and its size. */
 export const WEAK_HP = 0.4
 export const WEAK_SCALE = 0.78
-/** A swarm drone of a stage's hidden run (the Blaze Master's twenty weak
- *  foes): 40 % smaller again than a swarm machine, so it reads as the
- *  one-shot pest it is (Event-Analysis 2.1.3 follow-up). */
-export const TINY_SCALE = 0.6
+/** A small red Rotor Drone — every swarm drone (the tutorial's ambushes, a
+ *  stage's hidden run, the swarms): half the size of a normal one, so it
+ *  reads as the one-shot pest it is (Event-Analysis 2.1.3 follow-up). Its
+ *  hit radius stays its kind's: as easy to hit as ever. Spy cams keep the
+ *  swarm size (`small: false`). */
+export const SMALL_DRONE_SCALE = 0.5
 
 /**
  * ─── The Burst Drone (Event-Analysis 2.1.3) ─────────────────────────────────
@@ -411,7 +413,7 @@ export const CHAMPION_HP = 1.5
 
 export const createEnemy = (
   kind: EnemyKind, level: number, x: number, z: number, room: number,
-  opts: { elite?: boolean; weak?: boolean; tiny?: boolean; champion?: boolean; element?: Element; theme?: Pick<Theme, 'crate' | 'crateTrim' | 'accent'>; echo?: BossId; colors?: EnemyColors; burst?: boolean; armored?: boolean; repair?: boolean } = {}
+  opts: { elite?: boolean; weak?: boolean; small?: boolean; champion?: boolean; element?: Element; theme?: Pick<Theme, 'crate' | 'crateTrim' | 'accent'>; echo?: BossId; colors?: EnemyColors; burst?: boolean; armored?: boolean; repair?: boolean } = {}
 ): Enemy => {
   const golem = kind === 'golem'
   const burst = kind === 'heli' && !!opts.burst
@@ -431,7 +433,7 @@ export const createEnemy = (
   root.add(rig.root)
   // A swarm machine (#219) is a smaller, frailer copy: one or two shots.
   const weak = !!opts.weak && !elite
-  const scale = elite ? 1.18 : weak ? WEAK_SCALE * (opts.tiny ? TINY_SCALE : 1) : 1
+  const scale = elite ? 1.18 : weak ? (kind === 'heli' && opts.small !== false ? SMALL_DRONE_SCALE : WEAK_SCALE) : 1
   // An elite golem sleeps crate-sized and grows as it unfolds (syncEnemyVisual)
   rig.root.scale.setScalar(golem ? 1 : echo ? ECHO_SCALE : scale)
   const champion = !!opts.champion && !elite && !weak

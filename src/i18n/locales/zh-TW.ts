@@ -442,7 +442,8 @@ export default {
       'more': '{w1} / {w2}：特殊武器 · {target}：切換目標 · P：暫停',
       'space': '空白鍵',
       'press': '{key}：{action}',
-      'either': '{a} 或 {b}'
+      'either': '{a} 或 {b}',
+      'alsoKey': '或按 {key}。'
     }
   },
   'levelUp': {
@@ -718,7 +719,7 @@ export default {
       'slide': '滑鏟',
       'block': '格擋',
       'interact': '互動',
-      'pip': '皮普的補給',
+      'fire': '射擊（按住蓄力）',
       'beam': '傳送撤離',
       'tank': '修理凝膠',
       'weapon1': '特殊武器 1',

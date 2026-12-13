@@ -417,7 +417,8 @@ export default {
       'more': '{w1} / {w2}: विशेष हथियार · {target}: टारगेट बदलें · P: रोकें',
       'space': 'Space',
       'press': '{key}: {action}',
-      'either': '{a} या {b}'
+      'either': '{a} या {b}',
+      'alsoKey': 'या {key} दबाएँ।'
     }
   },
   'levelUp': {
@@ -693,7 +694,7 @@ export default {
       'slide': 'स्लाइड',
       'block': 'ब्लॉक',
       'interact': 'इंटरैक्ट',
-      'pip': 'पिप का सामान',
+      'fire': 'फ़ायर (चार्ज के लिए दबाए रखें)',
       'beam': 'बीम आउट',
       'tank': 'रिपेयर जेल',
       'weapon1': 'विशेष हथियार 1',

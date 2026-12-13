@@ -491,7 +491,9 @@ export default {
       // letter on this keyboard, `{action}` the row's visible label.
       'press': '{key}: {action}',
       // Two keys that do the same, read aloud: "1 or Q".
-      'either': '{a} or {b}'
+      'either': '{a} or {b}',
+      // The mouse button's key, read aloud after its sentence: "Or press E."
+      'alsoKey': 'Or press {key}.'
     }
   },
   'levelUp': {
@@ -784,7 +786,7 @@ export default {
       'slide': 'Slide',
       'block': 'Block',
       'interact': 'Interact',
-      'pip': "Pip's supplies",
+      'fire': 'Fire (hold to charge)',
       'beam': 'Beam out',
       'tank': 'Repair Gel',
       'weapon1': 'Special weapon 1',

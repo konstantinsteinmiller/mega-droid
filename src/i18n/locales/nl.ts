@@ -417,7 +417,8 @@ export default {
       'more': '{w1} / {w2}: speciale wapens · {target}: ander doelwit · P: pauze',
       'space': 'Spatie',
       'press': '{key}: {action}',
-      'either': '{a} of {b}'
+      'either': '{a} of {b}',
+      'alsoKey': 'Of druk op {key}.'
     }
   },
   'levelUp': {
@@ -693,7 +694,7 @@ export default {
       'slide': 'Glijden',
       'block': 'Blokkeren',
       'interact': 'Gebruiken',
-      'pip': 'Pips voorraad',
+      'fire': 'Vuren (ingedrukt houden om te laden)',
       'beam': 'Wegstralen',
       'tank': 'Reparatiegel',
       'weapon1': 'Speciaal wapen 1',

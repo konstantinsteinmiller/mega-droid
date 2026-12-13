@@ -140,7 +140,9 @@ export interface MapData {
   blockRoom?: {
     room: number
     door: number
-    screen: { x: number; y: number; z: number; yaw: number }
+    /** The panel's middle, its facing, and how far its face stands off the
+     *  wall's face (m: its bracket reaches back into the wall). */
+    screen: { x: number; y: number; z: number; yaw: number; off: number }
     holo: { x: number; z: number; yaw: number }
   }
   /** Crates on the floor of cells outside any room (the hidden way's long corridor):

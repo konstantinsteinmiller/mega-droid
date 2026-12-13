@@ -103,8 +103,11 @@ export const TUTORIAL_CLIFF_CHEST = 'tutorial-cliff'
 export const BLOCK_ROOM = [27, 9, 7, 5] as const
 /** Its doorway: one corridor cell in the Shield hall's south wall. */
 export const BLOCK_DOOR = [30, 8] as const
-/** The Shield hall's wall screen stands this far off its south wall's face (m). */
-const SCREEN_OFF = 0.12
+/** The Shield hall's wall screen stands this far off its south wall's face
+ *  (m), on a bracket: its bezel's back clear of the wall rail (0.18 proud)
+ *  and of a wall pipe (0.25), which cut across the panel at 0.12 (owner,
+ *  Event-Analysis 2.1.3 follow-up). */
+const SCREEN_OFF = 0.36
 
 /** The loot key the tutorial secret's prize is recorded under (`lootTaken`). */
 export const TUTORIAL_SECRET = 'tutorial-secret'
@@ -311,7 +314,7 @@ export const generateWakeUpCall = (seed: number): MapData => {
     room: blockRoom,
     door: blockDoor,
     // On the hall's south wall, a cell and a half west of the door, facing north into the hall.
-    screen: { x: BLOCK_DOOR[0] * CELL - 1.6, y: 2.0, z: BLOCK_DOOR[1] * CELL - SCREEN_OFF, yaw: Math.PI },
+    screen: { x: BLOCK_DOOR[0] * CELL - 1.6, y: 2.0, z: BLOCK_DOOR[1] * CELL - SCREEN_OFF, yaw: Math.PI, off: SCREEN_OFF },
     // Mid-room, playing side-on to the way in (the Trooper stands at its far wall).
     holo: { x: cellCenter(BLOCK_DOOR[0]) - 1.5, z: cellCenter(BLOCK_ROOM[1] + 1), yaw: 0 }
   }

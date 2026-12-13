@@ -417,7 +417,8 @@ export default {
       'more': '{w1} / {w2}: vũ khí đặc biệt · {target}: đổi mục tiêu · P: tạm dừng',
       'space': 'Space',
       'press': '{key}: {action}',
-      'either': '{a} hoặc {b}'
+      'either': '{a} hoặc {b}',
+      'alsoKey': 'Hoặc nhấn {key}.'
     }
   },
   'levelUp': {
@@ -693,7 +694,7 @@ export default {
       'slide': 'Trượt',
       'block': 'Đỡ',
       'interact': 'Tương tác',
-      'pip': 'Đồ tiếp tế của Pip',
+      'fire': 'Bắn (giữ để nạp)',
       'beam': 'Dịch chuyển về',
       'tank': 'Gel sửa chữa',
       'weapon1': 'Vũ khí đặc biệt 1',

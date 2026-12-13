@@ -417,7 +417,8 @@ export default {
       'more': '{w1} / {w2}: อาวุธพิเศษ · {target}: สลับเป้า · P: หยุดชั่วคราว',
       'space': 'Space',
       'press': '{key}: {action}',
-      'either': '{a} หรือ {b}'
+      'either': '{a} หรือ {b}',
+      'alsoKey': 'หรือกด {key}'
     }
   },
   'levelUp': {
@@ -693,7 +694,7 @@ export default {
       'slide': 'สไลด์',
       'block': 'ป้องกัน',
       'interact': 'โต้ตอบ',
-      'pip': 'เสบียงของพิป',
+      'fire': 'ยิง (กดค้างเพื่อชาร์จ)',
       'beam': 'วาร์ปออก',
       'tank': 'เจลซ่อมแซม',
       'weapon1': 'อาวุธพิเศษ 1',

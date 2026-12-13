@@ -18,7 +18,7 @@ vi.mock('@/game/world/textures', async (orig) => {
   return { ...(await orig<object>()), glowTexture: () => new Texture(), ringTexture: () => new Texture() }
 })
 
-import { createEnemy, updateEnemy, WEAK_HP, WEAK_SCALE } from '@/game/sim/enemies'
+import { createEnemy, updateEnemy, WEAK_HP, WEAK_SCALE, SMALL_DRONE_SCALE } from '@/game/sim/enemies'
 import { ENEMIES } from '@/game/data/enemies'
 import { createNav } from '@/game/world/nav'
 import { CELL, type MapData, type Room } from '@/game/world/levelGen'
@@ -79,7 +79,8 @@ describe('the Ember Sprite (#219)', () => {
       expect(weak.hp).toBe(Math.round(ENEMIES[kind].hp * WEAK_HP))
       expect(weak.hp, kind).toBeLessThanOrEqual(20)
       expect(weak.hp).toBeLessThan(full.hp)
-      expect(weak.rig.root.scale.x).toBeCloseTo(WEAK_SCALE)
+      // A small red rotor drone is half size (SMALL_DRONE_SCALE).
+      expect(weak.rig.root.scale.x).toBeCloseTo(kind === 'heli' ? SMALL_DRONE_SCALE : WEAK_SCALE)
       expect(full.rig.root.scale.x).toBe(1)
     }
     // An elite is never weak.

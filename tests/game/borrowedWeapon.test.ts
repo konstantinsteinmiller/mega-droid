@@ -18,7 +18,7 @@ import { hud } from '@/game/state/hud'
 import { flushPersist } from '@/use/useGameState'
 import {
   BorrowedRun, BorrowedSlot, planBorrowed, lentWeapon, mainPathRooms, capsulesOnLedges,
-  LENT_SHOTS, CAPSULE_CHANCE, TEACH_TIP, type CapsuleSpot, type BorrowedHost
+  LENT_SHOTS, CAPSULE_CHANCE, TEACH_TIP, TUTORIAL_LENT_SHOTS, type CapsuleSpot, type BorrowedHost
 } from '@/game/sim/borrowed'
 import { WeaponSystem, type WeaponHost } from '@/game/sim/weapons'
 import { buildWeaponCapsule } from '@/game/models/weaponCapsule'
@@ -467,5 +467,22 @@ describe('the capsule model', () => {
       expect(`#${m.columnMat.color.getHexString()}`).toBe(WEAPONS[id].color)
       expect(m.haloMat.color.getHexString()).toBe(m.holoMat.color.getHexString())
     }
+  })
+})
+
+// The tutorial's borrowed power holds three charges (owner: five ice shots
+// made the Scrapper too easy to spam down); everywhere else, the full five.
+describe('the tutorial\'s borrowed power', () => {
+  it('holds three charges in the tutorial, a capsule\'s full count elsewhere', () => {
+    expect(TUTORIAL_LENT_SHOTS).toBe(3)
+    const tut = new BorrowedSlot(TUTORIAL_LENT_SHOTS)
+    tut.grant('iceLance')
+    expect(tut.shots).toBe(3)
+    expect(tut.max).toBe(3)
+    tut.spend(); tut.spend()
+    expect(tut.spend()).toBe(true)
+    const any = new BorrowedSlot()
+    any.grant('iceLance')
+    expect(any.shots).toBe(LENT_SHOTS.iceLance)
   })
 })

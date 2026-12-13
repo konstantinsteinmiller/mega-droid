@@ -40,7 +40,10 @@ export const keyAriaParams = (t: T, spaceKey = 'pause.keys.space'): Record<strin
     keys: move.every(k => [...k].length === 1) ? move.join('') : move.join(' '),
     slide: spokenKey(t, 'Space', spaceKey),
     tank: spokenKey(t, 'KeyH', spaceKey),
-    use: spokenKey(t, 'KeyE', spaceKey),
+    use: spokenKey(t, 'KeyF', spaceKey),
+    // The mouse buttons' keys (a trackpad, a Chromebook): E fires, Shift blocks.
+    fire: spokenKey(t, 'KeyE', spaceKey),
+    block: spokenKey(t, 'ShiftLeft', spaceKey),
     beam: spokenKey(t, 'KeyB', spaceKey),
     w1: spokenKeys(t, 'Digit1', spaceKey),
     w2: spokenKey(t, 'Digit2', spaceKey),

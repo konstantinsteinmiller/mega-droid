@@ -20,7 +20,8 @@ const { createNav } = await import('@/game/world/nav')
 const { CELL, Cell } = await import('@/game/world/levelGen')
 const { planWalkthrough, doorwayOf } = await import('@/game/sim/walkthrough')
 const { spawnTutorial, TUTORIAL_HP_MUL } = await import('@/game/sim/spawn')
-const { SCREEN_W, BEZEL_PAD } = await import('@/game/fx/blockScreen')
+const { SCREEN_W, BEZEL_PAD, BEZEL_D } = await import('@/game/fx/blockScreen')
+const { PIPE_OFF, PIPE_R } = await import('@/game/world/wallPipe')
 
 describe('the Perfect Block room', () => {
   const map = generateWakeUpCall(1)
@@ -64,9 +65,13 @@ describe('the Perfect Block room', () => {
     const half = SCREEN_W / 2 + BEZEL_PAD
     expect(s.x - half).toBeGreaterThan(R.x0 * CELL)
     expect(s.x + half).toBeLessThan(d.i * CELL)
-    // Just off the wall face, toward the hall.
+    // Off the wall face, toward the hall: the bezel's back (BEZEL_D behind the
+    // root) clear of the wall rail (0.18 proud) and a wall pipe (0.25), the
+    // bracket reaching back to the wall.
     expect(s.z).toBeLessThan((R.z0 + R.h) * CELL)
-    expect((R.z0 + R.h) * CELL - s.z).toBeLessThan(0.3)
+    expect((R.z0 + R.h) * CELL - s.z).toBeCloseTo(s.off, 6)
+    expect(s.off - BEZEL_D).toBeGreaterThan(PIPE_OFF + PIPE_R)
+    expect(s.off).toBeLessThan(0.5)
     // The wall behind it is wall all along.
     for (let i = Math.floor((s.x - half) / CELL); i <= Math.floor((s.x + half) / CELL); i++) {
       expect(map.room[(R.z0 + R.h) * map.w + i]).toBe(-1)

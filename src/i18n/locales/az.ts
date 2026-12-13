@@ -442,7 +442,8 @@ export default {
       'more': '{w1} / {w2}: xüsusi silahlar · {target}: hədəfi dəyiş · P: fasilə',
       'space': 'Boşluq',
       'press': '{key}: {action}',
-      'either': '{a} və ya {b}'
+      'either': '{a} və ya {b}',
+      'alsoKey': 'Və ya {key} düyməsini bas.'
     }
   },
   'levelUp': {
@@ -718,7 +719,7 @@ export default {
       'slide': 'Sürüşmə',
       'block': 'Blok',
       'interact': 'Qarşılıqlı əlaqə',
-      'pip': "Pip'in ehtiyatları",
+      'fire': 'Atəş (doldurmaq üçün saxla)',
       'beam': 'Teleport ol',
       'tank': 'Təmir Geli',
       'weapon1': 'Xüsusi silah 1',

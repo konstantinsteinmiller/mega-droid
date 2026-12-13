@@ -442,7 +442,8 @@ export default {
       'more': '{w1} / {w2}: erikoisaseet · {target}: vaihda kohdetta · P: tauko',
       'space': 'Välilyönti',
       'press': '{key}: {action}',
-      'either': '{a} tai {b}'
+      'either': '{a} tai {b}',
+      'alsoKey': 'Tai paina {key}.'
     }
   },
   'levelUp': {
@@ -718,7 +719,7 @@ export default {
       'slide': 'Liu\'u',
       'block': 'Suojaa',
       'interact': 'Käytä',
-      'pip': 'Pipin tarvikkeet',
+      'fire': 'Ammu (pidä pohjassa ladataksesi)',
       'beam': 'Teleporttaa pois',
       'tank': 'Korjausgeeli',
       'weapon1': 'Erikoisase 1',

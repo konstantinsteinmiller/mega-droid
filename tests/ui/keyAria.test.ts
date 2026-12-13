@@ -26,7 +26,7 @@ describe('spoken keys', () => {
     const t = tFor('en')
     const p = keyAriaParams(t)
     expect(t('pause.keys.move', p)).toBe('WASD / arrows: move.')
-    expect(t('pause.keys.slide', p)).toBe('Space: slide · H: Repair Gel · E: interact · B: beam out')
+    expect(t('pause.keys.slide', p)).toBe('Space: slide · H: Repair Gel · F: interact · B: beam out')
     // #174: Q fires the first special weapon too, and is spoken with the 1.
     expect(t('pause.keys.more', p)).toBe('1 or Q / 2: special weapons · Tab: switch target · P: pause')
     expect(t('tips.dodgeKeys', keyAriaParams(t, 'tips.spaceKey'))).toContain('press Space to slide')
@@ -44,7 +44,7 @@ describe('spoken keys', () => {
     bindKey('tank', 'KeyG')
     bindKey('slide', 'KeyC')
     const p = keyAriaParams(t)
-    expect(t('pause.keys.slide', p)).toBe('C: slide · G: Repair Gel · E: interact · B: beam out')
+    expect(t('pause.keys.slide', p)).toBe('C: slide · G: Repair Gel · F: interact · B: beam out')
     expect(t('lesson.gelKeys', { key: spokenKey(t, 'KeyH') })).toContain('Press G')
   })
 

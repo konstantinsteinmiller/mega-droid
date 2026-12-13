@@ -417,7 +417,8 @@ export default {
       'more': '{w1} / {w2}: أسلحة خاصة · {target}: تبديل الهدف · P: إيقاف مؤقت',
       'space': 'Space',
       'press': '{key}: {action}',
-      'either': '{a} أو {b}'
+      'either': '{a} أو {b}',
+      'alsoKey': 'أو اضغط {key}.'
     }
   },
   'levelUp': {
@@ -693,7 +694,7 @@ export default {
       'slide': 'انزلاق',
       'block': 'صدّ',
       'interact': 'تفاعل',
-      'pip': 'إمدادات بيب',
+      'fire': 'إطلاق (اضغط مطولًا للشحن)',
       'beam': 'انتقال خارجًا',
       'tank': 'جل الإصلاح',
       'weapon1': 'سلاح خاص 1',

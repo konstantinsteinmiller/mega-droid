@@ -417,7 +417,8 @@ export default {
       'more': '{w1} / {w2}: senjata spesial · {target}: ganti target · P: jeda',
       'space': 'Space',
       'press': '{key}: {action}',
-      'either': '{a} atau {b}'
+      'either': '{a} atau {b}',
+      'alsoKey': 'Atau tekan {key}.'
     }
   },
   'levelUp': {
@@ -693,7 +694,7 @@ export default {
       'slide': 'Meluncur',
       'block': 'Tangkis',
       'interact': 'Interaksi',
-      'pip': 'Perbekalan Pip',
+      'fire': 'Tembak (tahan untuk mengisi)',
       'beam': 'Teleportasi keluar',
       'tank': 'Gel perbaikan',
       'weapon1': 'Senjata khusus 1',

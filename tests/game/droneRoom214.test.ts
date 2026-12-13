@@ -18,7 +18,7 @@ vi.mock('@/game/world/textures', async (orig) => {
 
 import { ricochetDir } from '@/game/fx/ricochets'
 import { camPerchY, CAM_UNDER_CRANE } from '@/game/sim/tutorialLife'
-import { createEnemy, CHAMPION_HP, TINY_SCALE, WEAK_SCALE } from '@/game/sim/enemies'
+import { createEnemy, CHAMPION_HP, SMALL_DRONE_SCALE, WEAK_SCALE } from '@/game/sim/enemies'
 import { RepairCrews, RepairPicker, repairRoom, REPAIR_TIME, rebuildable } from '@/game/sim/repairDrones'
 import { planDecor, TUTORIAL_CRANE_ROOMS, TUTORIAL_GOLEM_ROOM } from '@/game/world/decor'
 import { generateWakeUpCall } from '@/game/world/stages/tutorial'
@@ -67,12 +67,12 @@ describe('the drone room\'s machines', () => {
     expect(createEnemy('trooper', 2, 0, 0, 1, { armored: true, repair: true }).armored).toBeFalsy()
   })
 
-  it('the Blaze hidden run\'s pests are 40 % smaller than a weak drone', () => {
-    expect(TINY_SCALE).toBeCloseTo(0.6, 6)
-    const weak = createEnemy('heli', 2, 0, 0, 1, { weak: true })
-    const tiny = createEnemy('heli', 2, 0, 0, 1, { weak: true, tiny: true })
-    expect(weak.rig.root.scale.x).toBeCloseTo(WEAK_SCALE, 6)
-    expect(tiny.rig.root.scale.x).toBeCloseTo(WEAK_SCALE * 0.6, 6)
+  it('every small red drone is half a normal one\'s size; a spy cam keeps the swarm size; other swarm machines too', () => {
+    expect(SMALL_DRONE_SCALE).toBeCloseTo(0.5, 6)
+    expect(createEnemy('heli', 2, 0, 0, 1).rig.root.scale.x).toBeCloseTo(1, 6)
+    expect(createEnemy('heli', 2, 0, 0, 1, { weak: true }).rig.root.scale.x).toBeCloseTo(0.5, 6)
+    expect(createEnemy('heli', 2, 0, 0, 1, { weak: true, small: false }).rig.root.scale.x).toBeCloseTo(WEAK_SCALE, 6)
+    expect(createEnemy('hardhat', 2, 0, 0, 1, { weak: true }).rig.root.scale.x).toBeCloseTo(WEAK_SCALE, 6)
   })
 })
 

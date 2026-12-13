@@ -417,7 +417,8 @@ export default {
       'more': '{w1} / {w2}: спецоружие · {target}: смена цели · P: пауза',
       'space': 'Пробел',
       'press': '{key}: {action}',
-      'either': '{a} или {b}'
+      'either': '{a} или {b}',
+      'alsoKey': 'Или нажми {key}.'
     }
   },
   'levelUp': {
@@ -693,7 +694,7 @@ export default {
       'slide': 'Подкат',
       'block': 'Блок',
       'interact': 'Действие',
-      'pip': 'Припасы Пипа',
+      'fire': 'Огонь (удерживай для заряда)',
       'beam': 'Телепорт',
       'tank': 'Ремонтный гель',
       'weapon1': 'Спецоружие 1',

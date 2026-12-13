@@ -417,7 +417,8 @@ export default {
       'more': '{w1} / {w2}: bronie specjalne · {target}: zmiana celu · P: pauza',
       'space': 'Spacja',
       'press': '{key}: {action}',
-      'either': '{a} lub {b}'
+      'either': '{a} lub {b}',
+      'alsoKey': 'Albo naciśnij {key}.'
     }
   },
   'levelUp': {
@@ -693,7 +694,7 @@ export default {
       'slide': 'Wślizg',
       'block': 'Blok',
       'interact': 'Interakcja',
-      'pip': 'Zapasy Pipa',
+      'fire': 'Strzał (przytrzymaj, by naładować)',
       'beam': 'Teleportacja',
       'tank': 'Żel naprawczy',
       'weapon1': 'Broń specjalna 1',

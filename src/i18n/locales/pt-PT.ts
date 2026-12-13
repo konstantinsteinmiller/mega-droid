@@ -442,7 +442,8 @@ export default {
       'more': '{w1} / {w2}: armas especiais · {target}: mudar de alvo · P: pausa',
       'space': 'Espaço',
       'press': '{key}: {action}',
-      'either': '{a} ou {b}'
+      'either': '{a} ou {b}',
+      'alsoKey': 'Ou carrega em {key}.'
     }
   },
   'levelUp': {
@@ -718,7 +719,7 @@ export default {
       'slide': 'Deslizar',
       'block': 'Bloquear',
       'interact': 'Interagir',
-      'pip': 'Provisões do Pip',
+      'fire': 'Disparar (mantém para carregar)',
       'beam': 'Teletransportar',
       'tank': 'Gel de Reparação',
       'weapon1': 'Arma especial 1',

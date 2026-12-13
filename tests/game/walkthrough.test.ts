@@ -630,32 +630,30 @@ describe('resume', () => {
   })
 })
 
-// #270: the door the player came in by shuts behind him, one way forward.
-describe('doors shut behind', () => {
-  it('shuts the door in to each gate only once that room is done, never before', () => {
+// #270 withdrawn: no door shuts behind the player in the tutorial. A Stomper
+// that leapt past him, or one he slid past, was shut out in the room behind
+// and its room could never be finished (playtests). Only the boss shutter and
+// a challenge room's door close behind him.
+describe('no door shuts behind', () => {
+  it('leaves every door he came through open, the room done or not', () => {
     const r = makeWalk()
-    r.host.shutDoor = (id) => { r.doors.set(id, 'held') }
     r.walk.start()
     passTo(r, 1)
-    // Gate 0's door opened; standing in the start room it stays open.
-    expect(isOpen(r, 0)).toBe(true)
     enter(r, r.gate(1).room)
-    run(r, 1.7)
-    // Inside, the room's lesson still to do: the way back stays open (a
-    // Stomper that leapt past him must stay in reach, Event-Analysis 2.1.3).
-    expect(r.doors.get(r.gate(0).door)).not.toBe('held')
+    run(r, 2)
+    expect(isOpen(r, 0)).toBe(true)
+    // The room's lesson done and its machines down: still open.
     r.s.crateBroken = true
-    run(r, 1)
-    expect(r.doors.get(r.gate(0).door)).toBe('held')
-    expect(isOpen(r, 1)).toBe(true)
+    run(r, 2)
+    expect(isOpen(r, 0)).toBe(true)
     enter(r, r.gate(2).room)
-    run(r, 0.2)
-    expect(r.doors.get(r.gate(1).door)).not.toBe('held')
+    run(r, 2)
+    expect(isOpen(r, 0)).toBe(true)
+    expect(isOpen(r, 1)).toBe(true)
   })
 
-  it('a machine of the room that strays back keeps the door in open until it is down', () => {
+  it('a machine of the room that strays back through the door can still be followed', () => {
     const r = makeWalk()
-    r.host.shutDoor = (id) => { r.doors.set(id, 'held') }
     r.walk.start()
     passTo(r, 1)
     const room = r.gate(1).room
@@ -663,19 +661,9 @@ describe('doors shut behind', () => {
     r.host.enemies.push(stray)
     enter(r, room)
     r.s.crateBroken = true
-    run(r, 2)
-    expect(r.doors.get(r.gate(0).door)).not.toBe('held')
     ;(stray as { state: string }).state = 'dead'
-    run(r, 2)
-    expect(r.doors.get(r.gate(0).door)).toBe('held')
-  })
-
-  it('a host without the hook leaves the way back open', () => {
-    const r = makeWalk()
-    r.walk.start()
-    passTo(r, 2)
+    run(r, 3)
     expect(isOpen(r, 0)).toBe(true)
-    expect(isOpen(r, 1)).toBe(true)
   })
 })
 

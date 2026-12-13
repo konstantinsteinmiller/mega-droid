@@ -442,7 +442,8 @@ export default {
       'more': '{w1} / {w2}: arme speciale · {target}: schimbă ținta · P: pauză',
       'space': 'Spațiu',
       'press': '{key}: {action}',
-      'either': '{a} sau {b}'
+      'either': '{a} sau {b}',
+      'alsoKey': 'Sau apasă {key}.'
     }
   },
   'levelUp': {
@@ -718,7 +719,7 @@ export default {
       'slide': 'Alunecare',
       'block': 'Blocare',
       'interact': 'Interacțiune',
-      'pip': 'Proviziile lui Pip',
+      'fire': 'Trage (ține apăsat pentru încărcare)',
       'beam': 'Teleportare',
       'tank': 'Gel Reparator',
       'weapon1': 'Armă specială 1',

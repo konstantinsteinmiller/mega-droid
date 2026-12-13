@@ -442,7 +442,8 @@ export default {
       'more': '{w1} / {w2}: posebna oružja · {target}: promjena mete · P: pauza',
       'space': 'Razmaknica',
       'press': '{key}: {action}',
-      'either': '{a} ili {b}'
+      'either': '{a} ili {b}',
+      'alsoKey': 'Ili pritisni {key}.'
     }
   },
   'levelUp': {
@@ -718,7 +719,7 @@ export default {
       'slide': 'Klizanje',
       'block': 'Blok',
       'interact': 'Radnja',
-      'pip': 'Pipove zalihe',
+      'fire': 'Pucanje (drži za punjenje)',
       'beam': 'Teleport',
       'tank': 'Gel za popravak',
       'weapon1': 'Posebno oružje 1',

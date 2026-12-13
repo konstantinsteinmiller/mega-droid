@@ -417,7 +417,8 @@ export default {
       'more': '{w1} / {w2}: Spezialwaffen · {target}: Ziel wechseln · P: Pause',
       'space': 'Leertaste',
       'press': '{key}: {action}',
-      'either': '{a} oder {b}'
+      'either': '{a} oder {b}',
+      'alsoKey': 'Oder drücke {key}.'
     }
   },
   'levelUp': {
@@ -693,7 +694,7 @@ export default {
       'slide': 'Rutschen',
       'block': 'Blocken',
       'interact': 'Interagieren',
-      'pip': 'Pips Vorräte',
+      'fire': 'Feuern (halten: Ladeschuss)',
       'beam': 'Rausbeamen',
       'tank': 'Reparaturgel',
       'weapon1': 'Spezialwaffe 1',

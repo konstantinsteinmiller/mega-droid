@@ -18,10 +18,14 @@ import { AdditiveBlending, Color, DoubleSide, ShaderMaterial } from 'three'
 
 const TIME = { value: 0 }
 
+/** The shared clock, for a hologram drawn with its own fragment stage. */
+export const HOLO_TIME = TIME
+
 /** Advance every hologram's scan lines (s). */
 export const setHoloTime = (t: number): void => { TIME.value = t }
 
-const VERT = /* glsl */`
+/** The vertex stage every hologram shares (a skinned rig or a plain mesh). */
+export const HOLO_VERT = /* glsl */`
 #include <common>
 #include <skinning_pars_vertex>
 varying vec3 vN;
@@ -65,7 +69,7 @@ export class HoloMaterial extends ShaderMaterial {
   constructor(hex: string, alpha = 1) {
     super({
       uniforms: { uColor: { value: new Color(hex) }, uAlpha: { value: alpha }, uTime: TIME },
-      vertexShader: VERT,
+      vertexShader: HOLO_VERT,
       fragmentShader: FRAG,
       transparent: true,
       depthWrite: false,

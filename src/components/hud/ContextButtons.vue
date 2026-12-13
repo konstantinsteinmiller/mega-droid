@@ -2,7 +2,7 @@
   div.ctx(v-if="hud.phase === 'play'")
     Transition(name="ctx-pop")
       button.ctx-btn.interact(v-if="hud.interactKey" type="button" tabindex="-1" @mousedown.prevent @click="interact")
-        KeyCap(v-if="hud.device === 'mouse'" code="KeyE")
+        KeyCap(v-if="hud.device === 'mouse'" code="KeyF")
         GameIcon.ico(:name="icon")
         span {{ t(hud.interactKey) }}
         CoachRing.ring(:hint="hud.hints.find(h => h.id === 'interact' && h.family === 'touch')")

@@ -285,7 +285,11 @@
     } else { glow(x, y, 8, 'rgba(255,224,102,.8)'); el(x, y, 4.2, 3, '#fff6b0', '#ffe066', 1); el(x - 0.8, y - 0.6, 1.6, 1.2, '#fff') }
   }
   var draw = function (cx, S, W, s) {
-    c = cx; c.setTransform(s, 0, 0, s, 0, 0); c.clearRect(0, 0, W, 100); c.lineJoin = c.lineCap = 'round'
+    /* clear past the right edge: W * s can fall a pixel or two short of the
+       backing store's width (fractional CSS sizes), and the last column,
+       never cleared, kept every spark that crossed it (a yellow dotted line
+       down the right edge) */
+    c = cx; c.setTransform(s, 0, 0, s, 0, 0); c.clearRect(0, 0, W + 20, 100); c.lineJoin = c.lineCap = 'round'
     var mx = W - 34
     c.fillStyle = 'rgba(120,160,230,.18)'; c.fillRect(6, 90, W - 12, 1.5)
     /* the machine's origin on a whole device pixel: a fractional one smears

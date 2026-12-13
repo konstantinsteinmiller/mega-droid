@@ -7,14 +7,15 @@
 //   - a second Core Master's power (the Ice Lance) in the Shield hall;
 //   - the sky's show again as Flux walks into the Crossing hall.
 import { describe, expect, it, vi } from 'vitest'
-import { Scene } from 'three'
+import { Color, Scene } from 'three'
 import { CELL, cellCenter } from '@/game/world/levelGen'
 import { generateWakeUpCall, S } from '@/game/world/stages/tutorial'
 import { ClimbRun, KICK_REACH_WIDE, KICK_SIDE_WIDE } from '@/game/sim/climb'
 import { DrawbridgeFeature, KICK_REMIND_AFTER, OUT_TIME } from '@/game/sim/stages/drawbridge'
 import { planBorrowed } from '@/game/sim/borrowed'
-import { TutorialOpening, SHIP_AT, CRASH_AT, CRASH_LEN, ENCORE_SHIP_IN } from '@/game/sim/tutorialOpening'
+import { TutorialOpening, SHIP_AT, CRASH_AT, CRASH_LEN, ENCORE_SHIP_IN, SHIP_LEN, ENCORE_HOVER_U, ENCORE_LINGER, ENCORE_SEEN_HOLD } from '@/game/sim/tutorialOpening'
 import { PLAYER_R } from '@/game/sim/constants'
+import { HOLO_RIM } from '@/game/fx/vexHologram'
 import { body, hostFor } from './climbCheck'
 
 const map = generateWakeUpCall(1)
@@ -138,5 +139,68 @@ describe("the sky's show again", () => {
     run(30)
     expect([count('vexGlitch'), count('explode')]).toEqual([2, 2])
     op.dispose()
+  })
+
+  // Owner, 2026-12-13: the ship was gone before the room was clear. Now it
+  // laughs as it comes, hangs over the fight, and leaves only once the room
+  // is clear and Flux has seen it (3 s on) or 10 s have passed.
+  describe('the encore ship laughs and hangs in the sky over the fight', () => {
+    const make = () => {
+      const fx = { emit: () => {}, sparks: () => {}, flash: () => {}, orbBurst: () => {} }
+      const laugh = vi.fn()
+      const op = new TutorialOpening(new Scene(), fx as never, () => {}, laugh)
+      const ship = (op as unknown as { ship: { visible: boolean } }).ship
+      const c = { x: 0, y: 1.6, z: 0, yaw: 0, cleared: false, inView: (): boolean => false }
+      const run = (s: number) => { for (let n = 0; n < Math.round(s * 60); n++) op.update(1 / 60, c) }
+      run(CRASH_AT + CRASH_LEN + 2)
+      expect(laugh).not.toHaveBeenCalled()
+      op.encore()
+      run(ENCORE_SHIP_IN + 0.1)
+      expect(laugh).toHaveBeenCalledTimes(1)
+      return { op, ship, c, run }
+    }
+    it('stays while the room is fought, far past its old crossing', () => {
+      const { ship, run } = make()
+      run(SHIP_LEN * 4)
+      expect(ship.visible).toBe(true)
+    })
+    it('leaves ENCORE_SEEN_HOLD after Flux sees it, once the room is clear', () => {
+      const { ship, c, run } = make()
+      run(SHIP_LEN * ENCORE_HOVER_U + 2)
+      c.cleared = true
+      c.inView = () => true
+      run(ENCORE_SEEN_HOLD - 0.5)
+      expect(ship.visible).toBe(true)
+      run(1 + SHIP_LEN * (1 - ENCORE_HOVER_U) + 0.2)
+      expect(ship.visible).toBe(false)
+    })
+    it('leaves ENCORE_LINGER after the clear, never seen', () => {
+      const { ship, c, run } = make()
+      run(SHIP_LEN * ENCORE_HOVER_U + 2)
+      c.cleared = true
+      run(ENCORE_LINGER - 0.5)
+      expect(ship.visible).toBe(true)
+      run(1 + SHIP_LEN * (1 - ENCORE_HOVER_U) + 0.2)
+      expect(ship.visible).toBe(false)
+    })
+    // Owner, 2026-12-13: the hanging ship projects Vex (the Mk-I) under it,
+    // dark red, mocking Flux; gone with the ship.
+    it('projects Vex under itself while it hangs there, dark red, and takes him along', () => {
+      const { op, ship, c, run } = make()
+      const holoOf = () => (op as unknown as { holo: { root: { visible: boolean; position: { y: number } } } | null }).holo
+      run(SHIP_LEN * ENCORE_HOVER_U - 1)
+      expect(holoOf()?.root.visible ?? false).toBe(false)
+      run(4)
+      const h = holoOf()!
+      expect(h.root.visible).toBe(true)
+      const sp = (ship as unknown as { position: { y: number } }).position
+      expect(h.root.position.y).toBeLessThan(sp.y - 3)
+      expect(new Color(HOLO_RIM).r).toBeGreaterThan(new Color(HOLO_RIM).g * 4)
+      expect(new Color(HOLO_RIM).getHSL({ h: 0, s: 0, l: 0 }).l).toBeLessThan(0.35)
+      c.cleared = true
+      run(ENCORE_LINGER + 2)
+      expect(h.root.visible).toBe(false)
+      op.dispose()
+    })
   })
 })

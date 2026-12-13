@@ -442,7 +442,8 @@ export default {
       'more': '{w1} / {w2}: specialaj armiloj · {target}: ŝanĝi celon · P: paŭzo',
       'space': 'Spaco',
       'press': '{key}: {action}',
-      'either': '{a} aŭ {b}'
+      'either': '{a} aŭ {b}',
+      'alsoKey': 'Aŭ premu {key}.'
     }
   },
   'levelUp': {
@@ -718,7 +719,7 @@ export default {
       'slide': 'Gliti',
       'block': 'Bloki',
       'interact': 'Interagi',
-      'pip': 'Provizoj de Pip',
+      'fire': 'Pafi (tenu por ŝargi)',
       'beam': 'Teleportiĝi',
       'tank': 'Ripara Ĝelo',
       'weapon1': 'Speciala armilo 1',

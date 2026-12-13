@@ -417,7 +417,8 @@ export default {
       'more': '{w1}／{w2}：特殊武器 · {target}：ターゲット切替 · P：ポーズ',
       'space': 'Space',
       'press': '{key}：{action}',
-      'either': '{a} または {b}'
+      'either': '{a} または {b}',
+      'alsoKey': 'または {key} キーを押す。'
     }
   },
   'levelUp': {
@@ -693,7 +694,7 @@ export default {
       'slide': 'スライディング',
       'block': 'ガード',
       'interact': '調べる',
-      'pip': 'ピップの補給品',
+      'fire': '発射（長押しでチャージ）',
       'beam': '転送で帰還',
       'tank': '修理ジェル',
       'weapon1': '特殊武器1',

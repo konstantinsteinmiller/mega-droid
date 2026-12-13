@@ -29,7 +29,8 @@ describe('key bindings', () => {
     expect(primaryCode('forward')).toBe('KeyW')
     expect(codesFor('forward')).toEqual(['KeyW', 'ArrowUp'])
     for (const a of ACTIONS) expect(codesFor(a).length, a).toBeGreaterThan(0)
-    expect(actionForCode('KeyE')).toBe('interact')
+    expect(actionForCode('KeyE')).toBe('fire')
+    expect(actionForCode('KeyF')).toBe('interact')
     expect(actionForCode('Escape')).toBeNull()
     expect(bindingsChanged()).toBe(false)
   })
@@ -37,9 +38,9 @@ describe('key bindings', () => {
   it('rebinding onto another action\'s key swaps them: nothing is left unbound', () => {
     expect(bindKey('forward', 'KeyE')).toBe(true)
     expect(primaryCode('forward')).toBe('KeyE')
-    expect(primaryCode('interact')).toBe('KeyW')
+    expect(primaryCode('fire')).toBe('KeyW')
     expect(actionForCode('KeyE')).toBe('forward')
-    expect(actionForCode('KeyW')).toBe('interact')
+    expect(actionForCode('KeyW')).toBe('fire')
     for (const a of ACTIONS) expect(codesFor(a).length, a).toBeGreaterThan(0)
   })
 
@@ -58,7 +59,7 @@ describe('key bindings', () => {
   })
 
   it('the HUD asks for a DEFAULT key and gets the key as bound now', () => {
-    bindKey('interact', 'KeyG')
+    bindKey('fire', 'KeyG')
     expect(boundCode('KeyE')).toBe('KeyG')
     expect(boundCode('KeyW')).toBe('KeyW')
     expect(boundCode('MouseRight')).toBe('MouseRight')
@@ -167,12 +168,12 @@ describe('layout detection', () => {
 
 /** Every action's main key as each layout prints it (the HUD's keycaps). */
 const PRINTED: Record<Layout, Partial<Record<(typeof ACTIONS)[number], string>>> = {
-  qwerty: { forward: 'W', back: 'S', left: 'A', right: 'D', interact: 'E', pip: 'F', beam: 'B', tank: 'H', map: 'M' },
-  qwertz: { forward: 'W', back: 'S', left: 'A', right: 'D', interact: 'E', pip: 'F', beam: 'B', tank: 'H', map: 'M' },
-  azerty: { forward: 'Z', back: 'S', left: 'Q', right: 'D', interact: 'E', pip: 'F', beam: 'B', tank: 'H', map: ',' },
-  dvorak: { forward: ',', back: 'O', left: 'A', right: 'E', interact: '.', pip: 'U', beam: 'X', tank: 'D', map: 'M' },
-  colemak: { forward: 'W', back: 'R', left: 'A', right: 'S', interact: 'F', pip: 'T', beam: 'B', tank: 'H', map: 'M' },
-  turkishF: { forward: 'G', back: 'İ', left: 'U', right: 'E', interact: 'Ğ', pip: 'A', beam: 'Ç', tank: 'T', map: 'S' }
+  qwerty: { forward: 'W', back: 'S', left: 'A', right: 'D', fire: 'E', interact: 'F', beam: 'B', tank: 'H', map: 'M' },
+  qwertz: { forward: 'W', back: 'S', left: 'A', right: 'D', fire: 'E', interact: 'F', beam: 'B', tank: 'H', map: 'M' },
+  azerty: { forward: 'Z', back: 'S', left: 'Q', right: 'D', fire: 'E', interact: 'F', beam: 'B', tank: 'H', map: ',' },
+  dvorak: { forward: ',', back: 'O', left: 'A', right: 'E', fire: '.', interact: 'U', beam: 'X', tank: 'D', map: 'M' },
+  colemak: { forward: 'W', back: 'R', left: 'A', right: 'S', fire: 'F', interact: 'T', beam: 'B', tank: 'H', map: 'M' },
+  turkishF: { forward: 'G', back: 'İ', left: 'U', right: 'E', fire: 'Ğ', interact: 'A', beam: 'Ç', tank: 'T', map: 'S' }
 }
 /** Keys no layout renames: named keys and digits. */
 const SAME = { slide: '␣', block: '⇧', turnLeft: '←', turnRight: '→', target: '⇥', weapon1: '1', weapon2: '2', weapon3: '3' }

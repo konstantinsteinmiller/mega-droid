@@ -230,6 +230,10 @@ describe('the new models: no two parts in one plane', () => {
   })
   it('the Perfect Block wall screen', () => {
     expect(coplanarOverlaps(blockScreenParts())).toBe(0)
+    // On its bracket, as the tutorial hangs it, clear of the wall rail.
+    const parts = blockScreenParts(0.36)
+    expect(parts).toHaveLength(3)
+    expect(coplanarOverlaps(parts)).toBe(0)
   })
   it('the cargo pod', () => {
     const p = cargoPodParts()

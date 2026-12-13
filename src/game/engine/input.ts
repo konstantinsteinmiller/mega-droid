@@ -76,9 +76,10 @@ export interface Input {
   /** A special weapon's button: 1, 2 the slots, 3 the borrowed weapon. */
   weaponQueued: 0 | 1 | 2 | 3
   tankQueued: boolean
+  /** The interact key (F): a chest, a door in a mission; Pip in the lab. */
   interactQueued: boolean
-  /** Pip's key (F): his supplies in the lab; interact in a mission. */
-  pipQueued: boolean
+  /** The fire key (E) went down: the lab's talk key, where nothing fires. */
+  fireKeyQueued: boolean
   beamQueued: boolean
   swipe: -1 | 0 | 1
   pauseQueued: boolean
@@ -146,7 +147,7 @@ export const createInput = (): Input => ({
   moveX: 0, moveY: 0, turn: 0, lookDX: 0, lookDY: 0, taps: [],
   fireHeld: false, firePressed: false, fireReleased: false, fireCancelled: false, fireX: 0, fireY: 0,
   blockHeld: false, blockPressed: false, slideQueued: false, weaponQueued: 0, tankQueued: false,
-  interactQueued: false, pipQueued: false, beamQueued: false, swipe: 0, pauseQueued: false, mapQueued: false, anyPressed: false,
+  interactQueued: false, fireKeyQueued: false, beamQueued: false, swipe: 0, pauseQueued: false, mapQueued: false, anyPressed: false,
   joyActive: false, joyOriginX: 0, joyOriginY: 0, joyX: 0, joyY: 0, joyHomeX: 0, joyHomeY: 0, joyHomeR: 0,
   // A phone never captures the mouse: there, a mouse is a finger.
   touched: false, device: guessDevice(), locked: false, lockRefused: !lockSupported() || touchFirst()
@@ -170,7 +171,7 @@ export const consumeEdges = (i: Input): void => {
   i.weaponQueued = 0
   i.tankQueued = false
   i.interactQueued = false
-  i.pipQueued = false
+  i.fireKeyQueued = false
   i.beamQueued = false
   i.swipe = 0
   i.pauseQueued = false
@@ -479,6 +480,8 @@ export const attachInput = (surface: HTMLElement, input: Input, opts: InputOptio
   // ── Mouse: captured (FPS) or, where refused, drag-to-look ──
   /** Mouse buttons holding block: 1 the middle, 2 the right. */
   let blockButtons = 0
+  /** The fire key (E) holds the fire press. */
+  let fireKeys = false
   const onMouseDown = (e: MouseEvent) => {
     if (touchOnly || fromTouch(e, lastTouchAt)) return
     input.touched = true
@@ -675,8 +678,18 @@ export const attachInput = (surface: HTMLElement, input: Input, opts: InputOptio
       case 'interact':
         input.interactQueued = true
         break
-      case 'pip':
-        input.pipQueued = true
+      case 'fire':
+        // The left button's key: held, it charges; let go, it fires. Aimed
+        // through the middle, as a captured mouse is.
+        input.fireKeyQueued = true
+        fireKeys = true
+        if (!input.fireHeld) {
+          input.fireHeld = true
+          input.firePressed = true
+          const r = rect()
+          input.fireX = r.width / 2
+          input.fireY = r.height / 2
+        }
         break
       case 'beam':
         input.beamQueued = true
@@ -704,6 +717,13 @@ export const attachInput = (surface: HTMLElement, input: Input, opts: InputOptio
     // letting go of Command is the moment to forget every held key.
     if (e.code === 'MetaLeft' || e.code === 'MetaRight') { keys.clear(); pressSeq.clear() }
     if (actionForCode(e.code) === 'block' && !held('block')) input.blockHeld = false
+    if (fireKeys && actionForCode(e.code) === 'fire' && !held('fire')) {
+      fireKeys = false
+      if (input.fireHeld) {
+        input.fireHeld = false
+        input.fireReleased = true
+      }
+    }
     updateKeysMove()
   }
 
@@ -722,6 +742,7 @@ export const attachInput = (surface: HTMLElement, input: Input, opts: InputOptio
     }
     input.blockHeld = false
     blockButtons = 0
+    fireKeys = false
     input.joyActive = false
     joyId = null
     lookId = null

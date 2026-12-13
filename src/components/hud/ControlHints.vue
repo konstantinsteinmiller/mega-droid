@@ -4,7 +4,7 @@
     Transition(name="hint")
       div.capture(v-if="hud.pointerFree" role="img" :aria-label="t('tips.capture')")
         span.capture-ring
-        InputGlyph(kind="mouse" button="left" :click="true")
+        InputGlyph(kind="mouse" button="left" :click="true" :no-key="true")
     TransitionGroup(name="hint" tag="div" class="spots")
       div.hint(
         v-for="h in spots"
@@ -96,7 +96,14 @@ const ARIA: Record<HintId, Record<InputFamily, string>> = {
   interact: { touch: 'tips.chest', mouse: 'tips.chest' }
 }
 /** The sentence, with the keys as this keyboard and the bindings have them. */
-const ariaOf = (h: HintView): string => t(ARIA[h.id][h.family], keyAriaParams(t, 'tips.spaceKey'))
+/** The mouse cards' keys (E fires, Shift blocks), named after their sentence. */
+const ALSO_KEY: Partial<Record<HintId, 'fire' | 'block'>> = { fire: 'fire', charge: 'fire', block: 'block', parry: 'block' }
+const ariaOf = (h: HintView): string => {
+  const keys = keyAriaParams(t, 'tips.spaceKey')
+  const text = t(ARIA[h.id][h.family], keys)
+  const also = h.family === 'mouse' ? ALSO_KEY[h.id] : undefined
+  return also ? `${text} ${t('pause.keys.alsoKey', { key: keys[also] })}` : text
+}
 
 type GlyphProps = InstanceType<typeof InputGlyph>['$props']
 /** One input per glyph — never "X or Y", which reads as "X + Y". */
@@ -123,7 +130,7 @@ const glyph = (h: HintView): GlyphProps => {
     case 'slide': return { kind: 'key', code: 'Space', wide: true }
     case 'tank': return { kind: 'key', code: 'KeyH' }
     case 'weapon': return { kind: 'key', code: 'Digit1' }
-    case 'interact': return { kind: 'key', code: 'KeyE' }
+    case 'interact': return { kind: 'key', code: 'KeyF' }
     default: return { kind: 'mouse', button: 'left', click: true }
   }
 }

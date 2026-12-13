@@ -249,22 +249,42 @@ export const toonTrooper = (o: Toon, s: TrooperPose): void => {
     o.el(-25, 0, 1.2 + s.charge * 2.2, 1.2 + s.charge * 2.2, '#ffe0f0')
   }
   c.restore()
-  // The near arm and its big round shield: raised in front of it (its face to
-  // Flux, the visor peeking over the rim), or carried edge-on at its side.
+  // The near arm and its big round shield, strapped to the forearm as on the
+  // model (TROOPER_SHIELD_UP / _DOWN): raised, the arm bent up across the
+  // chest and the disc's face toward Flux, the visor peeking over its rim;
+  // lowered, the arm hanging and the disc carried at the hip, its face out
+  // toward the viewer. The arm runs behind the disc into its grip; the disc's
+  // edge shows on the side toward the body (its thickness).
   const g = s.guard
-  const cx = -14 * g + 5 * (1 - g)
-  const cy = -48 * g + -30 * (1 - g)
-  const rx = 13 * g + 3.2 * (1 - g)
-  const ry = 21 * g + 17 * (1 - g)
-  o.te(-3, -52 + (1 - g) * 4, 4.8, 4.8, TGD, '#1d5a25')
+  const L = (a: number, b: number): number => b + (a - b) * g
+  const sx = -3, sy = L(-53, -51)
+  const ex = L(-9, -1.5), ey = L(-44, -40)
+  const hx = L(-15, 3), hy = L(-41, -31)
+  const cx = L(-15.5, 3.5), cy = L(-41, -31)
+  const rx = L(10.5, 11.5), ry = L(17.5, 14.5)
+  const edge = L(2.6, 1.8)
+  const limb = (ax: number, ay: number, bx: number, by: number, w: number): void => {
+    c.lineCap = 'round'
+    c.beginPath(); c.moveTo(ax, ay); c.lineTo(bx, by)
+    c.strokeStyle = INK; c.lineWidth = w + 2; c.stroke()
+    c.strokeStyle = TG; c.lineWidth = w; c.stroke()
+  }
+  limb(sx, sy, ex, ey, 6.2)
+  limb(ex, ey, hx, hy, 5.6)
+  o.te(sx, sy, 4.8, 4.8, TGD, '#1d5a25')
+  // The disc's thickness, then its rim, face, highlight, boss and stud.
+  o.el(cx + edge, cy, rx + 2.2, ry + 2.2, '#1d5a25', INK)
   o.el(cx, cy, rx + 2.2, ry + 2.2, TGD, INK)
   o.el(cx - 0.4, cy, rx, ry, DISC)
-  o.el(cx - 0.9, cy - ry * 0.2, rx * 0.55, ry * 0.5, '#d3dbea')
-  o.el(cx - 0.4, cy, rx * 0.5, ry * 0.36, TG, INK, 0.8)
+  o.el(cx - 0.4, cy + ry * 0.12, rx * 0.86, ry * 0.8, DISCD)
+  o.el(cx - 0.8, cy - ry * 0.06, rx * 0.84, ry * 0.82, DISC)
+  o.el(cx - rx * 0.32, cy - ry * 0.38, rx * 0.34, ry * 0.26, '#d3dbea')
+  o.el(cx - 0.4, cy, rx * 0.42, ry * 0.3, TG, INK, 0.8)
+  o.el(cx - 0.9, cy - ry * 0.08, rx * 0.2, ry * 0.12, TGH)
   if (g > 0.5) o.glow(cx - 0.6, cy, 5, 'rgba(184,240,106,.7)')
-  o.el(cx - 0.6, cy, rx * 0.22, ry * 0.16, TACC)
+  o.el(cx - 0.6, cy, rx * 0.17, ry * 0.12, TACC, INK, 0.6)
   o.el(cx, cy, rx + 2.2, ry + 2.2, 0, INK)
-  o.el(cx, cy, rx, ry, 0, DISCD, 0.8)
+  o.el(cx, cy, rx, ry, 0, '#1d5a25', 0.8)
   c.restore()
   o.lw = 1.5
 }

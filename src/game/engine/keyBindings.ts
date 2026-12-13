@@ -21,7 +21,7 @@ import { KEY_BINDINGS_KEY } from '@/keys'
 
 export type Action =
   | 'forward' | 'back' | 'left' | 'right' | 'turnLeft' | 'turnRight'
-  | 'slide' | 'block' | 'interact' | 'pip' | 'beam' | 'tank'
+  | 'fire' | 'slide' | 'block' | 'interact' | 'beam' | 'tank'
   | 'weapon1' | 'weapon2' | 'weapon3' | 'target' | 'map'
 
 /** Defaults: the first code is the action's main key, the rest alternates. */
@@ -32,12 +32,15 @@ export const DEFAULT_BINDINGS: Readonly<Record<Action, readonly string[]>> = {
   right: ['KeyD'],
   turnLeft: ['ArrowLeft'],
   turnRight: ['ArrowRight'],
+  // E fires (hold to charge) and Shift blocks: the mouse buttons' keys, for
+  // a trackpad or a school Chromebook with no mouse (owner, 2026-12-13). In
+  // the lab, where nothing fires, E talks (`Hub`).
+  fire: ['KeyE'],
   slide: ['Space'],
   block: ['ShiftLeft', 'ShiftRight'],
-  interact: ['KeyE'],
-  // F: Pip's supplies in the lab (his rewarded offers). F used to be an
-  // untaught second interact key; a mission still treats it as one.
-  pip: ['KeyF'],
+  // F interacts in a mission (it was the untaught second interact key while
+  // E did); in the lab it is Pip's key, his supplies.
+  interact: ['KeyF'],
   beam: ['KeyB'],
   tank: ['KeyH'],
   // Q (#174): the first special weapon under the left hand, beside WASD. It

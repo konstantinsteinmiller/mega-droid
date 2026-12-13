@@ -20,7 +20,7 @@
       @keydown.enter.prevent="relock"
     )
       div.relock-glyph
-        InputGlyph(kind="mouse" button="left" :click="true")
+        InputGlyph(kind="mouse" button="left" :click="true" :no-key="true")
     MissionOverlays(v-if="flow.screen === 'mission'")
     SceneBubble(v-if="flow.screen === 'mission' || flow.screen === 'hub' || flow.screen === 'ending' || flow.screen === 'debrief'")
     GameModals(
@@ -50,6 +50,7 @@ import { hubTab } from '@/components/hub/hubLesson'
 import { hubDialog, hubUi } from '@/game/state/hubUi'
 import { input, adoptBootMode, currentMission, currentHub } from '@/game/boot'
 import { flow, startMission, storyFor, goHub, replayIntro, INTRO_ENABLED } from '@/game/flow'
+import { botActive } from '@/game/bot/state'
 import { toggleHelp } from '@/game/help'
 import { hud } from '@/game/state/hud'
 import { profile } from '@/game/state/profile'
@@ -173,6 +174,12 @@ const onKey = (e: KeyboardEvent) => {
   // capture, and the lost capture opens the pause menu (`onLockLost`). The
   // same Esc must not then toggle the menu shut again.
   if (e.code === 'Escape' && (isPointerLocked() || unlockedRecently())) return
+  // The bot playing a mission: Esc and P leave it running (the player only
+  // takes the mouse back; the run, the focus and the keys stay the game's).
+  if (botActive.value && flow.screen === 'mission' && !flow.modal && (e.code === 'Escape' || e.code === 'KeyP')) {
+    e.preventDefault()
+    return
+  }
   // P pauses too, unless the player has bound it to an action (`keyBindings.ts`).
   // Esc is NOT a pause key: the browser uses it to leave fullscreen (portal
   // rule). It only closes an open pause menu; P opens and closes it.
@@ -203,12 +210,14 @@ onMounted(async () => {
     fireMode: () => currentMission()?.wantsFire() ?? false,
     // Capture the mouse only over live play: never under a modal or an ad.
     // The lab's hall in first person captures it too, as a mission does.
-    canLock: () => !flow.modal && !isGamePaused.value && (
+    // Never while the bot plays: the player's mouse stays free.
+    canLock: () => !botActive.value && !flow.modal && !isGamePaused.value && (
       (flow.screen === 'mission' && (hud.phase === 'play' || hud.phase === 'beamIn')) ||
       (flow.screen === 'hub' && !!currentHub()?.wantsLock())),
     // Esc, alt-tab or a system dialog took the mouse back: pause, like
     // every desktop shooter.
-    onLockLost: () => openPause(),
+    // Not while the bot plays: it plays on, the game keeps the keys.
+    onLockLost: () => { if (!botActive.value) openPause() },
     // Browser gestures (Opera's rocker, gesture extensions) must not take
     // the player off the page while captured; a lost capture keeps the
     // guard a moment longer, since the stroke that broke it may still end.
@@ -265,7 +274,7 @@ watch(() => flow.modal, (m, prev) => {
     // for the click a capture needs (#192).
     setTimeout(() => {
       if (isPointerLocked() || input.lockRefused || flow.modal || hud.phase !== 'play' ||
-        flow.screen !== 'mission' || relockVeil.value) return
+        flow.screen !== 'mission' || relockVeil.value || botActive.value) return
       relockVeil.value = true
       relockRelease = acquireAppPause()
     }, 250)
@@ -301,7 +310,7 @@ watch(isAdShowing, (v, prev) => {
 watch(() => [relockOwed.value, hud.phase, flow.modal, isAdShowing.value] as const, ([owed, ph, modal, ad]) => {
   if (!owed || ph !== 'play' || modal || ad) return
   relockOwed.value = false
-  if (input.device !== 'mouse' || input.lockRefused || isPointerLocked()) return
+  if (input.device !== 'mouse' || input.lockRefused || isPointerLocked() || botActive.value) return
   relockVeil.value = true
   relockRelease = acquireAppPause()
 })
@@ -311,6 +320,19 @@ const relock = () => {
   relockRelease = null
   requestPointerLock(input)
 }
+// The bot takes over: the mouse goes back to the player at once, and any
+// "click to continue" veil goes (the bot needs no capture). Keyboard focus
+// stays on the game window, so its keys (and the bot's off switch) still land.
+watch(botActive, (on) => {
+  if (!on) return
+  releasePointerLock()
+  if (relockVeil.value) {
+    relockVeil.value = false
+    relockRelease?.()
+    relockRelease = null
+  }
+  window.focus()
+})
 watch(() => flow.screen, (sc) => {
   if (sc === 'mission') return
   relockOwed.value = false

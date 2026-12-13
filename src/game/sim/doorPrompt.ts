@@ -220,7 +220,7 @@ export const doorInput = (need: WalkNeed, family: InputFamily): DoorInput => {
     case 'slide':
       return touch ? { kind: 'finger', mode: 'tap', icon: 'dodge' } : { kind: 'key', code: 'Space', wide: true, icon: 'dodge' }
     case 'chest':
-      return touch ? { kind: 'finger', mode: 'tap', icon: 'chest' } : { kind: 'key', code: 'KeyE', icon: 'chest' }
+      return touch ? { kind: 'finger', mode: 'tap', icon: 'chest' } : { kind: 'key', code: 'KeyF', icon: 'chest' }
     case 'gel':
       return touch ? { kind: 'finger', mode: 'tap', icon: 'flask' } : { kind: 'key', code: 'KeyH', icon: 'flask' }
     case 'clear':

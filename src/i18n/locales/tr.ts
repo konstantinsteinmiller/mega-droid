@@ -419,7 +419,8 @@ export default {
       'more': '{w1} / {w2}: özel silahlar · {target}: hedef değiştir · P: duraklat',
       'space': 'Boşluk',
       'press': '{key}: {action}',
-      'either': '{a} veya {b}'
+      'either': '{a} veya {b}',
+      'alsoKey': 'Ya da {key} tuşuna bas.'
     }
   },
   'levelUp': {
@@ -695,7 +696,7 @@ export default {
       'slide': 'Kayma',
       'block': 'Blok',
       'interact': 'Etkileşim',
-      'pip': 'Pip\'in malzemeleri',
+      'fire': 'Ateş (şarj için basılı tut)',
       'beam': 'Işınlan',
       'tank': 'Onarım jeli',
       'weapon1': 'Özel silah 1',

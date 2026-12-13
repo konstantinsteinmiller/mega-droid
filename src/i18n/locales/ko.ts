@@ -417,7 +417,8 @@ export default {
       'more': '{w1} / {w2}: 특수 무기 · {target}: 타깃 전환 · P: 일시정지',
       'space': 'Space',
       'press': '{key}: {action}',
-      'either': '{a} 또는 {b}'
+      'either': '{a} 또는 {b}',
+      'alsoKey': '또는 {key} 키를 누르세요.'
     }
   },
   'levelUp': {
@@ -693,7 +694,7 @@ export default {
       'slide': '슬라이딩',
       'block': '막기',
       'interact': '상호작용',
-      'pip': '핍의 보급품',
+      'fire': '발사 (길게 눌러 충전)',
       'beam': '귀환 전송',
       'tank': '수리 젤',
       'weapon1': '특수 무기 1',

@@ -540,11 +540,12 @@ describe('where the coach and the pause menu draw it', () => {
       expect(w.get('[data-row="slide"] .action .label').text(), fam).toBe(en.combat.slide)
       w.unmount()
     }
-    // The in-play coach stays wordless.
+    // The in-play coach stays wordless: the mouse and its key's letter (E,
+    // the left button's key for a trackpad), never a verb.
     hud.phase = 'play'
     hud.pointerFree = false
     hud.hints = [{ id: 'charge', family: 'mouse', count: 0, goal: 2, flash: 0, done: false }]
     const coach = mount(ControlHints, { global: { plugins: [i18n()] } })
-    expect(coach.find('.hint.charge').text()).toBe('')
+    expect(coach.find('.hint.charge').text()).toBe('E')
   })
 })

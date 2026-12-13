@@ -2,7 +2,7 @@
   div.controls-panel(:class="family")
     div.group(v-for="g in groups" :key="g.key" :data-group="g.key")
       div.row(v-for="r in g.rows" :key="r.key" :data-row="r.key" role="img" :aria-label="ariaOf(r)")
-        div.input(:class="r.glyph.kind")
+        div.input(:class="[r.glyph.kind, { keyed: !!ALSO_KEY[r.key] && r.glyph.kind === 'mouse' }]")
           InputGlyph(v-bind="r.glyph")
           //- A parry is one press ON the beat: the ring closes as it lands,
           //- as on the coach's parry card.
@@ -119,7 +119,7 @@ const groups = computed<Group[]>(() => family.value === 'touch'
         key: 'items',
         rows: [
           { key: 'tank', glyph: { kind: 'key', code: 'KeyH' }, action: 'flask', label: 'combat.tank' },
-          { key: 'use', glyph: { kind: 'key', code: 'KeyE' }, action: 'chest', label: 'pause.label.interact' },
+          { key: 'use', glyph: { kind: 'key', code: 'KeyF' }, action: 'chest', label: 'pause.label.interact' },
           { key: 'beam', glyph: { kind: 'key', code: 'KeyB' }, action: 'up', label: 'hud.beamOut' },
           // The HUD's speaker button wears F2 too (TopStatus).
           { key: 'mute', glyph: { kind: 'key', code: 'F2' }, action: 'sound', label: 'hud.mute' }
@@ -129,9 +129,15 @@ const groups = computed<Group[]>(() => family.value === 'touch'
 
 /** The keys the rows name ("Turn (← →)"), as bound, in this keyboard's letters. */
 const keys = computed(() => keyAriaParams(t))
-const ariaOf = (r: Row): string => r.aria
-  ? t(r.aria, keys.value)
-  : t('pause.keys.press', { key: actionKeyLabel(r.glyph.code ?? ''), action: t(r.label, keys.value) })
+/** The mouse rows' keys (E fires, Shift blocks), named after their sentence. */
+const ALSO_KEY: Partial<Record<string, 'fire' | 'block'>> = { fire: 'fire', charge: 'fire', block: 'block', parry: 'block' }
+const ariaOf = (r: Row): string => {
+  const text = r.aria
+    ? t(r.aria, keys.value)
+    : t('pause.keys.press', { key: actionKeyLabel(r.glyph.code ?? ''), action: t(r.label, keys.value) })
+  const also = ALSO_KEY[r.key]
+  return also ? `${text} ${t('pause.keys.alsoKey', { key: keys.value[also] })}` : text
+}
 </script>
 
 <style scoped lang="sass">
@@ -175,6 +181,10 @@ const ariaOf = (r: Row): string => r.aria
   // A single keycap would be the biggest drawing in the legend.
   &.key
     padding: calc(var(--box-w) * 0.07) 0
+  // The mouse and its key (E, Shift) side by side: a little wider, so the
+  // key is as big as the 1 / Q caps.
+  &.keyed
+    width: calc(var(--box-w) * 1.3)
 .to
   flex: 0 0 auto
   width: 18px
@@ -229,6 +239,11 @@ const ariaOf = (r: Row): string => r.aria
 .row[data-row="parry"] .input
   --m-click-dur: 1.1s
   --m-click-delay: -0.495s
+// Beside its Shift key the mouse stands in the box's left quarter: the ring
+// closes on the mouse, not on the key.
+.row[data-row="parry"] .input.keyed .parry-ring
+  left: 26%
+  height: 96%
 .input.finger .parry-ring
   animation-duration: 1.2s
   animation-delay: -0.54s

@@ -1,5 +1,4 @@
 import { isLocalhost } from '@/utils/isLocalhost'
-import { ref } from 'vue'
 import { flow, startMission, storyFor, leaveResults, debriefLive, endingLive } from '../flow'
 import { currentMission } from '../boot'
 import { SECTORS } from '../data/regions'
@@ -7,6 +6,7 @@ import { profile, markCheated } from '../state/profile'
 import { cine, openGate, skipCutscene } from '../story/cine'
 import { Autopilot } from './autopilot'
 import { botHook } from './hook'
+import { botActive } from './state'
 
 /**
  * ─── The bot: switch it on, and it plays on from where the player is ────────
@@ -24,7 +24,7 @@ import { botHook } from './hook'
 /** The last Core Master the bot goes for. */
 export const BOT_LAST_BOSS = 'frostMaster'
 
-export const botActive = ref(false)
+export { botActive }
 
 let pilot: Autopilot | null = null
 let timer: ReturnType<typeof setInterval> | null = null

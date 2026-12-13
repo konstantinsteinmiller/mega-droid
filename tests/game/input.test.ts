@@ -14,8 +14,8 @@ let input: Input
 let detach: () => void
 let fireMode = false
 
-const key = (type: 'keydown' | 'keyup', code: string) =>
-  window.dispatchEvent(new KeyboardEvent(type, { code, bubbles: true }))
+const key = (type: 'keydown' | 'keyup', code: string, repeat = false) =>
+  window.dispatchEvent(new KeyboardEvent(type, { code, bubbles: true, repeat }))
 const mouse = (type: string, init: MouseEventInit & { movementX?: number; movementY?: number } = {}) => {
   const e = new MouseEvent(type, { bubbles: true, cancelable: true, ...init })
   // jsdom's MouseEvent ignores movementX/Y in the init dict.
@@ -38,16 +38,39 @@ afterEach(() => {
 })
 
 describe('keys', () => {
-  it("F is Pip's key (his supplies in the lab), E interacts; consumed each step", () => {
+  it('F interacts (Pip in the lab); E is the fire key; consumed each step', () => {
     key('keydown', 'KeyF')
     key('keyup', 'KeyF')
-    expect(input.pipQueued).toBe(true)
-    expect(input.interactQueued).toBe(false)
-    consumeEdges(input)
-    expect(input.pipQueued).toBe(false)
-    key('keydown', 'KeyE')
     expect(input.interactQueued).toBe(true)
-    expect(input.pipQueued).toBe(false)
+    expect(input.fireKeyQueued).toBe(false)
+    consumeEdges(input)
+    expect(input.interactQueued).toBe(false)
+    key('keydown', 'KeyE')
+    expect(input.fireKeyQueued).toBe(true)
+    expect(input.interactQueued).toBe(false)
+  })
+
+  // A trackpad or a school Chromebook has no right button to hold and no
+  // comfortable left one: E fires (hold to charge), Shift blocks.
+  it('E is the left button: held it charges, let go it fires', () => {
+    key('keydown', 'KeyE')
+    expect(input.fireHeld).toBe(true)
+    expect(input.firePressed).toBe(true)
+    consumeEdges(input)
+    key('keydown', 'KeyE', true)
+    expect(input.firePressed).toBe(false)
+    expect(input.fireHeld).toBe(true)
+    key('keyup', 'KeyE')
+    expect(input.fireHeld).toBe(false)
+    expect(input.fireReleased).toBe(true)
+  })
+
+  it('Shift is the right button: held it blocks', () => {
+    key('keydown', 'ShiftLeft')
+    expect(input.blockHeld).toBe(true)
+    expect(input.blockPressed).toBe(true)
+    key('keyup', 'ShiftLeft')
+    expect(input.blockHeld).toBe(false)
   })
 
   it('Space dodges (a slide), it no longer fires', () => {
@@ -59,9 +82,9 @@ describe('keys', () => {
     expect(input.fireReleased).toBe(false)
   })
 
-  it('B beams out, E interacts, 1 fires the first weapon', () => {
+  it('B beams out, F interacts, 1 fires the first weapon', () => {
     key('keydown', 'KeyB')
-    key('keydown', 'KeyE')
+    key('keydown', 'KeyF')
     key('keydown', 'Digit1')
     expect(input.beamQueued).toBe(true)
     expect(input.interactQueued).toBe(true)

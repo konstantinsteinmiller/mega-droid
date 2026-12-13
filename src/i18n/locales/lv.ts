@@ -442,7 +442,8 @@ export default {
       'more': '{w1} / {w2}: speciālie ieroči · {target}: mainīt mērķi · P: pauze',
       'space': 'Atstarpe',
       'press': '{key}: {action}',
-      'either': '{a} vai {b}'
+      'either': '{a} vai {b}',
+      'alsoKey': 'Vai nospied {key}.'
     }
   },
   'levelUp': {
@@ -718,7 +719,7 @@ export default {
       'slide': 'Slīdiens',
       'block': 'Bloks',
       'interact': 'Darbība',
-      'pip': 'Pipa krājumi',
+      'fire': 'Šaut (turi, lai uzlādētu)',
       'beam': 'Teleports',
       'tank': 'Remonta gels',
       'weapon1': 'Speciālais ierocis 1',

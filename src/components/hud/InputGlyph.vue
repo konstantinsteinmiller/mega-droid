@@ -25,7 +25,7 @@
     rect(v-else x="34" y="30" width="56" height="7" rx="3.5" class="spacebar")
 
   //- ── Mouse: the button to press lit and pushed in — a click, or a hold ──
-  svg.glyph(v-else-if="kind === 'mouse'" viewBox="0 0 140 112" aria-hidden="true" :class="`m-${mouseMode}`" :data-lit="lit ?? 'none'")
+  svg.glyph(v-else-if="kind === 'mouse'" :viewBox="keyCap ? `10 0 ${keyCap.vw} 112` : '0 0 140 112'" aria-hidden="true" :class="`m-${mouseMode}`" :data-lit="lit ?? 'none'")
     g(v-if="drag || move")
       path.chev(d="M6 56 L18 44 M6 56 L18 68" class="arrow l")
       path.chev(d="M134 56 L122 44 M134 56 L122 68" class="arrow r")
@@ -51,6 +51,15 @@
       circle.m-ripple(v-if="lit && (mouseMode === 'click' || mouseMode === 'hold')" :cx="MOUSE_BUTTONS[lit].cx" :cy="MOUSE_BUTTONS[lit].cy" r="12")
     //- a click: marks thrown off the lit button's outer corner
     path.m-marks(v-if="lit && mouseMode === 'click'" :d="MOUSE_BUTTONS[lit].marks")
+    //- the button's key, a cap at the lower right: E for the left, Shift
+    //- for the right (a trackpad, a school Chromebook with no mouse)
+    //- a slash first: either works, never both together
+    path.or(v-if="keyCap" d="M131 52 L119 96")
+    g.m-key(v-if="keyCap" transform="translate(134 38)")
+      path(:d="capD(0, 8, keyCap.w, 64)" class="lip")
+      path(:d="capD(0, 0, keyCap.w, 64)" class="cap")
+      path(:d="tickD(0, 0, keyCap.w, 64)" class="tick")
+      text(:x="keyCap.w / 2" y="44" class="label key-big" :class="{ small: keyCap.text.length > 1 }") {{ keyCap.text }}
 
   //- ── Ghost joystick with a circling thumb ──
   svg.glyph(v-else-if="kind === 'joystick'" viewBox="0 0 120 120" aria-hidden="true")
@@ -164,7 +173,10 @@ const props = withDefaults(defineProps<{
   click?: boolean
   /** finger: tap / hold. */
   mode?: 'tap' | 'hold'
-}>(), { label: '', code: '', litKey: '', wide: false, button: 'left', drag: false, move: false, hold: false, click: false, mode: 'tap' })
+  /** mouse: no key cap beside it (the capture glyph: that click takes the
+   *  mouse, no key does). */
+  noKey?: boolean
+}>(), { label: '', code: '', litKey: '', wide: false, button: 'left', drag: false, move: false, hold: false, click: false, mode: 'tap', noKey: false })
 
 /** A machined keycap's outline: two corners cut (top left, bottom right), as
  *  on every plate of the UI. A stroke follows the cuts, so the edge is
@@ -190,6 +202,18 @@ const isWide = computed(() => props.wide && (!props.code || boundCode(props.code
 const alt = computed(() => props.kind === 'key' && props.code && !props.wide ? shownAltCode(props.code) : null)
 /** The mouse button to press; none when the mouse only moves. */
 const lit = computed<MouseSide | null>(() => props.move || props.button === 'none' ? null : props.button)
+/** The lit button's key, as bound (`keyBindings.ts`: E fires, Shift
+ *  blocks), drawn as a cap beside the mouse; Shift by its name, which is what
+ *  a Chromebook's key prints. None for looking, or with `noKey`. */
+const keyCap = computed(() => {
+  if (props.kind !== 'mouse' || props.noKey || props.drag || !lit.value) return null
+  const code = boundCode(lit.value === 'left' ? 'KeyE' : 'ShiftLeft')
+  const text = code.startsWith('Shift') ? 'Shift' : keyLabel(code)
+  const w = text.length > 1 ? 22 + text.length * 16 : 66
+  // The mouse's hold ring reaches x 124; the cap stands right of it, as big
+  // as a key glyph's, and the glyph widens to hold it.
+  return { text, w, vw: 134 + w + 3 - 10 }
+})
 /** What the mouse glyph acts out. */
 const mouseMode = computed(() => props.move ? 'move' : props.drag ? 'drag' : props.hold ? 'hold' : props.click ? 'click' : 'lit')
 /** The hold glow's gradient, one per glyph on screen. */
@@ -230,6 +254,12 @@ const POSES = ['live', 'rest'] as const
   font-weight: 700
   fill: #a8f5ff
   text-anchor: middle
+  &.small
+    font-size: 22px
+  &.key-big
+    font-size: 34px
+    &.small
+      font-size: 27px
 .spacebar
   fill: #4de8ff
 .or

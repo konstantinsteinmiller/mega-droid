@@ -442,7 +442,8 @@ export default {
       'more': '{w1} / {w2}: ειδικά όπλα · {target}: αλλαγή στόχου · P: παύση',
       'space': 'Διάστημα',
       'press': '{key}: {action}',
-      'either': '{a} ή {b}'
+      'either': '{a} ή {b}',
+      'alsoKey': 'Ή πάτα {key}.'
     }
   },
   'levelUp': {
@@ -718,7 +719,7 @@ export default {
       'slide': 'Γλίστρημα',
       'block': 'Μπλοκ',
       'interact': 'Χρήση',
-      'pip': 'Οι προμήθειες του Πιπ',
+      'fire': 'Βολή (κράτα για φόρτιση)',
       'beam': 'Τηλεμεταφορά',
       'tank': 'Τζελ επισκευής',
       'weapon1': 'Ειδικό όπλο 1',

@@ -71,7 +71,7 @@ export const spawnClimb = async (
     const repair = kind === 'heli' && !burst && !f.kind && !f.weak && !f.elite && !golem && repairs.next(f.room)
     const e = golem
       ? createEnemy('golem', level, f.x, f.z, f.room, { theme: THEMES[table.theme!] })
-      : createEnemy(kind, level, f.x, f.z, f.room, { element: table.element, echo: f.echo as BossId | undefined, elite: f.elite, weak: f.weak, tiny: !!f.weak && kind === 'heli', burst, repair })
+      : createEnemy(kind, level, f.x, f.z, f.room, { element: table.element, echo: f.echo as BossId | undefined, elite: f.elite, weak: f.weak, burst, repair })
     // Posts face the game's way (forward = −sin, −cos); machines face (sin, cos).
     e.yaw = f.yaw + Math.PI
     e.floor = f.y

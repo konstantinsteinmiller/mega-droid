@@ -442,7 +442,8 @@ export default {
       'more': '{w1} / {w2}: armas especiais · {target}: cambiar de obxectivo · P: pausa',
       'space': 'Espazo',
       'press': '{key}: {action}',
-      'either': '{a} ou {b}'
+      'either': '{a} ou {b}',
+      'alsoKey': 'Ou preme {key}.'
     }
   },
   'levelUp': {
@@ -718,7 +719,7 @@ export default {
       'slide': 'Esvarar',
       'block': 'Bloquear',
       'interact': 'Interactuar',
-      'pip': 'Provisións de Pip',
+      'fire': 'Disparar (mantén para cargar)',
       'beam': 'Teletransportarse',
       'tank': 'Xel reparador',
       'weapon1': 'Arma especial 1',

@@ -231,7 +231,7 @@ describe('the door\'s glyph: the input its step needs', () => {
     expect(doorInput('crate', 'mouse')).toMatchObject({ kind: 'mouse', button: 'left', hold: true })
     expect(doorInput('block', 'mouse')).toMatchObject({ kind: 'mouse', button: 'right', hold: true, icon: 'shield' })
     expect(doorInput('slide', 'mouse')).toMatchObject({ kind: 'key', wide: true, icon: 'dodge' })
-    expect(doorInput('chest', 'mouse')).toMatchObject({ kind: 'key', code: 'KeyE' })
+    expect(doorInput('chest', 'mouse')).toMatchObject({ kind: 'key', code: 'KeyF' })
     expect(doorInput('gel', 'mouse')).toMatchObject({ kind: 'key', code: 'KeyH', icon: 'flask' })
     expect(doorInput('clear', 'mouse')).toMatchObject({ kind: 'mouse', button: 'left', click: true })
   })

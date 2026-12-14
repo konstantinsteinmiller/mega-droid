@@ -430,6 +430,44 @@ export const moveCircle = (nav: Nav, x: number, z: number, dx: number, dz: numbe
   return out
 }
 
+/** A door frame's corner caught the move: the lateral room tried (m). */
+export const SLIP_REACH = 0.6
+const SLIP_STEPS = [0.15, 0.3, 0.45, SLIP_REACH] as const
+const _slipA: [number, number] = [0, 0]
+const _slipB: [number, number] = [0, 0]
+/**
+ * Corner slip (playtest 2026-12-14: players snagged on door frames): a move
+ * of (dx, dz) from (x, z) that `moveCircle` stopped at less than half its
+ * length, where the same move from a little to one side (up to SLIP_REACH)
+ * would go nearly all the way — a doorway's corner, not a wall — is turned
+ * into a sidestep toward that side, at most the move's own length, so the
+ * body eases round the corner into the opening. `out` holds moveCircle's
+ * result on entry and the slipped one on return; true when it slipped.
+ */
+export const slipCorner = (nav: Nav, x: number, z: number, dx: number, dz: number, r: number, out: [number, number]): boolean => {
+  const len = Math.hypot(dx, dz)
+  if (len < 1e-4) return false
+  const ux = dx / len
+  const uz = dz / len
+  const went = (out[0] - x) * ux + (out[1] - z) * uz
+  if (went >= len * 0.5) return false
+  for (const s of SLIP_STEPS) {
+    for (const side of [1, -1]) {
+      const ox = x - uz * s * side
+      const oz = z + ux * s * side
+      // The side spot must be reachable, and the move from it must go through.
+      moveCircle(nav, x, z, ox - x, oz - z, r, _slipA)
+      if (Math.hypot(_slipA[0] - ox, _slipA[1] - oz) > 0.02) continue
+      moveCircle(nav, ox, oz, dx, dz, r, _slipB)
+      if ((_slipB[0] - ox) * ux + (_slipB[1] - oz) * uz < len * 0.9) continue
+      const k = Math.min(1, len / s)
+      moveCircle(nav, x, z, (ox - x) * k + dx * 0.3, (oz - z) * k + dz * 0.3, r, out)
+      return true
+    }
+  }
+  return false
+}
+
 const _res: [number, number] = [0, 0]
 /** Rounds of push off the round things, then off the walls: a body wedged
  *  between a post and a wall slides round the post instead of staying in it,

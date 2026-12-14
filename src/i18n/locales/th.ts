@@ -35,6 +35,7 @@ export default {
   'combat': {
     // The sky shoot's clock, read out (#178): seconds left, drones to go.
     'skyClock': 'เหลือเวลา {s} วินาที โดรนอีก {n} ลำ',
+    'skyBonus': 'โบนัส',
     'tink': 'เคร้ง!',
     'getClear': 'หนีไป!',
     'lockLost': 'หลุดเป้า!',
@@ -49,9 +50,12 @@ export default {
     'autoGel': 'ใช้เจลซ่อมแล้ว!',
     'double': 'ดับเบิล!',
     'triple': 'ทริปเปิล!',
+    'mega': 'เมก้า!',
     'tooWeak': 'อ่อนเกินไป!',
     'dizzy': 'มึนงง!',
     'dodge': 'หลบ!',
+    'shieldBounce': 'กระสุนสะท้อน! หลบ!',
+    'slideMark': 'สไลด์!',
     'block': 'ป้องกัน',
     'slide': 'สไลด์',
     'fire': 'ยิง',
@@ -263,7 +267,13 @@ export default {
       'slide': 'สไลด์ออกจากวงของจอมกระทืบ',
       'clear': 'โค่นเครื่องจักรในห้องนี้',
       'gel': 'ใช้เจลซ่อม',
-      'go': 'เดินผ่านประตูที่เปิดอยู่'
+      'go': 'เดินผ่านประตูที่เปิดอยู่',
+      'next': 'ห้องถัดไป'
+    },
+    // The tutorial's cliff hall (`DrawbridgeFeature.objective`): the drone, then the kick.
+    'hall': {
+      'bridge': 'ยิงโดรนสีน้ำเงินเหนือช่องว่างให้สะพานยื่นออกมา',
+      'kick': 'ถีบกำแพงขึ้นหอคอย: หันหน้าเข้ากำแพงแล้วสไลด์'
     },
     'boss': 'โค่น{boss}',
     'kill': 'ทำลาย {target}: {n}/{total}',
@@ -282,7 +292,8 @@ export default {
     'bossDoor': 'ประตูเหล็กครูดเปิดออกช้าๆ…',
     // The sky shoot (#178): all eight drones down in time, and too slow.
     'skyClear': 'ท้องฟ้าโล่งแล้ว! +{n} โบลต์',
-    'skyFail': 'ช้าไป! โดรนกลับมาแล้ว'
+    'skyFail': 'ช้าไป! โดรนกลับมาแล้ว',
+    'skyStart': 'รอบโบนัส! ยิงโดรนทั้ง {n} ลำให้ร่วงก่อนหมดเวลา'
   },
   'interact': {
     'chest': 'เปิด',
@@ -382,6 +393,7 @@ export default {
     'cleared': 'ผ่านด่านแล้ว',
     'bossDown': 'โค่นศัตรูได้แล้ว!',
     'gameOver': 'เกมโอเวอร์!',
+    'rebooting': 'กำลังรีบูต…',
     'grandMaster': 'แกรนด์มาสเตอร์!'
   },
   'pause': {
@@ -442,6 +454,8 @@ export default {
     },
     'heroTabAria': 'Flux แอนดรอยด์นักสู้ของคุณ',
     'levelUpReady': 'เลเวลอัป!',
+    'kongSignIn': 'ลงชื่อเข้าใช้',
+    'kongSignInAria': 'ลงชื่อเข้าใช้ {portal} เพื่อให้สถิติของคุณนับในกระดานผู้นำและได้รับเหรียญตรา',
     'levels': 'เลเวล {a}–{b}',
     'story': 'ภารกิจหลัก',
     'jobs': 'งานจ้าง',
@@ -1053,6 +1067,7 @@ export default {
     'lowWe': 'พลังงานอาวุธต่ำ!',
     'trap': 'กับดักข้างหน้า ดูจังหวะดีๆ!',
     'plate': 'แผ่นกดทับ ย่องเบาๆ!',
+    'nextDoor': 'พวกมันอยู่ห้องถัดไป!',
     'objective': 'เสร็จ! ไปหาทางออกกัน',
     'exit': 'รถมารับแล้ว!',
     'levelUp': 'เลเวลอัป! เปล่งประกายเลย',

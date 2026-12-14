@@ -35,6 +35,7 @@ export default {
   'combat': {
     // The sky shoot's clock, read out (#178): seconds left, drones to go.
     'skyClock': '{s} másodperc van hátra, még {n} drón',
+    'skyBonus': 'BÓNUSZ',
     'tink': 'TINK!',
     'getClear': 'TŰNJ ONNAN!',
     'lockLost': 'CÉL ELVESZTVE!',
@@ -49,9 +50,12 @@ export default {
     'autoGel': 'Javítózselé felhasználva!',
     'double': 'DUPLA!',
     'triple': 'TRIPLA!',
+    'mega': 'MEGA!',
     'tooWeak': 'TÚL GYENGE!',
     'dizzy': 'SZÉDÜL!',
     'dodge': 'KITÉRÉS!',
+    'shieldBounce': 'A lövések lepattannak! Térj ki!',
+    'slideMark': 'CSÚSSZ!',
     'block': 'Védés',
     'slide': 'Csúszás',
     'fire': 'Tűz',
@@ -263,7 +267,13 @@ export default {
       'slide': 'Csússz ki a Dobbantó gyűrűjéből',
       'clear': 'Győzd le a gépeket ebben a teremben',
       'gel': 'Használj egy Javítózselét',
-      'go': 'Menj át a nyitott ajtón'
+      'go': 'Menj át a nyitott ajtón',
+      'next': 'Következő terem'
+    },
+    // The tutorial's cliff hall (`DrawbridgeFeature.objective`): the drone, then the kick.
+    'hall': {
+      'bridge': 'Lődd le a szakadék fölötti kék drónt, hogy kijöjjenek a hidak',
+      'kick': 'Falról rugaszkodva fel a toronyra: fordulj a falnak és csússz'
     },
     'boss': 'Győzd le: {boss}',
     'kill': 'Megsemmisítve, {target}: {n}/{total}',
@@ -282,7 +292,8 @@ export default {
     'bossDoor': 'A redőny csikorogva felnyílik…',
     // The sky shoot (#178): all eight drones down in time, and too slow.
     'skyClear': 'Tiszta az ég! +{n} csavar',
-    'skyFail': 'Túl lassú! Visszajöttek a drónok.'
+    'skyFail': 'Túl lassú! Visszajöttek a drónok.',
+    'skyStart': 'Bónuszkör! Lődd le mind a(z) {n} drónt, mielőtt lejár az idő.'
   },
   'interact': {
     'chest': 'Kinyitás',
@@ -407,6 +418,7 @@ export default {
     'cleared': 'Pálya teljesítve',
     'bossDown': 'Ellenség legyőzve!',
     'gameOver': 'Vége a játéknak!',
+    'rebooting': 'Újraindítás…',
     'grandMaster': 'Nagymester!'
   },
   'pause': {
@@ -467,6 +479,8 @@ export default {
     },
     'heroTabAria': 'Flux, a harci androidod',
     'levelUpReady': 'Szintlépés!',
+    'kongSignIn': 'Belépés',
+    'kongSignInAria': 'Lépj be a {portal}-re, hogy a statisztikáid számítsanak a ranglistákon, és jelvényeket szerezz',
     'levels': '{a}–{b}. szint',
     'story': 'Történetküldetés',
     'jobs': 'Megbízások',
@@ -1072,6 +1086,7 @@ export default {
     'lowWe': 'Fogy a fegyverenergia!',
     'trap': 'Csapda előttünk. Figyelj az időzítésre!',
     'plate': 'Nyomólap. Lábujjhegyen!',
+    'nextDoor': 'A szomszéd teremben vannak!',
     'objective': 'Kész! Most keresd meg a kijáratot.',
     'exit': 'Itt a fuvarunk!',
     'levelUp': 'Szintlépés! Ragyogsz.',

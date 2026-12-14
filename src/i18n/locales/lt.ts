@@ -35,6 +35,7 @@ export default {
   'combat': {
     // The sky shoot's clock, read out (#178): seconds left, drones to go.
     'skyClock': 'Liko sekundžių: {s}, dronų: {n}',
+    'skyBonus': 'PRIEDAS',
     'tink': 'DZIN!',
     'getClear': 'TRAUKIS!',
     'lockLost': 'TAIKINYS PRARASTAS!',
@@ -49,9 +50,12 @@ export default {
     'autoGel': 'Panaudotas remonto gelis!',
     'double': 'DVIGUBAS!',
     'triple': 'TRIGUBAS!',
+    'mega': 'MEGA!',
     'tooWeak': 'PER SILPNA!',
     'dizzy': 'APSVAIGO!',
     'dodge': 'IŠVENGTA!',
+    'shieldBounce': 'Šūviai atšoka! Išsisuk!',
+    'slideMark': 'SLYSK!',
     'block': 'Blokuoti',
     'slide': 'Slysti',
     'fire': 'Šauti',
@@ -263,7 +267,13 @@ export default {
       'slide': 'Išslysk iš Trypiko žiedo',
       'clear': 'Nugalėk mašinas šiame kambaryje',
       'gel': 'Panaudok remonto gelį',
-      'go': 'Eik pro atviras duris'
+      'go': 'Eik pro atviras duris',
+      'next': 'Kitas kambarys'
+    },
+    // The tutorial's cliff hall (`DrawbridgeFeature.objective`): the drone, then the kick.
+    'hall': {
+      'bridge': 'Numušk mėlyną droną virš prarajos, kad išsiskleistų tiltai',
+      'kick': 'Atsispirk nuo sienos į bokštą: atsisuk į sieną ir slysk'
     },
     'boss': 'Nugalėk: {boss}',
     'kill': 'Sunaikink {target}: {n}/{total}',
@@ -282,7 +292,8 @@ export default {
     'bossDoor': 'Sklendė girgždėdama atsiveria…',
     // The sky shoot (#178): all eight drones down in time, and too slow.
     'skyClear': 'Dangus švarus! +{n} varžtų',
-    'skyFail': 'Per lėtai! Dronai sugrįžo.'
+    'skyFail': 'Per lėtai! Dronai sugrįžo.',
+    'skyStart': 'Premijinis raundas! Numušk visus {n} dronus, kol nesibaigė laikas.'
   },
   'interact': {
     'chest': 'Atidaryti',
@@ -407,6 +418,7 @@ export default {
     'cleared': 'Lygis įveiktas',
     'bossDown': 'Priešas nugalėtas!',
     'gameOver': 'Žaidimas baigtas!',
+    'rebooting': 'Paleidžiama iš naujo…',
     'grandMaster': 'Didysis meistras!'
   },
   'pause': {
@@ -467,6 +479,8 @@ export default {
     },
     'heroTabAria': 'Flux, tavo kovinis androidas',
     'levelUpReady': 'Naujas lygis!',
+    'kongSignIn': 'Prisijungti',
+    'kongSignInAria': 'Prisijunk prie {portal}, kad tavo statistika būtų skaičiuojama lyderių lentelėse ir gautum ženklelius',
     'levels': 'Lyg. {a}–{b}',
     'story': 'Siužeto misija',
     'jobs': 'Darbai',
@@ -1072,6 +1086,7 @@ export default {
     'lowWe': 'Baigiasi ginklo energija!',
     'trap': 'Priekyje spąstai. Stebėk laiką!',
     'plate': 'Slėgio plokštė. Ant pirštų galų!',
+    'nextDoor': 'Jie gretimame kambaryje!',
     'objective': 'Atlikta! Dabar surask išėjimą.',
     'exit': 'Mūsų transportas atvyko!',
     'levelUp': 'Naujas lygis! Tu spindi.',

@@ -27,12 +27,27 @@ const PLANKS = 14
 const CHIPS = 12
 const GRAVITY = 16
 
+/** A fracture face's fresh stone, lighter than the weathered rest. */
+const STONE_FRESH = new Color('#bdb6a8')
+
 /** A stone painted lighter on top, darker below (reads as a lit rock under
- *  the toon ramp). `paintBy` reads each returned colour at once, so one
- *  scratch colour serves every vertex. */
-const stoneGeo = (r: number, seed: number): BufferGeometry => {
+ *  the toon ramp), its fracture faces (cut in from the ball: nearer the
+ *  middle) paler, fresh stone, and a fine mottle over it all. `paintBy`
+ *  reads each returned colour at once, so one scratch colour serves every
+ *  vertex. */
+export const stoneGeo = (r: number, seed: number): BufferGeometry => {
   const c = new Color()
-  return paintBy(rock(r, seed), (_x, y) => c.copy(STONE_LOW).lerp(STONE_TOP, Math.min(1, Math.max(0, 0.5 + y / (1.6 * r)))))
+  const g = rock(r, seed)
+  const pos = g.attributes.position!
+  let far = 0
+  for (let i = 0; i < pos.count; i++) far = Math.max(far, Math.hypot(pos.getX(i), pos.getY(i) / 0.86, pos.getZ(i)))
+  return paintBy(g, (x, y, z) => {
+    c.copy(STONE_LOW).lerp(STONE_TOP, Math.min(1, Math.max(0, 0.5 + y / (1.6 * r))))
+    const fresh = Math.min(1, Math.max(0, (1 - Math.hypot(x, y / 0.86, z) / far) * 5))
+    c.lerp(STONE_FRESH, fresh * 0.45)
+    const mottle = Math.sin(x * 41 + seed) * Math.sin(y * 37) * Math.sin(z * 43 + seed * 2)
+    return c.multiplyScalar(1 + mottle * 0.07)
+  })
 }
 
 interface Stone {

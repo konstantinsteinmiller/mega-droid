@@ -17,18 +17,18 @@ itself, so a new line shows up here as missing until it is voiced.
 
 | Who | Lines | EN voiced | DE voiced | ES voiced | ZH voiced | FR voiced |
 | --- | --- | --- | --- | --- | --- | --- |
-| Atlas | 223 | 223 | 223 | 223 | 223 | 223 |
+| Atlas | 224 | 224 | 224 | 224 | 224 | 224 |
 | Vex | 33 | 33 | 33 | 33 | 33 | 33 |
 | Flux | 45 | 45 | 45 | 45 | 45 | 45 |
 | Gauss | 2 | 2 | 2 | 2 | 2 | 2 |
 | Pip | 56 | 56 | 56 | 56 | 56 | 56 |
-| **All** | **359** | **359** | **359** | **359** | **359** | **359** |
+| **All** | **360** | **360** | **360** | **360** | **360** | **360** |
 
 ## Missing (0)
 
 Nothing: every line has its recordings.
 
-## Every line (359)
+## Every line (360)
 
 | File | Who | Plays when | English | German | Spanish | Chinese | French | EN | DE | ES | ZH | FR |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -81,6 +81,7 @@ Nothing: every line has its recordings.
 | `atlas_lowWe` | Atlas | Special weapon energy under 20 % | Weapon energy's low! | Waffenenergie wird knapp! | ¡Poca energía de arma! | 武器能量不足！ | Énergie d'arme faible ! | elevenlabs | elevenlabs | chatterbox | chatterbox | chatterbox |
 | `atlas_trap` | Atlas | A corridor trap ahead (flame jet, blade) | Trap ahead. Watch the timing! | Falle voraus. Achte aufs Timing! | Trampa adelante. ¡Ojo al ritmo! | 前方陷阱，注意时机！ | Piège devant. Attention au timing ! | elevenlabs | elevenlabs | chatterbox | chatterbox | chatterbox |
 | `atlas_plate` | Atlas | A pressure plate ahead | Pressure plate. Tiptoe! | Druckplatte. Auf Zehenspitzen! | Placa de presión. ¡De puntillas! | 压力板，踮起脚尖！ | Plaque de pression. Sur la pointe des pieds ! | elevenlabs | elevenlabs | chatterbox | chatterbox | chatterbox |
+| `atlas_nextDoor` | Atlas | The tutorial room Flux stands in is empty: the machines are in the next room | They're next door! | Die sind nebenan! | ¡Están en la sala de al lado! | 它们在隔壁房间！ | Ils sont à côté ! | elevenlabs | elevenlabs | chatterbox | chatterbox | chatterbox |
 | `atlas_exit` | Atlas | The exit drone arrives | Our ride's here! | Unser Taxi ist da! | ¡Llegó nuestro transporte! | 接我们的来了！ | Notre navette est là ! | elevenlabs | elevenlabs | chatterbox | chatterbox | chatterbox |
 | `atlas_levelUp` | Atlas | Flux levels up mid-mission | Level up! You're shining. | Level-Up! Du strahlst ja richtig. | ¡Nuevo nivel! Estás brillando. | 升级啦！你在闪闪发光。 | Nouveau niveau ! Tu brilles. | elevenlabs | elevenlabs | chatterbox | chatterbox | chatterbox |
 | `atlas_idle_1` | Atlas | Small talk in a quiet stretch | Beep. Just checking in. | Piep. Alles klar bei dir? | Bip. Solo pasaba a saludar. | 哔。来看看你。 | Bip. Je viens aux nouvelles. | elevenlabs | elevenlabs | chatterbox | chatterbox | chatterbox |

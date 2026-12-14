@@ -35,6 +35,7 @@ export default {
   'combat': {
     // The sky shoot's clock, read out (#178): seconds left, drones to go.
     'skyClock': '{s} sekunder igjen, {n} droner til',
+    'skyBonus': 'BONUS',
     'tink': 'PLING!',
     'getClear': 'KOM DEG UNNA!',
     'lockLost': 'MÅL TAPT!',
@@ -49,9 +50,12 @@ export default {
     'autoGel': 'Reparasjonsgel brukt!',
     'double': 'DOBBEL!',
     'triple': 'TRIPPEL!',
+    'mega': 'MEGA!',
     'tooWeak': 'FOR SVAKT!',
     'dizzy': 'SVIMMEL!',
     'dodge': 'UNNVIKT!',
+    'shieldBounce': 'Skuddene spretter av! Unngå!',
+    'slideMark': 'SKLI!',
     'block': 'Blokker',
     'slide': 'Skli',
     'fire': 'Skyt',
@@ -263,7 +267,13 @@ export default {
       'slide': 'Skli ut av Stamperens ring',
       'clear': 'Beseir maskinene i rommet',
       'gel': 'Bruk en Reparasjonsgel',
-      'go': 'Gå gjennom den åpne døren'
+      'go': 'Gå gjennom den åpne døren',
+      'next': 'Neste rom'
+    },
+    // The tutorial's cliff hall (`DrawbridgeFeature.objective`): the drone, then the kick.
+    'hall': {
+      'bridge': 'Skyt ned den blå dronen over kløfta for å kjøre ut broene',
+      'kick': 'Veggspark opp i et tårn: snu deg mot veggen og skli'
     },
     'boss': 'Beseir {boss}',
     'kill': 'Ødelegg {target}: {n}/{total}',
@@ -282,7 +292,8 @@ export default {
     'bossDoor': 'Porten knirker opp…',
     // The sky shoot (#178): all eight drones down in time, and too slow.
     'skyClear': 'Himmelen er ryddet! +{n} bolter',
-    'skyFail': 'For treg! Dronene er tilbake.'
+    'skyFail': 'For treg! Dronene er tilbake.',
+    'skyStart': 'Bonusrunde! Skyt ned alle {n} dronene før tiden renner ut.'
   },
   'interact': {
     'chest': 'Åpne',
@@ -407,6 +418,7 @@ export default {
     'cleared': 'Brett fullført',
     'bossDown': 'Fienden beseiret!',
     'gameOver': 'Game Over!',
+    'rebooting': 'Starter på nytt…',
     'grandMaster': 'Stormester!'
   },
   'pause': {
@@ -467,6 +479,8 @@ export default {
     },
     'heroTabAria': 'Flux, kampandroiden din',
     'levelUpReady': 'Nytt nivå!',
+    'kongSignIn': 'Logg inn',
+    'kongSignInAria': 'Logg inn på {portal} så statistikken din teller på topplistene og du kan tjene merker',
     'levels': 'Nv. {a}–{b}',
     'story': 'Historieoppdrag',
     'jobs': 'Jobber',
@@ -1072,6 +1086,7 @@ export default {
     'lowWe': 'Lite våpenenergi!',
     'trap': 'Felle foran. Pass på timingen!',
     'plate': 'Trykkplate. På tå!',
+    'nextDoor': 'De er i rommet ved siden av!',
     'objective': 'Ferdig! Finn utgangen nå.',
     'exit': 'Skyssen er her!',
     'levelUp': 'Nytt nivå! Du stråler.',

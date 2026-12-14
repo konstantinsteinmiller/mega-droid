@@ -35,6 +35,7 @@ export default {
   'combat': {
     // The sky shoot's clock, read out (#178): seconds left, drones to go.
     'skyClock': 'Atlicis sekunžu: {s}, dronu: {n}',
+    'skyBonus': 'BONUSS',
     'tink': 'DZINK!',
     'getClear': 'BĒDZ!',
     'lockLost': 'MĒRĶIS ZAUDĒTS!',
@@ -49,9 +50,12 @@ export default {
     'autoGel': 'Izmantots remonta gels!',
     'double': 'DUBULTS!',
     'triple': 'TRĪSKĀRŠS!',
+    'mega': 'MEGA!',
     'tooWeak': 'PĀRĀK VĀJŠ!',
     'dizzy': 'APDULLIS!',
     'dodge': 'IZVAIRĪTIES!',
+    'shieldBounce': 'Šāvieni atlec! Izvairies!',
+    'slideMark': 'SLĪDI!',
     'block': 'Bloks',
     'slide': 'Slīdiens',
     'fire': 'Šaut',
@@ -263,7 +267,13 @@ export default {
       'slide': 'Izslīdi no Mīdītāja gredzena',
       'clear': 'Uzveic mašīnas šajā telpā',
       'gel': 'Izmanto remonta gelu',
-      'go': 'Ej cauri atvērtajām durvīm'
+      'go': 'Ej cauri atvērtajām durvīm',
+      'next': 'Nākamā telpa'
+    },
+    // The tutorial's cliff hall (`DrawbridgeFeature.objective`): the drone, then the kick.
+    'hall': {
+      'bridge': 'Notriec zilo dronu virs aizas, lai izbīdītos tilti',
+      'kick': 'Atsperies pret sienu tornī: pagriezies pret sienu un slīdi'
     },
     'boss': 'Uzveic bosu: {boss}',
     'kill': 'Iznīcini {target}: {n}/{total}',
@@ -282,7 +292,8 @@ export default {
     'bossDoor': 'Vārti čīkstot atveras…',
     // The sky shoot (#178): all eight drones down in time, and too slow.
     'skyClear': 'Debesis tīras! +{n} skrūves',
-    'skyFail': 'Par lēnu! Droni ir atpakaļ.'
+    'skyFail': 'Par lēnu! Droni ir atpakaļ.',
+    'skyStart': 'Bonusa raunds! Notriec visus {n} dronus, pirms beidzas laiks.'
   },
   'interact': {
     'chest': 'Atvērt',
@@ -407,6 +418,7 @@ export default {
     'cleared': 'Līmenis pabeigts',
     'bossDown': 'Ienaidnieks uzveikts!',
     'gameOver': 'Spēle beigusies!',
+    'rebooting': 'Restartē…',
     'grandMaster': 'Lielmeistars!'
   },
   'pause': {
@@ -467,6 +479,8 @@ export default {
     },
     'heroTabAria': 'Flux, tavs kaujas androīds',
     'levelUpReady': 'Jauns līmenis!',
+    'kongSignIn': 'Pieteikties',
+    'kongSignInAria': 'Piesakies {portal}, lai tava statistika tiktu skaitīta līderu tabulās un tu nopelnītu nozīmītes',
     'levels': 'Līm. {a}–{b}',
     'story': 'Stāsta misija',
     'jobs': 'Darbi',
@@ -1072,6 +1086,7 @@ export default {
     'lowWe': 'Maz ieroča enerģijas!',
     'trap': 'Priekšā slazds. Seko laikam!',
     'plate': 'Spiediena plāksne. Uz pirkstgaliem!',
+    'nextDoor': 'Viņi ir blakus telpā!',
     'objective': 'Gatavs! Tagad atrodi izeju.',
     'exit': 'Mūsu transports ir klāt!',
     'levelUp': 'Jauns līmenis! Tu mirdzi.',

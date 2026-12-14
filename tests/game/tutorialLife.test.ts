@@ -20,7 +20,7 @@ const { createNav } = await import('@/game/world/nav')
 const { CELL, WALL_H } = await import('@/game/world/levelGen')
 const { planWalkthrough, ambushSpots, AMBUSH_ANGLES } = await import('@/game/sim/walkthrough')
 const life = await import('@/game/sim/tutorialLife')
-const { TutorialLife, chainStamp, nextPerch, camKey, VISOR_KEY, CAM_ROOMS, WAVE_SIZES } = life
+const { TutorialLife, chainStamp, nextPerch, camKey, VISOR_KEY, CAM_ROOMS, WAVE_SIZES, KILL_CHAIN_GAP, CAM_DARTS, CAM_DAZED, SCOUT_QUIET, SCOUT_FROM, SCOUT_MAX, SCOUT_GAP, quietAfter } = life
 type Enemy = import('@/game/sim/world').Enemy
 const { Scene } = await import('three')
 
@@ -35,7 +35,7 @@ const host = (seen = new Set<string>()) => {
   const p0 = map.start
   const h = {
     scene: new Scene(),
-    fx: { emit: () => { calls.blinks++ }, sparks: () => {}, burst: () => {}, ring: () => {} } as never,
+    fx: { emit: () => { calls.blinks++ }, sparks: () => {}, burst: () => {}, ring: () => {}, flash: () => {}, orbBurst: () => {} } as never,
     map, nav, enemies,
     player: { x: p0.x, y: 0, z: p0.z, yaw: 0, pitch: 0 },
     enemyLevel: 1,
@@ -55,11 +55,18 @@ const host = (seen = new Set<string>()) => {
 }
 
 describe('the tutorial life: pure helpers', () => {
-  it('chains quick kills: nothing for the first, DOUBLE, then TRIPLE', () => {
+  it('chains quick kills: nothing for the first, DOUBLE, TRIPLE, then MEGA', () => {
     expect(chainStamp(1)).toBeNull()
     expect(chainStamp(2)).toBe('combat.double')
     expect(chainStamp(3)).toBe('combat.triple')
-    expect(chainStamp(5)).toBe('combat.triple')
+    expect(chainStamp(4)).toBe('combat.mega')
+    expect(chainStamp(7)).toBe('combat.mega')
+  })
+
+  it('dead air counts up only while nothing goes on in the same room', () => {
+    expect(quietAfter(3, 0.5, false, false)).toBe(3.5)
+    expect(quietAfter(3, 0.5, true, false)).toBe(0)
+    expect(quietAfter(3, 0.5, false, true)).toBe(0)
   })
 
   it('a looked-at cam darts to the corner farthest off the aim, never its own', () => {
@@ -116,8 +123,109 @@ describe('the tutorial life: reward waves', () => {
       L.update(0.3, false)
     }
     expect(calls.stamps).toEqual(['combat.double', 'combat.triple'])
-    expect(calls.pickups).toBe(10)
+    // The fountain (10) and the third kill's chain burst (4).
+    expect(calls.pickups).toBe(14)
     L.dispose()
+  })
+})
+
+describe('the tutorial life: every kill chains (Event-Analysis 2.3.1)', () => {
+  const machine = (): Enemy => ({ id: Math.random(), kind: 'heli', x: 0, y: 0, z: 0, state: 'dead', def: {} }) as unknown as Enemy
+
+  it('plain machines killed close together stamp DOUBLE, TRIPLE, MEGA; a pause starts over', () => {
+    const { h, calls } = host()
+    const L = new TutorialLife(h, plan.path, false)
+    for (let k = 0; k < 4; k++) {
+      L.onKill(machine())
+      L.update(KILL_CHAIN_GAP * 0.5, false)
+    }
+    expect(calls.stamps).toEqual(['combat.double', 'combat.triple', 'combat.mega'])
+    L.update(KILL_CHAIN_GAP + 0.1, false)
+    L.onKill(machine())
+    expect(calls.stamps).toHaveLength(3)
+    L.dispose()
+  })
+
+  it('a spy cam caught is no link in the chain', () => {
+    const { h, calls, enemies } = host()
+    const L = new TutorialLife(h, plan.path, false)
+    L.update(0.016, true)
+    for (const e of [...enemies].slice(0, 3)) {
+      e.state = 'dead'
+      L.onKill(e)
+    }
+    expect(calls.stamps).toEqual([])
+    L.dispose()
+  })
+})
+
+describe('the tutorial life: scouts on dead air (Event-Analysis 2.3.1)', () => {
+  const stand = (h: ReturnType<typeof host>['h'], k: number) => {
+    const r = map.rooms[plan.path[k]!]!
+    h.player.x = (r.x0 + r.w / 2) * CELL
+    h.player.z = (r.z0 + r.h / 2) * CELL
+    h.player.yaw = 0
+  }
+  const run = (L: InstanceType<typeof TutorialLife>, secs: number) => {
+    for (let t = 0; t < secs; t += 0.25) L.update(0.25, true)
+  }
+
+  it('quiet long enough in a room of the walk: one bonus scout, in that room, in front of Flux, awake', () => {
+    const { h, enemies } = host(new Set(CAM_ROOMS.map(k => camKey(k))))
+    const L = new TutorialLife(h, plan.path, false)
+    stand(h, 1)
+    run(L, Math.max(SCOUT_FROM, SCOUT_QUIET) - 1)
+    expect(enemies.filter(e => e.bonus)).toHaveLength(0)
+    run(L, 2)
+    const s = enemies.filter(e => e.bonus)
+    expect(s).toHaveLength(1)
+    const e = s[0]!
+    expect(e.maxHp).toBe(1)
+    expect(e.awake).toBe(true)
+    expect(roomOf(e.x, e.z)).toBe(plan.path[1])
+    // In front: along his view (yaw 0 looks down -z).
+    const ahead = -(e.x - h.player.x) * Math.sin(h.player.yaw) - (e.z - h.player.z) * Math.cos(h.player.yaw)
+    expect(ahead).toBeGreaterThan(0)
+    L.dispose()
+  })
+
+  it('a machine awake near him is no dead air; a kill starts the count over', () => {
+    const { h, enemies } = host(new Set(CAM_ROOMS.map(k => camKey(k))))
+    const L = new TutorialLife(h, plan.path, false)
+    stand(h, 1)
+    const foe = { id: 1, kind: 'grunt', x: h.player.x + 3, z: h.player.z, y: 0, awake: true, state: 'engage', def: {} } as unknown as Enemy
+    enemies.push(foe)
+    run(L, SCOUT_FROM + SCOUT_QUIET + 4)
+    expect(enemies.filter(e => e.bonus)).toHaveLength(0)
+    L.dispose()
+  })
+
+  it('never more than SCOUT_MAX a run, SCOUT_GAP apart, and none off the walk', () => {
+    const { h, enemies } = host(new Set(CAM_ROOMS.map(k => camKey(k))))
+    const L = new TutorialLife(h, plan.path, false)
+    stand(h, 1)
+    run(L, SCOUT_FROM + SCOUT_QUIET + 1)
+    expect(enemies.filter(e => e.bonus)).toHaveLength(1)
+    // The scout down; the next quiet spell inside the gap brings none.
+    for (const e of enemies.filter(e => e.bonus)) { e.state = 'dead'; e.awake = false; L.onKill(e) }
+    run(L, SCOUT_GAP - SCOUT_QUIET - 3)
+    expect(enemies.filter(e => e.bonus)).toHaveLength(1)
+    for (let k = 0; k < 10; k++) {
+      run(L, SCOUT_GAP + 1)
+      for (const e of enemies.filter(e => e.bonus && e.state !== 'dead')) { e.state = 'dead'; e.awake = false; L.onKill(e) }
+    }
+    expect(enemies.filter(e => e.bonus)).toHaveLength(SCOUT_MAX)
+    L.dispose()
+    // Off the walk (the hidden way's room): never.
+    const off = host(new Set(CAM_ROOMS.map(k => camKey(k))))
+    const L2 = new TutorialLife(off.h, plan.path, false)
+    const hidden = map.rooms.findIndex((_, i) => !plan.path.includes(i) && i !== map.rooms.length - 1)
+    const r = map.rooms[hidden]!
+    off.h.player.x = (r.x0 + r.w / 2) * CELL
+    off.h.player.z = (r.z0 + r.h / 2) * CELL
+    run(L2, SCOUT_FROM + SCOUT_QUIET + 4)
+    expect(off.enemies.filter(e => e.bonus)).toHaveLength(0)
+    L2.dispose()
   })
 })
 
@@ -188,6 +296,38 @@ describe('the tutorial life: spy cams', () => {
     const z0 = cam.z
     for (let k = 0; k < 30; k++) L.update(0.05, true)
     expect(Math.hypot(cam.x - x0, cam.z - z0)).toBeGreaterThan(2)
+    L.dispose()
+  })
+
+  it('tires after CAM_DARTS darts: hangs dazed on its perch, looked at or not, then darts again', () => {
+    const { h, enemies } = host()
+    const L = new TutorialLife(h, plan.path, false)
+    L.update(0.016, true)
+    const cam = enemies[0]!
+    const r = map.rooms[plan.path[0]!]!
+    h.player.x = (r.x0 + r.w / 2) * CELL
+    h.player.z = (r.z0 + r.h / 2) * CELL
+    const look = () => { h.player.yaw = Math.atan2(-(cam.x - h.player.x), -(cam.z - h.player.z)) }
+    // Chase it with the crosshair: it darts, and darts, and then tires.
+    const c = (L as unknown as { cams: Array<{ e: Enemy; darts: number; dazed: number }> }).cams.find(k => k.e === cam)!
+    let darts = 0
+    let prev = 0
+    for (let t = 0; t < 20 && c.dazed <= 0; t += 0.05) {
+      look()
+      L.update(0.05, true)
+      if (c.darts > prev) darts++
+      prev = c.darts
+    }
+    expect(darts).toBe(CAM_DARTS)
+    expect(c.dazed).toBeGreaterThan(0)
+    // Dazed: stared at, it stays put for most of CAM_DAZED…
+    const x0 = cam.x
+    const z0 = cam.z
+    for (let t = 0; t < CAM_DAZED - 0.7; t += 0.05) { look(); L.update(0.05, true) }
+    expect(Math.hypot(cam.x - x0, cam.z - z0)).toBeLessThan(0.01)
+    // …and then it is off again.
+    for (let t = 0; t < 1.5; t += 0.05) { look(); L.update(0.05, true) }
+    expect(Math.hypot(cam.x - x0, cam.z - z0)).toBeGreaterThan(1)
     L.dispose()
   })
 

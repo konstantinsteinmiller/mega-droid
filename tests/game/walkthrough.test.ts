@@ -932,6 +932,14 @@ describe('goal: where the floor trail leads next', () => {
     r.host.player.x = p.x
     r.host.player.z = p.z
   }
+  /** The chest from another room: its room's way in first, then the chest once
+   *  in it (playtest 2026-12-14: no pin through walls on a thing next door). */
+  const chestDoorFirst = (r: Rig) => {
+    const k = r.plan.gates.findIndex(g => g.steps.includes('chest' as never))
+    expect(goal(r)).toEqual(entry(r, k))
+    standAt(r, r.chest!)
+    expect(goal(r)).toEqual(at('chest', r.chest!))
+  }
 
   it('walks the tutorial in order: drone, Hardhat, crate, door, Trooper, Stomper, gel plate, chest, boss shutter', () => {
     const r = makeWalk(tutorialMap(), { gel: true })
@@ -1005,7 +1013,7 @@ describe('goal: where the floor trail leads next', () => {
     r.s.gelOver = true
     run(r, 0.1)
     // The chest; once open, the boss shutter's cell, then the mission's objective.
-    expect(goal(r)).toEqual(at('chest', r.chest))
+    chestDoorFirst(r)
     r.chests[0]!.opened = true
     run(r, 0.1)
     expect(goal(r)).toEqual(exit(r, 4))
@@ -1090,7 +1098,7 @@ describe('goal: where the floor trail leads next', () => {
     expect(goal(r)).toEqual(exit(r, 4))
     run(r, 1)
     expect(r.walk.passed).toBe(5)
-    expect(goal(r)).toEqual(at('chest', r.chest))
+    chestDoorFirst(r)
   })
 
   it('after a resume: from the restored gate on, the plate first while its corridor is armed', () => {
@@ -1116,7 +1124,7 @@ describe('goal: where the floor trail leads next', () => {
     const d = makeWalk(tutorialMap(), { gel: true })
     d.walk.restore({ gate: 4, crate: true, block: true, slide: true, gel: true, gelDone: true })
     d.walk.start()
-    expect(goal(d)).toEqual(at('chest', d.chest))
+    chestDoorFirst(d)
     // …gone off, no gel used yet: the gel lesson has the moment again.
     const f = makeWalk(tutorialMap(), { gel: true })
     f.walk.restore({ gate: 4, crate: true, block: true, slide: true, gel: true })

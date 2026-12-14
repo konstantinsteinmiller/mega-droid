@@ -101,6 +101,8 @@ export type WalkGoalKind =
   | 'chest'
   /** The gel corridor's pressure plate. */
   | 'plate'
+  /** The gap lesson's take-off arrow (walk on over the edge from there). */
+  | 'gap'
   /** The room is done: its door out. */
   | 'door'
   /** Past the last gate: the mission's own objective (the boss shutter). */
@@ -123,7 +125,7 @@ export interface WalkSave extends WalkthroughSave {
 }
 
 /** The objective card's line during the walkthrough (`objective.walk.<id>`). */
-export type WalkObjective = 'charge' | 'crate' | 'block' | 'gap' | 'chest' | 'slide' | 'clear' | 'gel' | 'go'
+export type WalkObjective = 'charge' | 'crate' | 'block' | 'gap' | 'chest' | 'slide' | 'clear' | 'gel' | 'go' | 'next'
 
 /** What a held walkthrough door waits on: its room's step, or the gel
  *  corridor's gel (`Walkthrough.needAt`). */
@@ -372,7 +374,8 @@ export const roomEmpty = (enemies: readonly Enemy[], room: number): boolean => {
   if (keyed) return false
   for (let k = 0; k < enemies.length; k++) {
     const e = enemies[k]!
-    if (e.room === room && e.state !== 'dead' && !e.boss && !e.fixture) return false
+    // A bonus (a reward wave, a scout) or an optional machine never holds a door.
+    if (e.room === room && e.state !== 'dead' && !e.boss && !e.fixture && !e.bonus && !e.optional) return false
   }
   return true
 }
@@ -438,6 +441,9 @@ export interface WalkHost {
   /** A gate opened: its room, how (its lesson done, or waived), and the
    *  seconds since Flux first stood in it (the playtest's lesson rows). */
   gatePassed?(room: number, waived: boolean, seconds: number): void
+  /** The gap lesson's take-off arrow, where the marker stands until the gap
+   *  is crossed (optional: a host without it shows no marker in the room). */
+  readonly gapTakeoff?: { readonly x: number; readonly z: number } | null
   /** false: no lesson is ever waived (each gate's own condition, tested over
    *  minutes). Left out: waived (`LESSON_WAIVE_BY`). */
   waive?: boolean
@@ -527,7 +533,10 @@ export class Walkthrough {
    * 2026-10-06: "Defeat Scrapper" for the whole tutorial told nobody what the
    * door waited for). The goal marker's order: the gel first, then the gate's
    * first unfinished step, a room's machines before its own lesson; 'go' when
-   * the way on is open (walk on to the next door).
+   * the way on is open (walk on to the next door). 'next' while what the step
+   * needs is in another room than Flux (playtest 2026-12-14: "Defeat the
+   * machines in this room" in an empty room, and the start pad naming a drone
+   * 25 m away behind walls): the marker is on the way in (`goal`).
    */
   objective(): WalkObjective | null {
     if (!this.active) return null
@@ -535,13 +544,21 @@ export class Walkthrough {
     if (this.gel === 'armed') return 'go'
     const g = this.plan.gates[this.gate]!
     const clear = roomEmpty(this.h.enemies, g.room)
+    const here = roomAt(this.h.map, this.h.player.x, this.h.player.z)
     for (const s of g.steps) {
       if (this.done(s, clear)) continue
-      if (s === 'charge' || s === 'chest') return s
+      if (s === 'charge' || s === 'chest') return this.subjectRoom(s, g.room) === here ? s : 'next'
+      if (here !== g.room) return 'next'
       if (!clear) return 'clear'
       return s === 'rest' ? 'gel' : s
     }
     return 'go'
+  }
+
+  /** The room of a step's subject: the training drone's, the chest's, else the gate's. */
+  private subjectRoom(s: 'charge' | 'chest', room: number): number {
+    const at = s === 'charge' ? this.h.lessons.droneAt : this.chest
+    return at ? roomAt(this.h.map, at.x, at.z) : room
   }
 
   /** Until every gate before the boss is passed. */
@@ -961,10 +978,13 @@ export class Walkthrough {
       if (this.done(s, clear)) continue
       if (s === 'charge') {
         const d = h.lessons.droneAt
+        // In another room: the way in first (the pin through walls helped nobody).
+        if (d && this.subjectRoom('charge', g.room) !== roomAt(h.map, h.player.x, h.player.z) && !inRoom) return this.aimEntry()
         return d ? this.aim(d.x, d.z, 'drone') : null
       }
       if (s === 'chest') {
         const c = this.chest
+        if (c && this.subjectRoom('chest', g.room) !== roomAt(h.map, h.player.x, h.player.z) && !inRoom) return this.aimEntry()
         return c ? this.aim(c.x, c.z, 'chest') : null
       }
       // Every other step waits on the room's machines first.
@@ -977,6 +997,8 @@ export class Walkthrough {
         const c = h.lessons.crateAt
         if (c) return this.aim(c.x, c.z, 'crate')
       }
+      // The gap: its take-off arrow, from in the room and from outside it.
+      if (s === 'gap' && h.gapTakeoff) return this.aim(h.gapTakeoff.x, h.gapTakeoff.z, 'gap')
       // Quiet, the lesson (the crate, a stand-in) moves in once the player is in.
       return inRoom ? null : this.aimEntry()
     }
@@ -1007,7 +1029,7 @@ export class Walkthrough {
     let bestD = Infinity
     for (let k = 0; k < enemies.length; k++) {
       const e = enemies[k]!
-      if (e.room !== room || e.state === 'dead' || e.boss || (keyed && !e.opensBridge)) continue
+      if (e.room !== room || e.state === 'dead' || e.boss || e.bonus || e.optional || (keyed && !e.opensBridge)) continue
       const d = (e.x - player.x) ** 2 + (e.z - player.z) ** 2
       // Inside its room, or close to Flux: never a trail back through finished rooms.
       if (roomAt(this.h.map, e.x, e.z) !== room && d > FOLLOW_NEAR * FOLLOW_NEAR) continue

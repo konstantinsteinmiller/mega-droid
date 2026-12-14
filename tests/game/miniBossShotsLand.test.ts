@@ -63,7 +63,13 @@ const arena = (sector: 'drill' | 'neon', dist: number, answer: 'hit' | 'block', 
       return o.blockable ? answer : 'hit'
     }
   } as unknown as World & CombatHost
+  // Built outside the seeded stream, which then starts afresh: three.js draws
+  // an id from Math.random for every geometry the system builds (its stones,
+  // its fx), so a remodelled stone shifted every random choice the mini-boss
+  // makes after it (2026-12-14, the golem's new rock).
+  vi.spyOn(Math, 'random').mockImplementation(mulberry32(0x5eed))
   const c = new CombatSystem(w)
+  vi.spyOn(Math, 'random').mockImplementation(mulberry32(seed * 7919 + 17))
   w.fireEnemyShot = (src, x, y, z, dx, dy, dz, sp, dmg) => { shots.push(dmg); c.spawnEnemyShot(src, x, y, z, dx, dy, dz, sp, dmg) }
   startMiniBoss(e)
   const run = (s: number): void => {
@@ -77,12 +83,15 @@ const arena = (sector: 'drill' | 'neon', dist: number, answer: 'hit' | 'block', 
 }
 
 describe('the Burrow Wyrm\'s spit reaches Flux (Drill challenge)', () => {
+  // Eight runs: it spits about once in 14 s, sometimes not at all, and four
+  // made "more than two fans" a coin toss.
+  const SEEDS = [1, 2, 3, 4, 5, 6, 7, 8]
   // (The room is 18 m across: 7 m east of its spot is still on its floor.)
   for (const dist of [3, 5, 7]) {
     it(`standing ${dist} m off, unblocked: its rocks hit him in full, as blockable shots`, () => {
       let volleys = 0
       let landed = 0
-      for (const seed of [1, 2, 3, 4]) {
+      for (const seed of SEEDS) {
         const a = arena('drill', dist, 'hit', seed)
         a.run(14)
         const spit = a.hits.filter(h => h.kind === 'shot')
@@ -94,7 +103,7 @@ describe('the Burrow Wyrm\'s spit reaches Flux (Drill challenge)', () => {
         }
         vi.restoreAllMocks()
       }
-      expect(volleys).toBeGreaterThan(2)
+      expect(volleys).toBeGreaterThan(SEEDS.length / 2)
       // Every fan he stands in front of lands at least one rock on him.
       expect(landed).toBeGreaterThanOrEqual(volleys)
     })
@@ -103,7 +112,7 @@ describe('the Burrow Wyrm\'s spit reaches Flux (Drill challenge)', () => {
   it('blocked: the rocks still come to his shield (and are spent on it)', () => {
     let landed = 0
     let fired = 0
-    for (const seed of [1, 2, 3, 4]) {
+    for (const seed of SEEDS) {
       const a = arena('drill', 5, 'block', seed)
       a.run(14)
       fired += a.shots.length
@@ -111,7 +120,9 @@ describe('the Burrow Wyrm\'s spit reaches Flux (Drill challenge)', () => {
       vi.restoreAllMocks()
     }
     expect(fired).toBeGreaterThan(0)
-    expect(landed).toBeGreaterThan(fired / SPIT_N)
+    // Every fan reaches the shield, as every fan reaches him unblocked (one
+    // rock of the five at 5 m, measured over 16 runs both ways).
+    expect(landed).toBeGreaterThanOrEqual(fired / SPIT_N)
     // Spent on the shield: no rock reaches him twice.
     expect(landed).toBeLessThanOrEqual(fired)
   })

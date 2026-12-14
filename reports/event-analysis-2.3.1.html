@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Mega Droid 2.3.1 — the first 3 minutes</title>
+<style>
+  :root { --bg:#0f1830; --card:#17223f; --ink:#e8eefc; --mute:#9fb0d6; --blue:#4da3ff; --red:#ff6b6b; --amber:#ffc24d; --green:#5fd68a; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:15px/1.55 system-ui, Segoe UI, sans-serif; color:var(--ink);
+         background: var(--bg) repeating-linear-gradient(0deg, transparent 0 39px, #ffffff10 39px 40px),
+                     repeating-linear-gradient(90deg, transparent 0 39px, #ffffff10 39px 40px); }
+  main { max-width: 1060px; margin: 0 auto; padding: 32px 20px 80px; }
+  h1 { font-size: 28px; margin: 0 0 4px; }
+  h2 { font-size: 20px; margin: 36px 0 12px; border-bottom: 2px solid var(--blue); padding-bottom: 6px; }
+  h3 { font-size: 16px; margin: 18px 0 6px; }
+  .sub { color: var(--mute); margin-bottom: 20px; }
+  .card { background: var(--card); border-radius: 12px; padding: 16px 20px; margin: 12px 0; box-shadow: 0 2px 10px #0006; }
+  .tldr li { margin: 6px 0; }
+  .kpis { display:grid; grid-template-columns: repeat(auto-fit, minmax(170px,1fr)); gap: 12px; }
+  .kpi { background: var(--card); border-radius: 12px; padding: 14px; }
+  .kpi b { display:block; font-size: 26px; }
+  .kpi span { color: var(--mute); font-size: 13px; }
+  table { width:100%; border-collapse: collapse; font-size: 14px; }
+  th, td { text-align:left; padding: 6px 8px; border-bottom: 1px solid #ffffff1a; }
+  th { color: var(--mute); font-weight: 600; }
+  td.n { text-align:right; font-variant-numeric: tabular-nums; }
+  td.w { width: 34%; }
+  .bar { height: 14px; background: var(--blue); border-radius: 3px; }
+  .bar.red { background: var(--red); } .bar.amber { background: var(--amber); } .bar.green { background: var(--green); }
+  .tag { display:inline-block; font-size: 12px; padding: 1px 8px; border-radius: 99px; margin-right: 6px; font-weight:600; }
+  .p1 { background: var(--red); color:#200; } .p2 { background: var(--amber); color:#210; } .p3 { background: var(--green); color:#021; }
+  .done { background: var(--blue); color:#012; }
+  .note { color: var(--mute); font-size: 13px; }
+  .warn { border-left: 4px solid var(--amber); }
+  .hot td { background: #ff6b6b1f; }
+  ol li, ul li { margin: 4px 0; }
+</style>
+<style>
+ body { background: repeating-linear-gradient(0deg, transparent 0 39px, #ffffff10 39px 40px), repeating-linear-gradient(90deg, transparent 0 39px, #ffffff10 39px 40px), var(--bg); }
+ .idea { border-left: 4px solid var(--blue); }
+ .idea h3 { margin-top: 0; }
+ .idea .meta { color: var(--mute); font-size: 13px; margin-top: 8px; }
+ .num { display:inline-block; width: 30px; height: 30px; line-height: 30px; text-align:center; border-radius: 50%; background: var(--blue); color:#012; font-weight: 700; margin-right: 8px; }
+</style>
+</head>
+<body>
+<main>
+<h1>Mega Droid 2.3.1: the first three minutes</h1>
+<div class="sub">Poki Player Fit test of 2.3.1: average 5 min 51 s (2.1.3: 5:49 and 5:53). Goal: 8 min. Source: P4D → Mega Droid → Game Events, filtered to the 2.3.1 version (1,151 game loads, 13–14 Dec 2026), compared with 2.1.3 (1,116 loads, 8–10 Dec). The roadmap's link points at Volt Ball's game page, so Mega Droid's own events were used. Plus a bot run of the tutorial on a landscape phone (844 × 390) against the current build. Read on 14 Dec 2026.</div>
+
+<div class="kpis">
+  <div class="kpi"><b>5:51</b><span>average, unchanged from 2.1.3 (the 2.1.3 ideas did not move it)</span></div>
+  <div class="kpi"><b>+38%</b><span>desktop players still there at 3 min (52.7% of loads vs 38.2%)</span></div>
+  <div class="kpi"><b>−14%</b><span>phone players still there at 3 min (49.2% vs 57.1%)</span></div>
+  <div class="kpi"><b>20.5%</b><span>lost between the Store room and the Stomper yard (2.1.3: 5.8%)</span></div>
+  <div class="kpi"><b>83%</b><span>of the players who reach the Scrapper now beat it (2.1.3: 63%)</span></div>
+</div>
+
+<h2>In short</h2>
+<div class="card tldr"><ul>
+  <li><b>The average stayed put, but the mix changed.</b> Desktop got much better: 3-minute retention up from 38% to 53% of loads, tutorial clears 37 vs 22. The trackpad keys and the end of the frozen block cue paid off. Phones and tablets got worse: 3-minute retention down from 57% to 49% on phones, clears 87 vs 121. Touch is three quarters of the traffic, so the average did not move.</li>
+  <li><b>The Scrapper is no longer the wall. Getting to it is.</b> 3 boss downs against 96 in 2.1.3, 5 Retreats against 45, and the safety net caught 86 players (65 auto-gels, 21 of Atlas's saves). 83% of the players who reach the arena win. But only 178 reached it (15% of loads), against 287 (26%).</li>
+  <li><b>The tutorial got about three minutes longer, without gaining any playtime.</b> In 2.1.3 an 8-minute player was at the Scrapper; in 2.3.1 they are in the Wheel hall. Tutorial clears moved from 5–8 min to 8–12 min. The added content (spy cams, the Perfect Block room, reward waves, the champion drone room) made players slower, not stickier.</li>
+  <li><b>Three traps on touch</b> (two of them found by the bot playing on a phone):
+    <ol>
+      <li><b>The Stomper's doorway deadlock</b> (rooms 5 → 6, around minute 5). The slide lesson's Stomper pounces into the doorway while Flux is still in the corridor. It then stays shielded: quick shots TINK off it, the slide cue dims the screen, and nothing ends it, because the room's own timers only run once Flux is inside the room. The bot stood there for over 2½ minutes. In the data this room pair loses 20.5% (phones 23.5%), against 5.8% in 2.1.3.</li>
+      <li><b>The Armour Drone's endless TINK</b> (Drone room, around minute 6–7). Quick shots only TINK off its plating; only a charged shot gets through. The bot, tapping like an impatient player, spent 2½ minutes there and never got out. The room loses 9.9% (2.1.3: 1.6%, before the champion drones).</li>
+      <li><b>Spy cams can steal the lock-on</b> (rooms 0–4, minutes 0–3). On touch the lock-on is the aim. The bot's target bar showed "Spy Cam" while the ambush drones attacked. A cam flees from every look and never tires. Phones lose more than in 2.1.3 in rooms 0, 2, 3 and 4; desktop, aiming with the mouse, loses less. This one is a likely cause, not a proven one: after the fix the bot still spent a minute on the start pad, parrying by a pillar (its own block reflex).</li>
+    </ol>
+  </li>
+  <li><b>Built (no content cut, no path shortened):</b> all three traps fixed, two short-attention hooks (kill chains everywhere in the tutorial, and a scout drone after 14 s of dead air), and four new Poki rows so the next Fit test says how long each room holds a player.</li>
+</ul></div>
+
+<h2>1. How long they stay</h2>
+<div class="card">
+<table>
+<tr><th>Played at least</th><th class="n">2.3.1</th><th class="n">% of loads</th><th class="n">2.1.3</th><th class="n">% of loads</th><th>Where a 2.3.1 player is then</th></tr>
+<tr><td>30 s</td><td class="n">980</td><td class="n">85.1%</td><td class="n">953</td><td class="n">85.4%</td><td>start pad, the ambush</td></tr>
+<tr><td>1 min</td><td class="n">884</td><td class="n">76.8%</td><td class="n">880</td><td class="n">78.9%</td><td>start pad → charge room</td></tr>
+<tr class="hot"><td>2 min</td><td class="n">703</td><td class="n">61.1%</td><td class="n">728</td><td class="n">65.2%</td><td>salvage bay (Hardhat, pup cage, cargo pod)</td></tr>
+<tr class="hot"><td>3 min</td><td class="n">570</td><td class="n">49.5%</td><td class="n">592</td><td class="n">53.0%</td><td>entering the Shield hall</td></tr>
+<tr class="hot"><td>5 min</td><td class="n">402</td><td class="n">34.9%</td><td class="n">437</td><td class="n">39.2%</td><td>Crossing hall → Store room</td></tr>
+<tr><td>8 min</td><td class="n">252</td><td class="n">21.9%</td><td class="n">257</td><td class="n">23.0%</td><td>Wheel hall (2.1.3: the Scrapper)</td></tr>
+<tr><td>12 min</td><td class="n">132</td><td class="n">11.5%</td><td class="n">136</td><td class="n">12.2%</td><td>cliff hall / the Scrapper</td></tr>
+<tr><td>20 min</td><td class="n">49</td><td class="n">4.3%</td><td class="n">44</td><td class="n">3.9%</td><td>Blaze</td></tr>
+<tr><td>30 min</td><td class="n">18</td><td class="n">1.6%</td><td class="n">17</td><td class="n">1.5%</td><td></td></tr>
+</table>
+<p class="note">"Where a player is then" lines the alive count up with the room counts (e.g. 570 alive at 3 min, 559 reached the Shield hall).</p>
+</div>
+
+<h3>By device: desktop up, touch down</h3>
+<div class="card">
+<table>
+<tr><th>Device</th><th class="n">Loads 2.3.1 / 2.1.3</th><th class="n">Alive at 3 min</th><th class="n">Alive at 5 min</th><th class="n">Reached the Scrapper</th><th class="n">Tutorial cleared</th></tr>
+<tr><td>Desktop</td><td class="n">203 / 204</td><td class="n"><b>52.7%</b> / 38.2%</td><td class="n"><b>37.4%</b> / 28.9%</td><td class="n">40 / 39</td><td class="n"><b>37</b> / 22</td></tr>
+<tr class="hot"><td>Phone</td><td class="n">786 / 744</td><td class="n">49.2% / <b>57.1%</b></td><td class="n">34.9% / <b>41.1%</b></td><td class="n">110 / 197</td><td class="n">87 / 121</td></tr>
+<tr class="hot"><td>Tablet</td><td class="n">162 / 168</td><td class="n">46.9% / <b>53.0%</b></td><td class="n">32.1% / <b>42.9%</b></td><td class="n">28 / 51</td><td class="n">24 / 38</td></tr>
+</table>
+</div>
+
+<h2>2. Room by room</h2>
+<div class="card">
+<table>
+<tr><th>Room</th><th>What happens there (2.3.1)</th><th class="n">Reached</th><th class="n">Lost 2.3.1</th><th class="n">Lost 2.1.3</th><th class="n">Phone 2.3.1 / 2.1.3</th><th class="n">Desktop 2.3.1 / 2.1.3</th></tr>
+<tr><td>0 Start pad</td><td>ambush, Vex's ship, spy cam</td><td class="n">917</td><td class="n">16.2%</td><td class="n">12.3%</td><td class="n">16.2 / 11.3</td><td class="n">14.3 / 18.0</td></tr>
+<tr><td>1 Charge room</td><td>charge show, Scrapper stalk, spy cam</td><td class="n">768</td><td class="n">11.3%</td><td class="n">10.8%</td><td class="n">11.3 / 11.0</td><td class="n">12.9 / 10.6</td></tr>
+<tr class="hot"><td>2 Salvage bay</td><td>Hardhat, crane crate, pup's cage, cargo pod, spy cam</td><td class="n">681</td><td class="n">17.9%</td><td class="n">8.2%</td><td class="n">19.7 / 8.5</td><td class="n">13.9 / 6.4</td></tr>
+<tr class="hot"><td>3 Shield hall</td><td>Trooper fight, Perfect Block door, claws, spy cam</td><td class="n">559</td><td class="n">18.8%</td><td class="n">13.5%</td><td class="n">19.5 / 10.7</td><td class="n">11.1 / 27.2</td></tr>
+<tr><td>4 Crossing hall</td><td>turret, Burst Drones, Vex's warship + hologram, spy cam</td><td class="n">454</td><td class="n">7.3%*</td><td class="n">1.3%*</td><td class="n">9.7 / 3.0</td><td class="n">0 / −1.6</td></tr>
+<tr class="hot"><td>5 Store room</td><td>a chest, then the corridor to the Stomper</td><td class="n">370</td><td class="n"><b>20.5%</b></td><td class="n">5.8%</td><td class="n"><b>23.5</b> / 5.9</td><td class="n">13.5 / 9.2</td></tr>
+<tr><td>6 Stomper yard</td><td>slide lesson</td><td class="n">294</td><td class="n">6.8%</td><td class="n">−0.2%</td><td class="n">7.5 / −1.0</td><td class="n">6.3 / 3.4</td></tr>
+<tr><td>7 Drone room</td><td>four champion drones (one repairs)</td><td class="n">274</td><td class="n">9.9%</td><td class="n">1.6%</td><td class="n">8.1 / 1.6</td><td class="n">11.7 / 1.8</td></tr>
+<tr><td>8 Wheel hall</td><td>Gear Roller + Trooper</td><td class="n">247</td><td class="n">4.5%</td><td class="n">7.2%</td><td class="n">5.1 / 7.0</td><td class="n">3.8 / 1.8</td></tr>
+<tr><td>9 Golem room</td><td>crate golem, gel corridor</td><td class="n">236</td><td class="n">7.6%</td><td class="n">8.2%</td><td class="n">6.7 / 9.3</td><td class="n">9.8 / 3.6</td></tr>
+<tr><td>11 Cliff hall</td><td>wall-kick towers, Guardroid</td><td class="n">226</td><td class="n">21.2%</td><td class="n">22.8%</td><td class="n">24.7 / 23.0</td><td class="n">16.7 / 25.0</td></tr>
+<tr><td>12 Arena</td><td>the Scrapper</td><td class="n">178</td><td class="n">17% (83% win)</td><td class="n">37% (63% win)</td><td class="n"></td><td class="n"></td></tr>
+</table>
+<p class="note">"Lost" = share of a room's visitors who never reach the next room. * Net of the hidden way (55 players climbed into it from the Crossing hall, 12%; 2.1.3: 71, 13%). The optional Perfect Block room drew 123 players, 22% of the Shield hall's visitors. Teardown quit rows (a partial sample) put the most quits on the start pad (36), the salvage bay (26) and the charge room (25), all up from 2.1.3.</p>
+</div>
+
+<h2>3. What the bot saw on a phone</h2>
+<div class="card warn">
+<p>The game's own bot played the current build on a landscape phone (844 × 390, touch). It presses what a player presses, so where it gets stuck, a player can get stuck too.</p>
+<table>
+<tr><th>Room</th><th class="n">Bot</th><th>What held it</th></tr>
+<tr class="hot"><td>0 Start pad</td><td class="n">62 s</td><td>The lock-on sat on the start pad's spy cam ("Lv 1 Spy Cam" in the target bar) while the ambush drones fought. On touch, shots fly to the locked target, and the cam flees from every look. After the fix the lock stays on the drones, but the bot still took 61 s, parrying by a pillar: a bot habit.</td></tr>
+<tr><td>1–4</td><td class="n">3–20 s each</td><td>Fine.</td></tr>
+<tr class="hot"><td>5 → 6</td><td class="n">2½ min+, never got through</td><td>The Stomper stood in the Stomper yard's doorway, shielded (TINK!! on every shot), with the slide cue dimming the screen. Flux stayed in the corridor, so the room's fallbacks (the blind-pounce timer, the slide-miss cue) never started. <b>After the fix: the shield lifted 9 s after the bot entered the Store room, and it walked into the Stomper yard 5 s later.</b></td></tr>
+<tr class="hot"><td>7 Drone room</td><td class="n">2½ min+, never got through</td><td>Tapping at the Champion Armour Drone: TINK, TINK, TINK. The green Repair Drone rebuilds whatever falls. <b>After the fix: 8 s, GUARD BREAK! on the Armour Drone.</b></td></tr>
+<tr><td>9 Golem room</td><td class="n">87 s (after the fixes)</td><td>"Defeat the machines in this room" with no machine in sight: the golem sleeps as a crate and takes no lock. The bot stood at a wall for ~50 s; the dead-air scout came out (the bot had strayed back into the Wheel hall). Not changed; the room loses 7.6%, as in 2.1.3 (8.2%). The next candidate.</td></tr>
+</table>
+<p><b>The whole run after the fixes:</b> the bot cleared the Wake-Up Call at 5 min 30 s of mission time with no downs, then went straight on into Blaze. Before, it never got past the Stomper yard's doorway.</p>
+</div>
+
+<h2>4. What was changed</h2>
+<p>Nothing was cut and no path got shorter. Three fixes for touch traps, two hooks for players with a short attention span, and new measurements.</p>
+
+<div class="card idea"><h3><span class="num">1</span>The Stomper's shield has a time cap</h3>
+<p>The slide lesson's Stomper is unhittable until its first leap; that is how the slide lesson works. Now, while it is still shielded and Flux is within 12 m and in its sight for 5 seconds (in the room, in the doorway or in the corridor, whatever the Stomper is doing), the shield lifts and it fights like any other machine. The slide cue still points at the slide once it falls, so the lesson stays.</p>
+<div class="meta">Targets: rooms 5 → 6, 20.5% lost (phones 23.5%), ~minute 5. Measure: new row <code>slide-shield|lifted</code>, and the room 5 → 6 loss.</div></div>
+
+<div class="card idea"><h3><span class="num">2</span>Spy cams never steal the lock-on, and they tire</h3>
+<p>While a machine that fights is awake within 22 m, the lock-on skips spy cams, and a cam that holds the lock drops it. A player can still aim at a cam on purpose. After two darts a cam hangs dazed on its perch for 3 s, sparking, so a phone player who drags the crosshair onto it can catch it.</p>
+<div class="meta">Targets: touch losses in rooms 0–4 (phones: start pad 16.2% vs 11.3%, salvage bay 19.7% vs 8.5%, Shield hall 19.5% vs 10.7%). Measure: new row <code>spycam|caught-&lt;n&gt;</code>, room losses by device.</div></div>
+
+<div class="card idea"><h3><span class="num">3</span>The Armour Drone's plating wears out</h3>
+<p>Quick shots still TINK off it, but only six of them. On the sixth the plating cracks: GUARD BREAK!, a short stun, and from then on it is a plain drone that taps can hurt. A charged shot still gets through at once, so the charge lesson keeps its reason. The Armour Drone exists only in the tutorial's Drone room, so no other level changes.</p>
+<div class="meta">Targets: the Drone room, 9.9% lost (2.1.3: 1.6%), ~minute 6–7, on the way to the Scrapper.</div></div>
+
+<div class="card idea"><h3><span class="num">4</span>Every kill in the tutorial can chain: DOUBLE, TRIPLE, MEGA</h3>
+<p>Until now only a reward wave chained. Now any two machines downed within 2.4 s stamp DOUBLE!, then TRIPLE!, then MEGA! from the fourth on (new, in all 39 languages). From the third kill on, each also gives a small bolt burst. The ambush's three drones give a stamp in the first 15 seconds, and the rest of the tutorial has a reason to fight quickly.</p>
+<div class="meta">Why: a fast, visible reward for the shortest attention spans; fight rooms lose the fewest players.</div></div>
+
+<div class="card idea"><h3><span class="num">5</span>Dead air brings a scout</h3>
+<p>Fourteen seconds in a room of the tutorial's walk with no machine awake near Flux and no kill: one of Vex's scouts, a small red one-shot drone, bursts out of a vent in front of him, in his room and in his sight. It is a bonus: no door and no lesson waits on it, and it chains like any kill. Never in the first 10 s, at most 4 a run, 25 s apart, never on the hidden way or in the arena.</p>
+<div class="meta">Why: rooms 0–3 take about a minute each and lose 11–19% each; a player standing in front of a lesson they don't get, or looking for the door, gets something to shoot instead of a reason to leave. Measure: new row <code>scout|r&lt;room&gt;</code>.</div></div>
+
+<div class="card idea"><h3><span class="num">6</span>The next Fit test will say how long each room holds a player</h3>
+<p><code>dwell|r&lt;room&gt;-&lt;secs&gt;</code>: every tutorial room left sends the time from walking in to walking into the next (0–10 s … 180 s+), so "lost" can be split into "slow" and "stuck". Plus <code>scout|…</code>, <code>spycam|caught-…</code> and <code>slide-shield|lifted</code>.</p></div>
+
+<h2>5. What it might be worth</h2>
+<div class="card">
+<p>If the Store room → Stomper yard loss falls back to its 2.1.3 rate (20.5% → 6%), about 54 more of every 1,150 players go on past minute 5. They are committed players, so that is roughly +0.2 min on the average. If touch losses in rooms 0–4 fall back to 2.1.3's, 3-minute retention moves from 49.5% to about 55%. At ~5 more minutes per player kept past 3 minutes, that is roughly +0.3 min. If the Drone room falls back toward 2%, another ~20 players of every 1,150 reach the cliff hall and the Scrapper. The two hooks are not measured yet. Together: <b>about 6:20–6:40</b>, still short of 8:00.</p>
+<p>The rest of the gap sits after minute 5. The tutorial's length (8–12 min to the Scrapper now) and the cliff hall (21%) decide how many players see the first boss inside a short session. Speeding up those rooms without cutting them is the next lever; the dwell rows will show where.</p>
+</div>
+
+<h2>6. Before the next Fit test</h2>
+<div class="card"><ul>
+  <li>The lesson-door rows for rooms 1–3, 5 and 6 still barely arrive (rooms 0, 2, 3, 4, 7, 8 and 9 send only "60s+", a handful each). The dwell rows are sent on room entry, an ordinary moment, not on a door opening. If they arrive and the lesson rows still don't, the loss is in the gameplay-bracket queue.</li>
+  <li>Compare the room 5 → 6 loss and the touch losses in rooms 0–4 with this report's tables; if the fixes worked, phone 3-minute retention should be back above 55%.</li>
+  <li>The Perfect Block room took 22% of the Shield hall's visitors. With dwell rows we will see whether it costs time players then lack before the boss.</li>
+</ul>
+<p class="note">Caveats: funnels count gameplays (page loads); rooms are counted once per mission; quit and peak-level rows come from a teardown event only part of the sessions send. The bot is a stand-in for a player, not a player: it found where a player can get stuck, not how many do.</p>
+</div>
+</main>
+</body>
+</html>

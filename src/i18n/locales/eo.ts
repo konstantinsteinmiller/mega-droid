@@ -35,6 +35,7 @@ export default {
   'combat': {
     // The sky shoot's clock, read out (#178): seconds left, drones to go.
     'skyClock': 'Restas {s} sekundoj, ankoraŭ {n} dronoj',
+    'skyBonus': 'BONUSO',
     'tink': 'TINK!',
     'getClear': 'FORIRU!',
     'lockLost': 'CELO PERDITA!',
@@ -49,9 +50,12 @@ export default {
     'autoGel': 'Ripara Ĝelo uzita!',
     'double': 'DUOBLA!',
     'triple': 'TRIOBLA!',
+    'mega': 'MEGA!',
     'tooWeak': 'TRO MALFORTA!',
     'dizzy': 'KAPTURNITA!',
     'dodge': 'EVITITE!',
+    'shieldBounce': 'Pafoj resaltas! Evitu!',
+    'slideMark': 'GLITU!',
     'block': 'Bloki',
     'slide': 'Gliti',
     'fire': 'Pafi',
@@ -263,7 +267,13 @@ export default {
       'slide': 'Glitu el la ringo de la Piedfrapulo',
       'clear': 'Venku la maŝinojn en ĉi tiu ĉambro',
       'gel': 'Uzu Riparan Ĝelon',
-      'go': 'Iru tra la malfermita pordo'
+      'go': 'Iru tra la malfermita pordo',
+      'next': 'Sekva ĉambro'
+    },
+    // The tutorial's cliff hall (`DrawbridgeFeature.objective`): the drone, then the kick.
+    'hall': {
+      'bridge': 'Faligu la bluan dronon super la breĉo por eligi la pontojn',
+      'kick': 'Murpuŝe supren sur turon: frontu la muron kaj glitu'
     },
     'boss': 'Venku: {boss}',
     'kill': 'Detruu {target}: {n}/{total}',
@@ -282,7 +292,8 @@ export default {
     'bossDoor': 'La kurteno grince malfermiĝas…',
     // The sky shoot (#178): all eight drones down in time, and too slow.
     'skyClear': 'Ĉielo klara! +{n} boltoj',
-    'skyFail': 'Tro malrapide! La dronoj revenis.'
+    'skyFail': 'Tro malrapide! La dronoj revenis.',
+    'skyStart': 'Bonusa rondo! Faligu ĉiujn {n} dronojn antaŭ ol la tempo finiĝos.'
   },
   'interact': {
     'chest': 'Malfermi',
@@ -407,6 +418,7 @@ export default {
     'cleared': 'Nivelo venkita',
     'bossDown': 'Malamiko venkita!',
     'gameOver': 'Ludo finiĝis!',
+    'rebooting': 'Rekomencante…',
     'grandMaster': 'Grandmajstro!'
   },
   'pause': {
@@ -467,6 +479,8 @@ export default {
     },
     'heroTabAria': 'Flux, via batal-androido',
     'levelUpReady': 'Nova nivelo!',
+    'kongSignIn': 'Ensaluti',
+    'kongSignInAria': 'Ensalutu al {portal}, por ke viaj statistikoj kalkuliĝu en la rangotabeloj kaj vi gajnu insignojn',
     'levels': 'Nv. {a}–{b}',
     'story': 'Rakonta misio',
     'jobs': 'Taskoj',
@@ -1072,6 +1086,7 @@ export default {
     'lowWe': 'Armila energio malaltas!',
     'trap': 'Kaptilo antaŭe. Atentu la tempon!',
     'plate': 'Prema plato. Piedpinte!',
+    'nextDoor': 'Ili estas en la apuda ĉambro!',
     'objective': 'Farite! Nun trovu la elirejon.',
     'exit': 'Nia veturilo alvenis!',
     'levelUp': 'Nova nivelo! Vi brilas.',

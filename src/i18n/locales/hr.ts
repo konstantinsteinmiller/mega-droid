@@ -35,6 +35,7 @@ export default {
   'combat': {
     // The sky shoot's clock, read out (#178): seconds left, drones to go.
     'skyClock': 'Preostalo sekundi: {s}, dronova: {n}',
+    'skyBonus': 'BONUS',
     'tink': 'DZING!',
     'getClear': 'BJEŽI!',
     'lockLost': 'META IZGUBLJENA!',
@@ -49,9 +50,12 @@ export default {
     'autoGel': 'Gel za popravak iskorišten!',
     'double': 'DVOSTRUKO!',
     'triple': 'TROSTRUKO!',
+    'mega': 'MEGA!',
     'tooWeak': 'PRESLABO!',
     'dizzy': 'OMAMLJEN!',
     'dodge': 'IZMICANJE!',
+    'shieldBounce': 'Hici se odbijaju! Izmiči!',
+    'slideMark': 'KLIŽI!',
     'block': 'Blok',
     'slide': 'Klizanje',
     'fire': 'Pucanj',
@@ -263,7 +267,13 @@ export default {
       'slide': 'Klizni van Gaziteljeva prstena',
       'clear': 'Pobijedi strojeve u ovoj sobi',
       'gel': 'Upotrijebi gel za popravak',
-      'go': 'Prođi kroz otvorena vrata'
+      'go': 'Prođi kroz otvorena vrata',
+      'next': 'Sljedeća soba'
+    },
+    // The tutorial's cliff hall (`DrawbridgeFeature.objective`): the drone, then the kick.
+    'hall': {
+      'bridge': 'Obori plavi dron iznad ponora da izvučeš mostove',
+      'kick': 'Odrazom od zida na toranj: okreni se zidu i kliži'
     },
     'boss': 'Pobijedi bossa: {boss}',
     'kill': 'Uništeno {n}/{total} {target}',
@@ -282,7 +292,8 @@ export default {
     'bossDoor': 'Kapija se uz škripu otvara…',
     // The sky shoot (#178): all eight drones down in time, and too slow.
     'skyClear': 'Nebo čisto! +{n} vijaka',
-    'skyFail': 'Presporo! Dronovi su se vratili.'
+    'skyFail': 'Presporo! Dronovi su se vratili.',
+    'skyStart': 'Bonus runda! Obori svih {n} dronova prije nego što istekne vrijeme.'
   },
   'interact': {
     'chest': 'Otvori',
@@ -407,6 +418,7 @@ export default {
     'cleared': 'Razina završena',
     'bossDown': 'Neprijatelj poražen!',
     'gameOver': 'Kraj igre!',
+    'rebooting': 'Ponovno pokretanje…',
     'grandMaster': 'Veliki Majstor!'
   },
   'pause': {
@@ -467,6 +479,8 @@ export default {
     },
     'heroTabAria': 'Flux, tvoj borbeni android',
     'levelUpReady': 'Nova razina!',
+    'kongSignIn': 'Prijava',
+    'kongSignInAria': 'Prijavi se na {portal} da bi se tvoja statistika brojala na ljestvicama i da osvajaš značke',
     'levels': 'Raz. {a}–{b}',
     'story': 'Misija priče',
     'jobs': 'Poslovi',
@@ -1072,6 +1086,7 @@ export default {
     'lowWe': 'Energija oružja je niska!',
     'trap': 'Zamka ispred. Pazi na tajming!',
     'plate': 'Ploča na pritisak. Na prstima!',
+    'nextDoor': 'U susjednoj su sobi!',
     'objective': 'Gotovo! Sad pronađi izlaz.',
     'exit': 'Prijevoz je stigao!',
     'levelUp': 'Nova razina! Sav sjajiš.',

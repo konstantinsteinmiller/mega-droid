@@ -53,6 +53,7 @@ export const FOREIGN_PORTALS = [
   { portal: 'Poki', re: /poki/i },
   { portal: 'GamePix', re: /gamepix/i },
   { portal: 'GameMonetize', re: /game[\s_-]?monetize/i },
+  { portal: 'Kongregate', re: /kongregate|konggames/i },
   { portal: 'GameDistribution', re: /game[\s_-]?distribution|gdsdk/i },
   { portal: 'Yandex', re: /yandex|yastatic|\bysdk\b/i },
   { portal: 'Wavedash', re: /wavedash|convex\.cloud/i },

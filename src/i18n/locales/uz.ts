@@ -35,6 +35,7 @@ export default {
   'combat': {
     // The sky shoot's clock, read out (#178): seconds left, drones to go.
     'skyClock': '{s} soniya qoldi, yana {n} ta dron',
+    'skyBonus': 'BONUS',
     'tink': 'JARANG!',
     'getClear': 'QOCH!',
     'lockLost': 'NISHON YOʻQOLDI!',
@@ -49,9 +50,12 @@ export default {
     'autoGel': 'Taʼmir geli ishlatildi!',
     'double': 'IKKI KARRA!',
     'triple': 'UCH KARRA!',
+    'mega': 'MEGA!',
     'tooWeak': 'JUDA ZAIF!',
     'dizzy': 'GANGIDI!',
     'dodge': 'CHETLANDI!',
+    'shieldBounce': 'Oʻqlar qaytadi! Chetlan!',
+    'slideMark': 'SIRPAN!',
     'block': 'Blok',
     'slide': 'Sirpanish',
     'fire': 'Otish',
@@ -263,7 +267,13 @@ export default {
       'slide': 'Sirpanib, Toptovchi halqasidan chiqing',
       'clear': 'Bu xonadagi mashinalarni yenging',
       'gel': 'Taʼmir gelidan foydalaning',
-      'go': 'Ochiq eshikdan oʻting'
+      'go': 'Ochiq eshikdan oʻting',
+      'next': 'Keyingi xona'
+    },
+    // The tutorial's cliff hall (`DrawbridgeFeature.objective`): the drone, then the kick.
+    'hall': {
+      'bridge': 'Koʻpriklarni chiqarish uchun jar ustidagi koʻk dronni ur',
+      'kick': 'Devordan sakrab minoraga chiq: devorga qarab sirpan'
     },
     'boss': 'Asosiy dushmanni yenging: {boss}',
     'kill': '{target}: {n}/{total} yoʻq qilindi',
@@ -282,7 +292,8 @@ export default {
     'bossDoor': 'Darvoza gʻichirlab ochilmoqda…',
     // The sky shoot (#178): all eight drones down in time, and too slow.
     'skyClear': 'Osmon toza! +{n} bolt',
-    'skyFail': 'Juda sekin! Dronlar qaytib keldi.'
+    'skyFail': 'Juda sekin! Dronlar qaytib keldi.',
+    'skyStart': 'Bonus raund! Vaqt tugamasidan barcha {n} dronni urib tushir.'
   },
   'interact': {
     'chest': 'Ochish',
@@ -382,6 +393,7 @@ export default {
     'cleared': 'Bosqich yakunlandi',
     'bossDown': 'Dushman yengildi!',
     'gameOver': 'Oʻyin tugadi!',
+    'rebooting': 'Qayta ishga tushirilmoqda…',
     'grandMaster': 'Buyuk Usta!'
   },
   'pause': {
@@ -442,6 +454,8 @@ export default {
     },
     'heroTabAria': 'Flux, jangovar androidingiz',
     'levelUpReady': 'Yangi daraja!',
+    'kongSignIn': 'Kirish',
+    'kongSignInAria': 'Statistikang reyting jadvallarida hisoblanishi va nishonlar olish uchun {portal}\'ga kir',
     'levels': 'Dar. {a}–{b}',
     'story': 'Syujetli missiya',
     'jobs': 'Topshiriqlar',
@@ -1053,6 +1067,7 @@ export default {
     'lowWe': 'Qurol energiyasi kam!',
     'trap': 'Oldinda tuzoq. Vaqtini poyla!',
     'plate': 'Bosim plitasi. Oyoq uchida!',
+    'nextDoor': 'Ular qoʻshni xonada!',
     'objective': 'Tayyor! Endi chiqishni top.',
     'exit': 'Transportimiz keldi!',
     'levelUp': 'Yangi daraja! Porlab turibsan.',

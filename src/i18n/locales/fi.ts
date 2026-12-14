@@ -35,6 +35,7 @@ export default {
   'combat': {
     // The sky shoot's clock, read out (#178): seconds left, drones to go.
     'skyClock': '{s} sekuntia jäljellä, vielä {n} droonia',
+    'skyBonus': 'BONUS',
     'tink': 'KLING!',
     'getClear': 'POIS ALTA!',
     'lockLost': 'LUKITUS MENETETTY!',
@@ -49,9 +50,12 @@ export default {
     'autoGel': 'Korjausgeeli käytetty!',
     'double': 'TUPLA!',
     'triple': 'TRIPLA!',
+    'mega': 'MEGA!',
     'tooWeak': 'LIIAN HEIKKO!',
     'dizzy': 'PYÖRRYKSISSÄ!',
     'dodge': 'VÄISTÖ!',
+    'shieldBounce': 'Laukaukset kimpoavat! Väistä!',
+    'slideMark': 'LIUKU!',
     'block': 'Suojaa',
     'slide': 'Liu\'u',
     'fire': 'Ammu',
@@ -263,7 +267,13 @@ export default {
       'slide': 'Liu’u ulos Tömistäjän renkaasta',
       'clear': 'Kukista tämän huoneen koneet',
       'gel': 'Käytä korjausgeeliä',
-      'go': 'Kulje avoimesta ovesta'
+      'go': 'Kulje avoimesta ovesta',
+      'next': 'Seuraava huone'
+    },
+    // The tutorial's cliff hall (`DrawbridgeFeature.objective`): the drone, then the kick.
+    'hall': {
+      'bridge': 'Ammu kuilun yllä oleva sininen lennokki, niin sillat tulevat esiin',
+      'kick': 'Seinäpotkulla torniin: käänny seinää kohti ja liu’u'
     },
     'boss': 'Kukista {boss}',
     'kill': 'Tuhoa {target}: {n}/{total}',
@@ -282,7 +292,8 @@ export default {
     'bossDoor': 'Luukku narisee auki…',
     // The sky shoot (#178): all eight drones down in time, and too slow.
     'skyClear': 'Taivas tyhjä! +{n} pulttia',
-    'skyFail': 'Liian hidas! Droonit palasivat.'
+    'skyFail': 'Liian hidas! Droonit palasivat.',
+    'skyStart': 'Bonuskierros! Ammu kaikki {n} lennokkia alas ennen kuin aika loppuu.'
   },
   'interact': {
     'chest': 'Avaa',
@@ -407,6 +418,7 @@ export default {
     'cleared': 'Taso läpäisty',
     'bossDown': 'Vihollinen kukistettu!',
     'gameOver': 'Peli päättyi!',
+    'rebooting': 'Käynnistetään…',
     'grandMaster': 'Suurmestari!'
   },
   'pause': {
@@ -467,6 +479,8 @@ export default {
     },
     'heroTabAria': 'Flux, taisteluandroidisi',
     'levelUpReady': 'Taso nousi!',
+    'kongSignIn': 'Kirjaudu',
+    'kongSignInAria': 'Kirjaudu {portal}en, niin tilastosi lasketaan tulostauluille ja ansaitset merkkejä',
     'levels': 'Taso {a}–{b}',
     'story': 'Tarinatehtävä',
     'jobs': 'Keikat',
@@ -1072,6 +1086,7 @@ export default {
     'lowWe': 'Aseenergia vähissä!',
     'trap': 'Ansa edessä. Katso ajoitus!',
     'plate': 'Painelaatta. Varpaisillaan!',
+    'nextDoor': 'Ne ovat viereisessä huoneessa!',
     'objective': 'Valmista! Etsi nyt uloskäynti.',
     'exit': 'Kyytimme on täällä!',
     'levelUp': 'Taso nousi! Sinä loistat.',

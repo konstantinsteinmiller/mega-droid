@@ -46,6 +46,7 @@ export interface PlatformFlags {
   isGameMonetize: boolean
   isYandex: boolean
   isPoki: boolean
+  isKongregate: boolean
 }
 
 export type GlitchLicenseStatus = 'pending' | 'ok' | 'denied'
@@ -95,6 +96,10 @@ export interface ResolvedCapabilities {
    *  so a hostname gate would break QA before it ever reached a player.
    *  Flag-only, like Playgama / GameMonetize / Yandex. */
   allowedToShowOnPoki: boolean
+  /** Always true on Kongregate builds. Kongregate serves the upload from its
+   *  own game CDN (host undocumented) and from a pre-publish Preview sandbox,
+   *  so a hostname gate could only break review. Flag-only, like Poki. */
+  allowedToShowOnKongregate: boolean
   /** True when Glitch was selected but their license API rejected the player. */
   isGlitchDenied: boolean
   /** True when the build targets a platform AND the license check has settled.
@@ -165,7 +170,7 @@ export const resolveCapabilities = (input: CapabilitiesInput): ResolvedCapabilit
   const parentOrigin = input.parentOrigin ?? ''
 
   const isNotPlatformBuild =
-    !flags.isCrazyWeb && !flags.isWaveDash && !flags.isItch && !flags.isGlitch && !flags.isGameDistribution && !flags.isPlaygama && !flags.isGamepix && !flags.isGameMonetize && !flags.isYandex && !flags.isPoki
+    !flags.isCrazyWeb && !flags.isWaveDash && !flags.isItch && !flags.isGlitch && !flags.isGameDistribution && !flags.isPlaygama && !flags.isGamepix && !flags.isGameMonetize && !flags.isYandex && !flags.isPoki && !flags.isKongregate
 
   // Each `allowedToShowOnX` gate is wrapped in an `import.meta.env.VITE_APP_X`
   // env-literal `if`-block (NOT a ternary — empirically esbuild folds
@@ -230,8 +235,11 @@ export const resolveCapabilities = (input: CapabilitiesInput): ResolvedCapabilit
   // storage URL detected". Flag only, like Playgama / GameMonetize / Yandex.
   const allowedToShowOnPoki = flags.isPoki || isNotPlatformBuild
 
+  // Kongregate: flag only, no hostname literal (same reasoning as Poki).
+  const allowedToShowOnKongregate = flags.isKongregate || isNotPlatformBuild
+
   const anyPlatform =
-    flags.isCrazyWeb || flags.isWaveDash || flags.isItch || flags.isGlitch || flags.isGameDistribution || flags.isPlaygama || flags.isGamepix || flags.isGameMonetize || flags.isYandex || flags.isPoki
+    flags.isCrazyWeb || flags.isWaveDash || flags.isItch || flags.isGlitch || flags.isGameDistribution || flags.isPlaygama || flags.isGamepix || flags.isGameMonetize || flags.isYandex || flags.isPoki || flags.isKongregate
   const showOnlyAvailableText = anyPlatform && glitchLicenseStatus !== 'pending'
 
   // `plattformText` moved to App.vue (env-literal ladder) so per-platform
@@ -250,6 +258,7 @@ export const resolveCapabilities = (input: CapabilitiesInput): ResolvedCapabilit
     allowedToShowOnGameMonetize,
     allowedToShowOnYandex,
     allowedToShowOnPoki,
+    allowedToShowOnKongregate,
     isGlitchDenied,
     showOnlyAvailableText
   }

@@ -210,6 +210,10 @@ export interface Enemy {
   /** A reward wave's drone (`sim/tutorialLife.ts`): a bonus, never one the
    *  walkthrough or the sweep's level-up waits on. */
   bonus?: boolean
+  /** A machine that fights but holds no door, no objective and no sweep (the
+   *  Store room's drones after its chest, `Mission.chestRoomDrones`); unlike a
+   *  bonus it is rebuilt by a Repair Drone, and pays as any machine. */
+  optional?: boolean
   /** One of Dr. Vex's spy cams (`sim/tutorialLife.ts`). */
   spyCam?: boolean
   calledDrone?: boolean

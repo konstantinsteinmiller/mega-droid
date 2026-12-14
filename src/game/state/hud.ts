@@ -129,6 +129,11 @@ export const hud = shallowReactive({
   /** The slide lesson holds the Stomper's leap until a slide: three yellow
    *  arrows point at the slide input. */
   slideCue: false,
+  /** The beam-out is refused now (`Mission.beamRefused`): the button hides. */
+  beamBlocked: true,
+  /** The touch slide button pulses (no dimming, unlike `slideCue`): after a
+   *  fall at the tutorial's gap, a slide off the edge flies across. */
+  slidePulse: false,
   /** The block lesson holds the Trooper's first shot at the parry moment
    *  until a block: the block input bounces under yellow arrows (touch), a
    *  mouse with its right button pressing (desktop). */
@@ -155,6 +160,9 @@ export const hud = shallowReactive({
   titleKey: '',
   titleSub: '',
   titleShownAt: 0,
+  /** A Core Master's card stays up while this holds: until the boss can be
+   *  hurt (its entrance, `BOSS_INTRO_T`), not on a clock of its own. */
+  titleHeld: false,
   /** The card's look: '' a Core Master's, 'challenge' the CHALLENGE label
    *  over a mini-boss's name in gold. */
   titleStyle: '' as '' | 'challenge'

@@ -8,7 +8,7 @@ as extra direction). Hash is the file's content hash: a re-recorded file goes ba
 
 ## English (en)
 
-359 files: 0 approved, 359 not yet approved, 0 rejected.
+360 files: 0 approved, 360 not yet approved, 0 rejected.
 
 | Key | Status | Hash | Note | History |
 | --- | --- | --- | --- | --- |
@@ -115,6 +115,7 @@ as extra direction). Hash is the file's content hash: a re-recorded file goes ba
 | `atlas.mk1.scrap` | not yet approved | 26f182f10e |  |  |
 | `atlas.mk1.volt` | not yet approved | 3976a55f93 |  |  |
 | `atlas.mk1.wind` | not yet approved | aaebd8b3cd |  |  |
+| `atlas.nextDoor` | not yet approved | bbcda25953 |  |  |
 | `atlas.noWeak` | not yet approved | d184af8cee |  |  |
 | `atlas.plate` | not yet approved | 7ac8f72e95 |  |  |
 | `atlas.scan.brute` | not yet approved | b342c359a8 |  |  |
@@ -374,7 +375,7 @@ as extra direction). Hash is the file's content hash: a re-recorded file goes ba
 
 ## German (de)
 
-317 files: 0 approved, 317 not yet approved, 0 rejected.
+318 files: 0 approved, 318 not yet approved, 0 rejected.
 
 | Key | Status | Hash | Note | History |
 | --- | --- | --- | --- | --- |
@@ -481,6 +482,7 @@ as extra direction). Hash is the file's content hash: a re-recorded file goes ba
 | `atlas.mk1.scrap` | not yet approved | 293317ab4f |  |  |
 | `atlas.mk1.volt` | not yet approved | b72bf39a9f |  |  |
 | `atlas.mk1.wind` | not yet approved | 38457a3060 |  |  |
+| `atlas.nextDoor` | not yet approved | 711548f9de |  |  |
 | `atlas.noWeak` | not yet approved | 23a097da85 |  |  |
 | `atlas.plate` | not yet approved | e284ff4105 |  |  |
 | `atlas.scan.brute` | not yet approved | 2573c53928 |  |  |

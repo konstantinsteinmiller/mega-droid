@@ -22,7 +22,8 @@ const allOff: PlatformFlags = {
   isGamepix: false,
   isGameMonetize: false,
   isYandex: false,
-  isPoki: false
+  isPoki: false,
+  isKongregate: false
 }
 
 const ALL_PLATFORM_ENVS = [

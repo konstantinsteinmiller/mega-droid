@@ -60,7 +60,7 @@ describe('which banner may show', () => {
 })
 
 describe('the wiring', () => {
-  it('the level-up pick after the results carries no banner; only Pip’s supplies do', () => {
+  it('neither the level-up pick after the results nor Pip’s supplies carries a banner', () => {
     // The modal's own line, quoted values blanked: a bare `banner` attribute asks for one.
     const asksBanner = (f: string): boolean => {
       const line = src(f).split('\n').find(l => /^\s*FModal\(/.test(l)) ?? ''
@@ -68,7 +68,7 @@ describe('the wiring', () => {
       return /\sbanner(?=[\s)])/.test(line.replace(/"[^"]*"/g, '""'))
     }
     expect(asksBanner('src/components/modals/LevelUpModal.vue')).toBe(false)
-    expect(asksBanner('src/components/hub/PipDialog.vue')).toBe(true)
+    expect(asksBanner('src/components/hub/PipDialog.vue')).toBe(false)
   })
 
   it('both banners are hidden with visibility (kept, not cleared) and request only when shown', () => {

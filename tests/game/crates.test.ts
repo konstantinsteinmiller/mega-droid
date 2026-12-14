@@ -10,6 +10,7 @@ import { createNav, hasLineOfSight } from '@/game/world/nav'
 import { THEMES } from '@/game/world/themes'
 import { tutorialQuest } from '@/game/data/quests'
 import { MissionObjects, type ObjectiveHost } from '@/game/sim/objectives'
+import { QUICK_HITS_PER_CHARGE } from '@/game/sim/constants'
 
 const makeObjects = () => {
   const q = tutorialQuest()
@@ -41,6 +42,20 @@ describe('supply crates', () => {
     expect(objs.shotHitsCrate(c.x, 0.6, c.z, 0.1, 30, 1)).toBe(true)
     expect(c.broken).toBe(true)
     expect(host.onCrateBroken).toHaveBeenCalledWith(c)
+  })
+
+  it('in the tutorial, give way to QUICK_HITS_PER_CHARGE quick shots (2026-12-14); elsewhere never', () => {
+    const { objs, host } = makeObjects()
+    ;(host as unknown as { crateChips: () => boolean }).crateChips = () => true
+    const c = objs.addCrate(10, 10, 0)
+    for (let k = 1; k < QUICK_HITS_PER_CHARGE; k++) objs.shotHitsCrate(c.x, 0.6, c.z, 0.1, 10, 0)
+    expect(c.broken).toBe(false)
+    objs.shotHitsCrate(c.x, 0.6, c.z, 0.1, 10, 0)
+    expect(c.broken).toBe(true)
+    const other = makeObjects()
+    const o = other.objs.addCrate(10, 10, 0)
+    for (let k = 0; k < QUICK_HITS_PER_CHARGE * 2; k++) other.objs.shotHitsCrate(o.x, 0.6, o.z, 0.1, 10, 0)
+    expect(o.broken).toBe(false)
   })
 
   it('barrels still pop to anything', () => {

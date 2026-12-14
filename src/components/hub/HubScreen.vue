@@ -45,6 +45,11 @@
         span.lock(v-if="locked('leaderboard')")
           GameIcon(name="lock")
         span.new-chip(v-if="fresh('leaderboard')") {{ t('gear.new') }}
+      //- Kongregate build only, while the player is a guest: Kongregate's own
+      //- sign-in box (a guest's stats count on no leaderboard and earn no badge).
+      button.pill.kong(v-if="showSignIn" type="button" :aria-label="t('hub.kongSignInAria', { portal: kongPortal })" :title="t('hub.kongSignInAria', { portal: kongPortal })" @click="signIn")
+        GameIcon.pi(name="trophy")
+        span.kong-text {{ t('hub.kongSignIn') }}
       button.pill.cog(type="button" :aria-label="t('options.title')" @click="$emit('options')")
         GameIcon.pi(name="settings")
     LeaderboardModal(v-if="boardModalEnabled" v-model="showBoard" :score="lifetimeXp()")
@@ -125,6 +130,7 @@ import type { PlaceState } from '@/game/sim/hubPlaces'
 import { formatCount } from '@/utils/localeNumber'
 import { sfx } from '@/game/audio/sfx'
 import { registerQaAdTap } from '@/use/useQaAdTrigger'
+import { useKongregateSignIn } from '@/use/useKongregateSignIn'
 
 /**
  * The hub (#173): Gauss's lab and its Deployment Hall, on foot. The scene is
@@ -149,6 +155,12 @@ const STATION_ICON: Record<string, GameIconName> = { hero: 'android', circuits: 
 const tab = hubTab
 tab.value = 'missions'
 const fmt = (n: number) => formatCount(Math.round(n), locale.value)
+/** Kongregate guests: the "Sign in" pill (always hidden on other builds). */
+const { showSignIn, signIn: openKongSignIn, portal: kongPortal } = useKongregateSignIn()
+const signIn = (): void => {
+  sfx('uiOpen')
+  openKongSignIn()
+}
 
 /** The leaderboard modal (the pill, or the Hall of Fame terminal). It
  *  fetches the board when it opens, not before. */
@@ -470,6 +482,18 @@ onUnmounted(() => {
   animation: pill-pulse 1.2s ease-in-out infinite
 .cog, .ranks
   padding: 6px
+// Kongregate's sign-in: the trophy in gold, the word in the pill's text colour.
+.kong
+  --pill-tone: var(--ui-gold)
+  .pi
+    color: var(--ui-gold)
+// A portrait phone: the row is full (a 360 px screen pushed the cog off it), so
+// the pill docks just under the bar's right end, below the cog.
+@media (orientation: portrait) and (max-width: 560px)
+  .kong
+    position: absolute
+    top: 100%
+    right: clamp(8px, 2vmin, 14px)
 .ranks
   position: relative
   --pill-tone: var(--ui-gold)

@@ -184,8 +184,18 @@ const place = (): void => {
     edge.style.opacity = '0'
     const btn = document.querySelector<HTMLElement>('[data-lesson="gel"]')
     if (!btn) { card.style.opacity = '0'; return }
+    // Wherever the layout put it (docked under the health bar on a phone, by
+    // slide and block on a tablet): a button on the left gets a left-aligned
+    // card, one near the top a card under it (playtest 2026-12-14: the hand
+    // pulsed mid-screen, off the button). The Flame Wave lesson's model.
     const r = btn.getBoundingClientRect()
-    card.style.transform = `translate3d(${r.right + 4}px, ${r.top - Math.max(18, r.height * 0.34)}px, 0) translate(-100%, -100%)`
+    const onLeft = r.left + r.width / 2 < window.innerWidth / 2
+    const below = r.top < window.innerHeight * 0.4
+    const gap = Math.max(18, r.height * 0.34)
+    const x = onLeft ? r.left - 4 : r.right + 4
+    const y = below ? r.bottom + gap : r.top - gap
+    card.style.transform = `translate3d(${x}px, ${y}px, 0) translate(${onLeft ? '0' : '-100%'}, ${below ? '0' : '-100%'})`
+    card.classList.toggle('under', below)
     card.style.opacity = '1'
     return
   }
@@ -347,6 +357,10 @@ onUnmounted(() => {
   transition: opacity 0.2s
   filter: drop-shadow(0 3px 0 rgba(20, 26, 51, 0.55))
   will-change: transform
+// Under its button (the gel docked high on a phone): the tapping finger
+// turns to point up at it.
+.card.under .glyph-box :deep(svg)
+  transform: rotate(180deg)
 .glyph-box
   position: relative
   width: clamp(92px, 16vmin, 132px)

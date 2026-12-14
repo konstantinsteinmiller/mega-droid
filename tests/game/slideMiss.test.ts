@@ -1,9 +1,11 @@
 // @vitest-environment jsdom
 // The slide lesson only counted the slide that answered the Stomper's held
 // leap: a player who shot the Stomper down before it ever came close had
-// nothing left to answer, and the room's door stayed shut — a dead end. Now,
-// a beat after it falls, the slide input is pointed at (`hud.slideCue`) and
-// any slide ticks the lesson off.
+// nothing left to answer, and the room's door stayed shut — a dead end. Then
+// the slide input was pointed at under a dimmed screen until a slide (or a
+// stand-in Stomper's leap). Playtest 2026-12-14: that cue stayed up for a
+// minute and more. Now a beat after the lesson's Stomper falls the lesson is
+// over: no cue, no stand-in.
 
 import { describe, expect, it, vi } from 'vitest'
 
@@ -32,7 +34,9 @@ const fake = (stomper: { state: string } | null) => {
     active: true,
     current: { room: 0, steps: ['slide'] },
     teacher: () => stomper,
-    blockMet: false
+    blockMet: false,
+    slid: false,
+    noteSlide() { this.slid = true }
   }
   Object.assign(m, {
     training: tr, lessons: {}, gapArrows: [], gelHoloOn: false, walk,
@@ -44,28 +48,21 @@ const fake = (stomper: { state: string } | null) => {
 }
 
 describe('the slide lesson with its Stomper shot down early', () => {
-  it('points at the slide input a beat after it falls, and a slide then counts', () => {
+  it('ends the lesson a beat after its Stomper falls: no cue, no stand-in', () => {
     hud.slideCue = false
     const m = fake({ state: 'dead' })
     m.stepTrainingBeats(true)
     expect(m.training.id).toBe('slide')
-    expect(m.slideCounts()).toBe(false)
-    expect(hud.slideCue).toBe(false)
+    expect(m.training.done.has('slide')).toBe(false)
     m.time = 0.5
     m.stepTrainingBeats(true)
-    expect(hud.slideCue).toBe(false)
+    expect(m.training.done.has('slide')).toBe(false)
     m.time = 1
     m.stepTrainingBeats(true)
-    expect(hud.slideCue).toBe(true)
-    expect(m.slideCounts()).toBe(true)
-    // Out of the room the cue goes, and comes back with him.
-    m.player.x = -5
-    m.stepTrainingBeats(true)
+    // Over: ticked off, the walkthrough told (its door opens), the cue never up.
+    expect(m.training.done.has('slide')).toBe(true)
+    expect((m as unknown as { walk: { slid: boolean } }).walk.slid).toBe(true)
     expect(hud.slideCue).toBe(false)
-    m.player.x = 1
-    m.stepTrainingBeats(true)
-    expect(hud.slideCue).toBe(true)
-    hud.slideCue = false
   })
 
   it('stays quiet while the Stomper stands: only its held leap teaches then', () => {

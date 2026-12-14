@@ -35,6 +35,7 @@ export default {
   'combat': {
     // The sky shoot's clock, read out (#178): seconds left, drones to go.
     'skyClock': 'Secunde rămase: {s}, drone rămase: {n}',
+    'skyBonus': 'BONUS',
     'tink': 'TINK!',
     'getClear': 'FUGI!',
     'lockLost': 'ȚINTĂ PIERDUTĂ!',
@@ -49,9 +50,12 @@ export default {
     'autoGel': 'Gel Reparator folosit!',
     'double': 'DUBLU!',
     'triple': 'TRIPLU!',
+    'mega': 'MEGA!',
     'tooWeak': 'PREA SLAB!',
     'dizzy': 'AMEȚIT!',
     'dodge': 'EVITAT!',
+    'shieldBounce': 'Loviturile ricoșează! Eschivează-te!',
+    'slideMark': 'ALUNECĂ!',
     'block': 'Blochează',
     'slide': 'Alunecă',
     'fire': 'Trage',
@@ -263,7 +267,13 @@ export default {
       'slide': 'Alunecă afară din inelul Tropăitorului',
       'clear': 'Învinge mașinile din camera asta',
       'gel': 'Folosește un Gel Reparator',
-      'go': 'Treci prin ușa deschisă'
+      'go': 'Treci prin ușa deschisă',
+      'next': 'Camera următoare'
+    },
+    // The tutorial's cliff hall (`DrawbridgeFeature.objective`): the drone, then the kick.
+    'hall': {
+      'bridge': 'Doboară drona albastră de deasupra prăpastiei ca să iasă podurile',
+      'kick': 'Urcă pe un turn prin săritură de pe zid: privește zidul și alunecă'
     },
     'boss': 'Învinge-l pe {boss}',
     'kill': 'Distruge: {n}/{total} {target}',
@@ -282,7 +292,8 @@ export default {
     'bossDoor': 'Oblonul se deschide scârțâind…',
     // The sky shoot (#178): all eight drones down in time, and too slow.
     'skyClear': 'Cer curat! +{n} șuruburi',
-    'skyFail': 'Prea încet! Dronele s-au întors.'
+    'skyFail': 'Prea încet! Dronele s-au întors.',
+    'skyStart': 'Rundă bonus! Doboară toate cele {n} drone înainte să expire timpul.'
   },
   'interact': {
     'chest': 'Deschide',
@@ -407,6 +418,7 @@ export default {
     'cleared': 'Nivel terminat',
     'bossDown': 'Inamic învins!',
     'gameOver': 'Joc terminat!',
+    'rebooting': 'Repornire…',
     'grandMaster': 'Marele Maestru!'
   },
   'pause': {
@@ -467,6 +479,8 @@ export default {
     },
     'heroTabAria': 'Flux, androidul tău de luptă',
     'levelUpReady': 'Nivel nou!',
+    'kongSignIn': 'Conectare',
+    'kongSignInAria': 'Conectează-te la {portal} ca statisticile tale să conteze în clasamente și să câștigi insigne',
     'levels': 'Nv. {a}–{b}',
     'story': 'Misiune de poveste',
     'jobs': 'Sarcini',
@@ -1072,6 +1086,7 @@ export default {
     'lowWe': 'Energia armei e pe terminate!',
     'trap': 'Capcană în față. Atenție la ritm!',
     'plate': 'Placă de presiune. În vârful picioarelor!',
+    'nextDoor': 'Sunt în camera de alături!',
     'objective': 'Gata! Acum găsește ieșirea.',
     'exit': 'A venit transportul nostru!',
     'levelUp': 'Nivel nou! Strălucești.',

@@ -11,7 +11,7 @@ import { shallowReactive } from 'vue'
  * `banner` and replays its entrance whenever `seq` changes.
  */
 
-export type BannerKind = 'cleared' | 'bossDown' | 'gameOver' | 'grandMaster'
+export type BannerKind = 'cleared' | 'bossDown' | 'gameOver' | 'rebooting' | 'grandMaster'
 
 export const banner = shallowReactive({
   kind: '' as BannerKind | '',
@@ -24,6 +24,9 @@ export const BANNER_HOLD: Record<BannerKind, number> = {
   cleared: 2.2,
   bossDown: 3,
   gameOver: 2.6,
+  // A down with a free reboot waiting (amber): no "GAME OVER" for a run that
+  // goes on (playtest 2026-12-14: a red GAME OVER! on a free respawn).
+  rebooting: 2.6,
   // The giant wakes (#101): its name across the screen.
   grandMaster: 2.6
 }

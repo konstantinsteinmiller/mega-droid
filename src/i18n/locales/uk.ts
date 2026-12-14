@@ -35,6 +35,7 @@ export default {
   'combat': {
     // The sky shoot's clock, read out (#178): seconds left, drones to go.
     'skyClock': 'Залишилося секунд: {s}, дронів: {n}',
+    'skyBonus': 'БОНУС',
     'tink': 'ДЗИНЬ!',
     'getClear': 'ТІКАЙ!',
     'lockLost': 'ЦІЛЬ ВТРАЧЕНО!',
@@ -49,9 +50,12 @@ export default {
     'autoGel': 'Ремонтний гель використано!',
     'double': 'ПОДВІЙНИЙ!',
     'triple': 'ПОТРІЙНИЙ!',
+    'mega': 'МЕГА!',
     'tooWeak': 'ЗАСЛАБКО!',
     'dizzy': 'ОГЛУШЕНИЙ!',
     'dodge': 'УХИЛИВСЯ!',
+    'shieldBounce': 'Постріли відскакують! Ухиляйся!',
+    'slideMark': 'ПІДКАТ!',
     'block': 'Блок',
     'slide': 'Підкат',
     'fire': 'Вогонь',
@@ -263,7 +267,13 @@ export default {
       'slide': 'Вислизніть із кільця Тупотуна',
       'clear': 'Здолайте машини в цій кімнаті',
       'gel': 'Використайте ремонтний гель',
-      'go': 'Пройдіть у відчинені двері'
+      'go': 'Пройдіть у відчинені двері',
+      'next': 'Наступна кімната'
+    },
+    // The tutorial's cliff hall (`DrawbridgeFeature.objective`): the drone, then the kick.
+    'hall': {
+      'bridge': 'Збий синього дрона над прірвою, щоб висунути мости',
+      'kick': 'Відскоком від стіни на вежу: дивись на стіну і роби підкат'
     },
     'boss': 'Здолайте боса: {boss}',
     'kill': 'Знищено {target}: {n}/{total}',
@@ -282,7 +292,8 @@ export default {
     'bossDoor': 'Заслінка зі скреготом відчиняється…',
     // The sky shoot (#178): all eight drones down in time, and too slow.
     'skyClear': 'Небо чисте! +{n} болтів',
-    'skyFail': 'Надто повільно! Дрони повернулися.'
+    'skyFail': 'Надто повільно! Дрони повернулися.',
+    'skyStart': 'Бонусний раунд! Збий усі {n} дронів, поки не сплив час.'
   },
   'interact': {
     'chest': 'Відкрити',
@@ -382,6 +393,7 @@ export default {
     'cleared': 'Рівень пройдено',
     'bossDown': 'Ворога переможено!',
     'gameOver': 'Гру закінчено!',
+    'rebooting': 'Перезавантаження…',
     'grandMaster': 'Великий Майстер!'
   },
   'pause': {
@@ -442,6 +454,8 @@ export default {
     },
     'heroTabAria': 'Flux, ваш бойовий андроїд',
     'levelUpReady': 'Новий рівень!',
+    'kongSignIn': 'Увійти',
+    'kongSignInAria': 'Увійди в {portal}, щоб твоя статистика враховувалася в рейтингах і ти отримував значки',
     'levels': 'Рів. {a}–{b}',
     'story': 'Сюжетна місія',
     'jobs': 'Завдання',
@@ -1053,6 +1067,7 @@ export default {
     'lowWe': 'Мало енергії зброї!',
     'trap': 'Попереду пастка. Лови момент!',
     'plate': 'Натискна плита. Навшпиньки!',
+    'nextDoor': 'Вони в сусідній кімнаті!',
     'objective': 'Готово! Тепер шукай вихід.',
     'exit': 'Наш транспорт тут!',
     'levelUp': 'Новий рівень! Ти сяєш.',

@@ -35,6 +35,7 @@ export default {
   'combat': {
     // The sky shoot's clock, read out (#178): seconds left, drones to go.
     'skyClock': '{s} saniye kaldı, {n} dron kaldı',
+    'skyBonus': 'BONUS',
     'tink': 'ÇIN!',
     'getClear': 'UZAKLAŞ!',
     'lockLost': 'HEDEF KAYBOLDU!',
@@ -49,9 +50,12 @@ export default {
     'autoGel': 'Tamir Jeli kullanıldı!',
     'double': 'ÇİFTE!',
     'triple': 'ÜÇLÜ!',
+    'mega': 'MEGA!',
     'tooWeak': 'ÇOK ZAYIF!',
     'dizzy': 'SERSEM!',
     'dodge': 'KAÇTI!',
+    'shieldBounce': 'Atışlar sekiyor! Kaç!',
+    'slideMark': 'KAY!',
     'block': 'Blokla',
     'slide': 'Kay',
     'fire': 'Ateş et',
@@ -265,7 +269,13 @@ export default {
       'slide': 'Kayarak Ezici’nin halkasından çık',
       'clear': 'Bu odadaki makineleri yen',
       'gel': 'Bir Tamir Jeli kullan',
-      'go': 'Açık kapıdan geç'
+      'go': 'Açık kapıdan geç',
+      'next': 'Sonraki oda'
+    },
+    // The tutorial's cliff hall (`DrawbridgeFeature.objective`): the drone, then the kick.
+    'hall': {
+      'bridge': 'Köprüleri açmak için boşluğun üstündeki mavi dronu vur',
+      'kick': 'Duvardan sekerek kuleye çık: duvara dön ve kay'
     },
     'boss': 'Patronu yen: {boss}',
     'kill': 'Yok edilen {target}: {n}/{total}',
@@ -284,7 +294,8 @@ export default {
     'bossDoor': 'Kepenk gıcırdayarak açılıyor…',
     // The sky shoot (#178): all eight drones down in time, and too slow.
     'skyClear': 'Gökyüzü temiz! +{n} cıvata',
-    'skyFail': 'Çok yavaş! Dronlar geri döndü.'
+    'skyFail': 'Çok yavaş! Dronlar geri döndü.',
+    'skyStart': 'Bonus tur! Süre bitmeden {n} dronun hepsini düşür.'
   },
   'interact': {
     'chest': 'Aç',
@@ -384,6 +395,7 @@ export default {
     'cleared': 'Bölüm tamamlandı',
     'bossDown': 'Düşman yenildi!',
     'gameOver': 'Oyun bitti!',
+    'rebooting': 'Yeniden başlatılıyor…',
     'grandMaster': 'Büyük Usta!'
   },
   'pause': {
@@ -444,6 +456,8 @@ export default {
     },
     'heroTabAria': 'Flux, savaş androidin',
     'levelUpReady': 'Seviye atladın!',
+    'kongSignIn': 'Giriş yap',
+    'kongSignInAria': 'İstatistiklerin liderlik tablolarında sayılsın ve rozet kazan diye {portal}\'e giriş yap',
     'levels': 'Sv {a}–{b}',
     'story': 'Hikâye görevi',
     'jobs': 'İşler',
@@ -1055,6 +1069,7 @@ export default {
     'lowWe': 'Silah enerjisi az!',
     'trap': 'İleride tuzak. Zamanlamaya dikkat!',
     'plate': 'Basınç plakası. Parmak ucunda!',
+    'nextDoor': 'Yan odadalar!',
     'objective': 'Tamam! Şimdi çıkışı bul.',
     'exit': 'Aracımız geldi!',
     'levelUp': 'Seviye atladın! Parlıyorsun.',

@@ -56,7 +56,7 @@
       ref="slideBtn"
       type="button"
       data-spot="slide"
-      :class="[{ cooling: slideCooling, low: hud.slidePowerLow, ready: slideFlash, cue: hud.slideCue }, demoClass('slide')]"
+      :class="[{ cooling: slideCooling, low: hud.slidePowerLow, ready: slideFlash, cue: hud.slideCue || hud.slidePulse }, demoClass('slide')]"
       :aria-label="t('combat.slide')"
       @pointerdown.prevent.stop="slide"
     )
@@ -387,7 +387,18 @@ const actionsEl = ref<HTMLElement | null>(null)
  *  HUD): on touch the gel docks there; without it, it stays in the cluster. */
 const slotHere = ref(false)
 onMounted(() => { slotHere.value = !!document.getElementById('hud-gel-slot') })
-const docked = computed(() => !desk.value && slotHere.value)
+/** A tablet (short side TABLET_SHORT css px or more): the gel stays in the
+ *  thumb's cluster by slide and block. Docked under the health bar it sat on
+ *  the left edge, ~420 px above the joystick (playtest 2026-12-14). */
+const TABLET_SHORT = 600
+const tablet = ref(false)
+const measureTablet = (): void => { tablet.value = Math.min(window.innerWidth, window.innerHeight) >= TABLET_SHORT }
+onMounted(() => {
+  measureTablet()
+  window.addEventListener('resize', measureTablet)
+})
+onUnmounted(() => window.removeEventListener('resize', measureTablet))
+const docked = computed(() => !desk.value && slotHere.value && !tablet.value)
 const gelBtn = ref<HTMLElement | null>(null)
 const gelFly = ref<HTMLElement | null>(null)
 /** A gel gained in play flies in from the middle of the view, on an arc. */

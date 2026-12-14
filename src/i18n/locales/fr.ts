@@ -35,6 +35,7 @@ export default {
   'combat': {
     // The sky shoot's clock, read out (#178): seconds left, drones to go.
     'skyClock': 'Plus que {s} secondes, encore {n} drones',
+    'skyBonus': 'BONUS',
     'tink': 'TING !',
     'getClear': 'ÉLOIGNE-TOI !',
     'lockLost': 'CIBLE PERDUE !',
@@ -49,9 +50,12 @@ export default {
     'autoGel': 'Gel réparateur utilisé !',
     'double': 'DOUBLÉ !',
     'triple': 'TRIPLÉ !',
+    'mega': 'MEGA!',
     'tooWeak': 'TROP FAIBLE !',
     'dizzy': 'SONNÉ !',
     'dodge': 'ESQUIVE !',
+    'shieldBounce': 'Les tirs rebondissent ! Esquive !',
+    'slideMark': 'GLISSE !',
     'block': 'Bloquer',
     'slide': 'Glissade',
     'fire': 'Tirer',
@@ -263,7 +267,13 @@ export default {
       'slide': 'Glisse hors de l’anneau du Pilonneur',
       'clear': 'Bats les machines de cette salle',
       'gel': 'Utilise un gel réparateur',
-      'go': 'Passe la porte ouverte'
+      'go': 'Passe la porte ouverte',
+      'next': 'Salle suivante'
+    },
+    // The tutorial's cliff hall (`DrawbridgeFeature.objective`): the drone, then the kick.
+    'hall': {
+      'bridge': 'Abats le drone bleu au-dessus du vide pour sortir les ponts',
+      'kick': 'Rebondis contre un mur de la tour : face au mur, glisse'
     },
     'boss': 'Bats {boss}',
     'kill': 'Détruis des {target} : {n}/{total}',
@@ -282,7 +292,8 @@ export default {
     'bossDoor': "La porte blindée s'ouvre en grinçant…",
     // The sky shoot (#178): all eight drones down in time, and too slow.
     'skyClear': 'Ciel dégagé ! +{n} boulons',
-    'skyFail': 'Trop lent ! Les drones sont de retour.'
+    'skyFail': 'Trop lent ! Les drones sont de retour.',
+    'skyStart': 'Manche bonus ! Abats les {n} drones avant la fin du chrono.'
   },
   'interact': {
     'chest': 'Ouvrir',
@@ -382,6 +393,7 @@ export default {
     'cleared': 'Niveau terminé',
     'bossDown': 'Ennemi vaincu !',
     'gameOver': 'Partie terminée !',
+    'rebooting': 'Redémarrage…',
     'grandMaster': 'Grand Maître !'
   },
   'pause': {
@@ -442,6 +454,8 @@ export default {
     },
     'heroTabAria': 'Flux, ton androïde de combat',
     'levelUpReady': 'Nouveau niveau !',
+    'kongSignIn': 'Se connecter',
+    'kongSignInAria': 'Connecte-toi à {portal} pour que tes statistiques comptent dans les classements et gagner des badges',
     'levels': 'Niv. {a}–{b}',
     'story': 'Mission principale',
     'jobs': 'Contrats',
@@ -1053,6 +1067,7 @@ export default {
     'lowWe': "Énergie d'arme faible !",
     'trap': 'Piège devant. Attention au timing !',
     'plate': 'Plaque de pression. Sur la pointe des pieds !',
+    'nextDoor': 'Ils sont à côté !',
     'objective': 'Fini ! Trouve la sortie.',
     'exit': 'Notre navette est là !',
     'levelUp': 'Nouveau niveau ! Tu brilles.',

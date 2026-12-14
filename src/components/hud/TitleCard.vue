@@ -25,15 +25,20 @@ const visible = ref(false)
 /** A challenge (`sim/challenge.ts`): gold, not a Core Master's red. */
 const challenge = computed(() => hud.titleStyle === 'challenge')
 let timer: number | null = null
+/** A Core Master's card: it goes when the boss can be hurt (`hud.titleHeld`). */
+let held = false
 // The coach's glyphs step aside while the card is up (#151).
 watch(visible, (v) => { stage.titleUp = v })
 const show = () => {
   if (!hud.titleKey) return
   visible.value = true
+  held = hud.titleHeld
   if (timer !== null) clearTimeout(timer)
-  timer = window.setTimeout(() => { visible.value = false }, 2200)
+  // A held card has a long safety clock only (a fight that never starts).
+  timer = window.setTimeout(() => { visible.value = false }, held ? 8000 : 2200)
 }
 watch(() => hud.titleShownAt, show)
+watch(() => hud.titleHeld, (v) => { if (!v && held) { held = false; visible.value = false } })
 onMounted(() => { if (hud.titleShownAt && performance.now() - hud.titleShownAt < 2000) show() })
 onUnmounted(() => {
   if (timer !== null) clearTimeout(timer)

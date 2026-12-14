@@ -15,7 +15,7 @@ import type { Particles } from '../fx/particles'
 import type { ShockRings } from '../fx/markers'
 import type { PickupKind } from './world'
 import { pushHud } from '../state/hud'
-import { EYE_H } from './constants'
+import { EYE_H, QUICK_HITS_PER_CHARGE } from './constants'
 
 /**
  * ─── Mission lessons: one mechanic at a time, taught by a SCENE ──────────────
@@ -139,6 +139,8 @@ interface TargetState {
   y: number
   alive: boolean
   hitT: number
+  /** Quick shots taken: QUICK_HITS_PER_CHARGE of them pop it too. */
+  chips: number
 }
 
 /** The room a cell belongs to (−1 for doorways). */
@@ -316,7 +318,7 @@ export class LessonDirector {
       const y = EYE_H + 0.1
       mesh.root.position.set(x, y, z)
       h.propParent(x, z).add(mesh.root)
-      this.target = { mesh, x, z, y, alive: true, hitT: 0 }
+      this.target = { mesh, x, z, y, alive: true, hitT: 0, chips: 0 }
       this.targetRoom = startRoom
       // The demo's drone: a little to one side, the same distance out.
       for (const side of [2.4, -2.4, 3.2, -3.2]) {
@@ -326,7 +328,7 @@ export class LessonDirector {
         const bm = buildTrainingTarget()
         bm.root.position.set(bx, y, bz)
         h.propParent(bx, bz).add(bm.root)
-        this.demoTarget = { mesh: bm, x: bx, z: bz, y, alive: true, hitT: 0 }
+        this.demoTarget = { mesh: bm, x: bx, z: bz, y, alive: true, hitT: 0, chips: 0 }
         break
       }
       return
@@ -342,9 +344,10 @@ export class LessonDirector {
       const rd = 0.78 + s.radius
       if ((s.x - d.x) ** 2 + (s.y - d.y) ** 2 + (s.z - d.z) ** 2 <= rd * rd) {
         const h = this.host
-        if (s.kind === 'pellet') {
-          // The demo's drone holds as the player's does, and says so the same
-          // way (a playtest: a quick shot on it vanished without a word).
+        // The demo's drone holds as the player's does, and says so the same
+        // way (a playtest: a quick shot on it vanished without a word) —
+        // until enough of them wear it down.
+        if (s.kind === 'pellet' && ++d.chips < QUICK_HITS_PER_CHARGE) {
           d.hitT = 1
           this.tinkOff(s, d)
           return 'deflect'
@@ -364,7 +367,9 @@ export class LessonDirector {
     const r = 0.78 + s.radius
     if ((s.x - t.x) ** 2 + (s.y - t.y) ** 2 + (s.z - t.z) ** 2 > r * r) return null
     const h = this.host
-    if (s.kind === 'pellet') {
+    // Enough quick shots wear the bubble through as one charged shot would
+    // (the lesson passes: an impatient player is let on, the slow way).
+    if (s.kind === 'pellet' && ++t.chips < QUICK_HITS_PER_CHARGE) {
       // TINK: the bubble holds, and says why in the weak spot's big amber
       // wobble — "TOO WEAK!". The glyph comes in (if it was still waiting
       // for the coach's) and shakes — hold the button instead.

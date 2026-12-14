@@ -35,6 +35,7 @@ export default {
   'combat': {
     // The sky shoot's clock, read out (#178): seconds left, drones to go.
     'skyClock': '剩余 {s} 秒，还有 {n} 架无人机',
+    'skyBonus': '奖励',
     'tink': '叮！',
     'getClear': '快闪开！',
     'lockLost': '锁定丢失！',
@@ -49,9 +50,12 @@ export default {
     'autoGel': '已使用修理凝胶！',
     'double': '双杀！',
     'triple': '三杀！',
+    'mega': '超强!',
     'tooWeak': '太弱了！',
     'dizzy': '眩晕！',
     'dodge': '闪避！',
+    'shieldBounce': '子弹会弹开！快躲！',
+    'slideMark': '滑铲！',
     'block': '格挡',
     'slide': '滑铲',
     'fire': '射击',
@@ -263,7 +267,13 @@ export default {
       'slide': '滑铲离开重踏者的光圈',
       'clear': '击败这个房间里的机器',
       'gel': '使用修理凝胶',
-      'go': '穿过打开的门'
+      'go': '穿过打开的门',
+      'next': '下一个房间'
+    },
+    // The tutorial's cliff hall (`DrawbridgeFeature.objective`): the drone, then the kick.
+    'hall': {
+      'bridge': '击落缺口上方的蓝色无人机，让桥伸出来',
+      'kick': '蹬墙登上塔楼：面对墙壁滑铲'
     },
     'boss': '击败{boss}',
     'kill': '摧毁{target}：{n}/{total}',
@@ -282,7 +292,8 @@ export default {
     'bossDoor': '闸门嘎吱作响地打开了…',
     // The sky shoot (#178): all eight drones down in time, and too slow.
     'skyClear': '天空清空！+{n} 螺丝',
-    'skyFail': '太慢了！无人机又回来了。'
+    'skyFail': '太慢了！无人机又回来了。',
+    'skyStart': '奖励回合！在时间耗尽前击落全部 {n} 架无人机。'
   },
   'interact': {
     'chest': '打开',
@@ -382,6 +393,7 @@ export default {
     'cleared': '关卡完成',
     'bossDown': '击败敌人！',
     'gameOver': '游戏结束！',
+    'rebooting': '重启中…',
     'grandMaster': '至尊大师！'
   },
   'pause': {
@@ -442,6 +454,8 @@ export default {
     },
     'heroTabAria': 'Flux，你的战斗机器人',
     'levelUpReady': '可升级！',
+    'kongSignIn': '登录',
+    'kongSignInAria': '登录 {portal}，你的数据才会计入排行榜并可获得徽章',
     'levels': '{a}–{b}级',
     'story': '主线任务',
     'jobs': '委托',
@@ -1053,6 +1067,7 @@ export default {
     'lowWe': '武器能量不足！',
     'trap': '前方陷阱，注意时机！',
     'plate': '压力板，踮起脚尖！',
+    'nextDoor': '它们在隔壁房间！',
     'objective': '完成！去找出口吧。',
     'exit': '接我们的来了！',
     'levelUp': '升级啦！你在闪闪发光。',

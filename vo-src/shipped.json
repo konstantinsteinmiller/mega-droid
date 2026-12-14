@@ -411,6 +411,10 @@
     "engine": "elevenlabs",
     "at": "2026-10-03"
   },
+  "de/atlas_nextDoor": {
+    "engine": "elevenlabs",
+    "at": "2026-12-14"
+  },
   "de/atlas_noWeak": {
     "engine": "elevenlabs",
     "at": "2026-10-03"
@@ -1678,6 +1682,10 @@
   "en/atlas_mk1_wind": {
     "engine": "elevenlabs",
     "at": "2026-10-03"
+  },
+  "en/atlas_nextDoor": {
+    "engine": "elevenlabs",
+    "at": "2026-12-14"
   },
   "en/atlas_noWeak": {
     "engine": "elevenlabs",
@@ -3115,6 +3123,10 @@
     "engine": "chatterbox",
     "at": "2026-10-06"
   },
+  "es/atlas_nextDoor": {
+    "engine": "chatterbox",
+    "at": "2026-12-14"
+  },
   "es/atlas_noWeak": {
     "engine": "chatterbox",
     "at": "2026-10-06"
@@ -4383,6 +4395,10 @@
     "engine": "chatterbox",
     "at": "2026-10-08"
   },
+  "fr/atlas_nextDoor": {
+    "engine": "chatterbox",
+    "at": "2026-12-14"
+  },
   "fr/atlas_noWeak": {
     "engine": "chatterbox",
     "at": "2026-10-08"
@@ -5650,6 +5666,10 @@
   "zh/atlas_mk1_wind": {
     "engine": "chatterbox",
     "at": "2026-10-06"
+  },
+  "zh/atlas_nextDoor": {
+    "engine": "chatterbox",
+    "at": "2026-12-14"
   },
   "zh/atlas_noWeak": {
     "engine": "chatterbox",

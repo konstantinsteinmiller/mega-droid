@@ -1,9 +1,9 @@
 import {
-  BufferGeometry, SphereGeometry, CapsuleGeometry, LatheGeometry, TorusGeometry, CylinderGeometry,
+  BufferGeometry, SphereGeometry, IcosahedronGeometry, CapsuleGeometry, LatheGeometry, TorusGeometry, CylinderGeometry,
   Vector2, Vector3, Matrix4, Quaternion, Euler, Float32BufferAttribute, Uint16BufferAttribute,
   Bone, Skeleton, SkinnedMesh, Group, Color, Mesh, type Material
 } from 'three'
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
+import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js'
 import { rigToon, rigGlow, outlineMat } from './toon'
 import type { MeshToonMaterial, MeshBasicMaterial } from 'three'
 import { deviceClass } from '@/use/deviceProfile'
@@ -200,50 +200,101 @@ export const rboxSplit = (
   return out
 }
 
+/** The rock's fracture planes: how many, how deep they cut (their distance
+ *  from the middle, of 1), and how soft their edges are (the soft-min's width). */
+const ROCK_CUTS = [8, 12] as const
+const ROCK_CUT_AT = [0.62, 0.86] as const
+const ROCK_EDGE = 0.035
+/** Each fracture face's own tone (a share of the paint, ±): what makes a
+ *  stylised rock read as broken stone under a two-step toon ramp. */
+const ROCK_TONE = 0.26
+/** Where two faces meet, the seam darkens by up to this share (an edge's
+ *  line, as a painted rock has), over this band (the gap between the two
+ *  nearest faces, of the radius: wider than a vertex step, or it vanishes
+ *  between vertices). */
+const ROCK_SEAM = 0.5
+const ROCK_SEAM_W = 0.07
+
 /**
- * A rounded rock: a low sphere with seeded bumps, a little flattened so it
- * lies like a stone. Smooth normals (a boulder, never a gem). Coincident seam
- * and pole vertices get the same bump, so the surface cannot crack open.
- * Same seed, same rock.
+ * A boulder (owner, 2026-12-14: the old one, a low sphere with a random bump
+ * per vertex, read as crumpled paper with flaps under the outline). A real
+ * stone is a broken thing: a smooth ball CUT by seeded fracture planes (8–12
+ * of them, each 0.62–0.86 of the way out), the cuts' edges softened just
+ * enough by a soft-min to read as weathered rock rather than a gem, a gentle
+ * low-frequency unevenness over the faces and a fine grain on top, a little
+ * flattened so it lies.
+ *
+ * The shape is a pure function of the direction from the middle: coincident
+ * vertices land on the same spot, so the surface (and the outline hull pushed
+ * out along its normals) cannot crack. Built on an icosphere (no pinched
+ * poles), welded and indexed, smooth normals. Scaled so its mean radius is
+ * `r`. Same seed, same rock. Each face carries its own tone in
+ * `userData.shade` (a factor per vertex, blended over the soft edges), which
+ * `paint` and `paintBy` multiply their colour by. `ws`/`hs` (the old sphere's segments) only pick
+ * the detail: 9 or more, the finer one.
  */
-export const rock = (r: number, seed = 1, ws = 9, hs = 7): BufferGeometry => {
-  const g = new SphereGeometry(1, ws, hs)
-  const pos = g.attributes.position!
+export const rock = (r: number, seed = 1, ws = 9, _hs = 7): BufferGeometry => {
   let st = (Math.imul(seed | 0, 2654435761) >>> 0) || 1
-  const bumps = new Map<string, number>()
-  const keys: string[] = []
+  const rnd = (): number => {
+    st = (Math.imul(st, 1664525) + 1013904223) >>> 0
+    return st / 4294967296
+  }
+  const unit = (): Vector3 => {
+    const z = rnd() * 2 - 1
+    const a = rnd() * Math.PI * 2
+    const q = Math.sqrt(1 - z * z)
+    return new Vector3(q * Math.cos(a), z, q * Math.sin(a))
+  }
+  const cuts = Array.from({ length: ROCK_CUTS[0] + Math.floor(rnd() * (ROCK_CUTS[1] - ROCK_CUTS[0] + 1)) }, () => ({
+    n: unit(), at: ROCK_CUT_AT[0] + rnd() * (ROCK_CUT_AT[1] - ROCK_CUT_AT[0]), tone: 1 + ROCK_TONE * (rnd() * 2 - 1)
+  }))
+  // Three broad swells, then five fine ripples (the grain), smaller.
+  const waves = Array.from({ length: 8 }, (_, n) => ({
+    m: unit(), f: n < 3 ? 2 + rnd() * 2.5 : 7 + rnd() * 5, a: n < 3 ? 0.035 : 0.012, ph: rnd() * Math.PI * 2
+  }))
+  const stretch = [0.9 + rnd() * 0.22, 0.8 + rnd() * 0.12, 0.9 + rnd() * 0.22]
+  // The finer detail for a big rock (≥ 0.3 m) on a full-detail device (`kitDetail`): a
+  // fist or a thrown stone reads the same with a quarter of the triangles.
+  const g = mergeVertices(stripUv(new IcosahedronGeometry(1, kitDetail() >= 1 && ws >= 9 && r >= 0.3 ? 3 : 2)))
+  const pos = g.attributes.position!
+  const d = new Vector3()
+  const shade = new Float32Array(pos.count)
+  let sum = 0
   for (let i = 0; i < pos.count; i++) {
-    const x = pos.getX(i)
-    const y = pos.getY(i)
-    const z = pos.getZ(i)
-    const key = `${x.toFixed(3)},${y.toFixed(3)},${z.toFixed(3)}`
-    keys.push(key)
-    let k = bumps.get(key)
-    if (k === undefined) {
-      st = (Math.imul(st, 1664525) + 1013904223) >>> 0
-      k = 0.84 + 0.3 * (st / 4294967296)
-      bumps.set(key, k)
+    d.set(pos.getX(i), pos.getY(i), pos.getZ(i)).normalize()
+    // The soft-min of the ball (1) and each cut's distance along d; the
+    // tone is the faces' own, weighted the same way. The weights are taken
+    // relative to the nearest surface so no term underflows to 0.
+    let near = 1
+    for (const c of cuts) {
+      const k = d.dot(c.n)
+      if (k > 0.05) near = Math.min(near, c.at / k)
     }
-    pos.setXYZ(i, x * r * k, y * r * k * 0.8, z * r * k)
+    let acc = Math.exp(-(1 - near) / ROCK_EDGE)
+    // The nearest face's tone (the ball's own is 1) and the gap to the next.
+    let tone = 1
+    let second = 1 - near < 1e-9 ? Infinity : 1
+    for (const c of cuts) {
+      const k = d.dot(c.n)
+      if (k <= 0.05) continue
+      const t = c.at / k
+      acc += Math.exp(-(t - near) / ROCK_EDGE)
+      if (t === near) tone = c.tone
+      else second = Math.min(second, t)
+    }
+    const seam = Math.max(0, 1 - (second - near) / ROCK_SEAM_W)
+    shade[i] = tone * (1 - ROCK_SEAM * seam * seam)
+    let rad = near - ROCK_EDGE * Math.log(acc)
+    for (const w of waves) rad *= 1 + w.a * Math.cos(w.f * d.dot(w.m) + w.ph)
+    pos.setXYZ(i, d.x * rad * stretch[0]!, d.y * rad * stretch[1]!, d.z * rad * stretch[2]!)
+    sum += rad
   }
+  // Mean radius r (the cuts take a share off the ball's).
+  const k = r / (sum / pos.count)
+  for (let i = 0; i < pos.count; i++) pos.setXYZ(i, pos.getX(i) * k, pos.getY(i) * k, pos.getZ(i) * k)
   g.computeVertexNormals()
-  // Weld the normals of coincident vertices too, or the outline hull (pushed
-  // out along them) splits open along the seam
-  const nor = g.attributes.normal!
-  const sum = new Map<string, Vector3>()
-  for (let i = 0; i < pos.count; i++) {
-    const v = sum.get(keys[i]!) ?? new Vector3()
-    v.x += nor.getX(i)
-    v.y += nor.getY(i)
-    v.z += nor.getZ(i)
-    sum.set(keys[i]!, v)
-  }
-  for (let i = 0; i < pos.count; i++) {
-    const v = sum.get(keys[i]!)!
-    const l = v.length() || 1
-    nor.setXYZ(i, v.x / l, v.y / l, v.z / l)
-  }
-  return stripUv(g)
+  g.userData.shade = shade
+  return g
 }
 
 // ─── Transform helpers ───────────────────────────────────────────────────────
@@ -267,15 +318,24 @@ export const xform = (g: BufferGeometry, p: V3 = [0, 0, 0], r: V3 = [0, 0, 0], s
   return g
 }
 
-/** Paint a whole geometry one colour (linear-space vertex colours). */
+/** A geometry's per-vertex tone (`rock`'s faces), if it still matches its vertices. */
+const shadeOf = (g: BufferGeometry, n: number): Float32Array | null => {
+  const s = g.userData.shade as Float32Array | undefined
+  return s && s.length === n ? s : null
+}
+
+/** Paint a whole geometry one colour (linear-space vertex colours; a rock's
+ *  faces keep their tones). */
 export const paint = (g: BufferGeometry, hex: string | Color): BufferGeometry => {
   const c = typeof hex === 'string' ? new Color(hex) : hex
   const n = g.attributes.position!.count
   const arr = new Float32Array(n * 3)
+  const shade = shadeOf(g, n)
   for (let i = 0; i < n; i++) {
-    arr[i * 3] = c.r
-    arr[i * 3 + 1] = c.g
-    arr[i * 3 + 2] = c.b
+    const k = shade ? shade[i]! : 1
+    arr[i * 3] = c.r * k
+    arr[i * 3 + 1] = c.g * k
+    arr[i * 3 + 2] = c.b * k
   }
   g.setAttribute('color', new Float32BufferAttribute(arr, 3))
   return g
@@ -287,6 +347,7 @@ export const paintBy = (g: BufferGeometry, fn: (x: number, y: number, z: number)
   const n = pos.count
   const arr = new Float32Array(n * 3)
   const cache = new Map<string, Color>()
+  const shade = shadeOf(g, n)
   for (let i = 0; i < n; i++) {
     const r = fn(pos.getX(i), pos.getY(i), pos.getZ(i))
     let c: Color
@@ -294,9 +355,10 @@ export const paintBy = (g: BufferGeometry, fn: (x: number, y: number, z: number)
       c = cache.get(r) ?? new Color(r)
       cache.set(r, c)
     } else c = r
-    arr[i * 3] = c.r
-    arr[i * 3 + 1] = c.g
-    arr[i * 3 + 2] = c.b
+    const k = shade ? shade[i]! : 1
+    arr[i * 3] = c.r * k
+    arr[i * 3 + 1] = c.g * k
+    arr[i * 3 + 2] = c.b * k
   }
   g.setAttribute('color', new Float32BufferAttribute(arr, 3))
   return g

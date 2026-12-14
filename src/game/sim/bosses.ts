@@ -27,7 +27,10 @@ import { pushHud } from '../state/hud'
  * shorter cooldown.
  */
 
-export const BOSS_INTRO_T = 2.4
+/** A Core Master's entrance (s): untouchable until it ends, the name card up
+ *  until then (`hud.titleHeld`). 2.4 until 2026-12-14: the card had gone at
+ *  2.2 s of real time and a shot let go as it went TINKed off. */
+export const BOSS_INTRO_T = 2
 
 let nextBossId = 100000
 

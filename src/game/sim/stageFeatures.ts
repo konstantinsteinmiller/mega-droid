@@ -64,6 +64,10 @@ export interface StageFeature {
   /** A player shot at (x, y, z) of radius r (`charge` 0: a quick shot):
    *  true if something of this feature's stopped it. */
   shotHits?(x: number, y: number, z: number, r: number, charge: number): boolean
+  /** The objective card's walkthrough step while Flux is at this feature
+   *  (`objective.hall.<step>`), or null: the cliff hall names the drone,
+   *  then the kick, instead of the boss beyond it (playtest 2026-12-14). */
+  objective?(p: ClimbBody): string | null
   /** Something of this feature that hurts is within r (m) of (x, z): a
    *  kill-cam holds off, Flux is in a hurry. */
   hazardNear?(x: number, z: number, r: number): boolean

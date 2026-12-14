@@ -9,6 +9,9 @@
       :class="{ hurry: hud.skyT <= 5 }"
       :aria-label="t('combat.skyClock', { s: Math.ceil(hud.skyT), n: hud.skyLeft })"
     )
+      //- A bonus, said in so many words (playtest 2026-12-14: an unlabelled
+      //- red clock read as failing the level).
+      span.label {{ t('combat.skyBonus') }}
       span.digits {{ shown }}
       span.pips(aria-hidden="true")
         span.pip(v-for="k in hud.skyN" :key="k" :class="{ up: k <= hud.skyLeft }")
@@ -42,6 +45,12 @@ const shown = computed(() => (hud.skyT < 10 ? formatTenths(hud.skyT, locale.valu
   pointer-events: none
   filter: drop-shadow(0 0.2em 0 rgba(0, 0, 0, 0.35))
   +tech-plate(var(--ui-cyan), tech-fill(var(--ui-cyan), 16%), 0.7em, var(--ui-edge), false)
+.label
+  font-family: var(--font-pixel)
+  font-size: clamp(11px, 2.4vmin, 15px)
+  letter-spacing: 0.08em
+  color: #ffd84a
+  text-shadow: 0 2px 0 #141a33
 .digits
   font-family: var(--font-pixel)
   font-size: clamp(22px, 5vmin, 34px)

@@ -556,6 +556,15 @@ export class ClimbRun {
   /** A player shot met something solid of a stage feature's (an ice
    *  pillar). */
   /** A feature's hazard within r (m) of (x, z) (`StageFeature.hazardNear`). */
+  /** The first stage feature's objective step for Flux here (`StageFeature.objective`). */
+  objective(p: ClimbBody): string | null {
+    for (const f of this.features) {
+      const s = f.objective?.(p)
+      if (s) return s
+    }
+    return null
+  }
+
   hazardNear(x: number, z: number, r: number): boolean {
     for (const f of this.features) if (f.hazardNear?.(x, z, r)) return true
     return false

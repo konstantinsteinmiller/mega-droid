@@ -18,10 +18,20 @@ import { incomingShot } from '../state/damageFeed'
 import { buildBolt, buildCapsule } from '../models/props'
 import { BASE_COLORS } from '../models/enemies'
 import { noteHit } from '../models/motion'
-import { PLAYER_R, EYE_H } from './constants'
+import { PLAYER_R, EYE_H, QUICK_HITS_PER_CHARGE } from './constants'
 import { scaleXp } from '../data/enemies'
 import { COUNTER, type BossDef } from '../data/bosses'
 import { weakSpotAt, WEAK_SPOT_MUL } from '../data/weakspots'
+
+/** An Armour Drone's plating lets this share of a quick shot through: at base
+ *  stats a perfect full charge is 4 × 1.5 = 6 quick shots, so a drone one
+ *  perfect charge downs takes QUICK_HITS_PER_CHARGE taps. (2.3.1 had the
+ *  plating crack after six TINKs instead.) */
+/** A boss's shield phase: the shimmer at most this often (s), the words at
+ *  most this often (s, longer than any one phase: once a phase). */
+export const SHIMMER_EVERY = 0.45
+export const BOUNCE_SAY_EVERY = 12
+export const PLATE_CHIP = (4 * 1.5) / QUICK_HITS_PER_CHARGE
 
 /** A guard broken by a charge shot or a special weapon: what the hit still does. */
 export const GUARD_BROKEN = 0.7
@@ -605,11 +615,13 @@ export class CombatSystem {
     s.blockable = shotBlockable(s.kind)
     this.look(s, 'shell')
     if (e.kind === 'golem') {
-      // The golem's boulder, from over its head, in a faint dust halo
+      // The golem's boulder, from over its head, in a faint dust halo: grey
+      // and close round the stone (a 1.5 m brown one tinted the whole boulder
+      // into a muddy blob as it flew at the camera, owner 2026-12-14)
       s.sy = s.y = s.py = (e.floor ?? 0) + 2.05 * e.rig.root.scale.x
       s.core!.visible = false
-      ;(s.sprite.material as SpriteMaterial).color.set('#6e5a40')
-      s.sprite.scale.setScalar(1.5)
+      ;(s.sprite.material as SpriteMaterial).color.set('#8a8478')
+      s.sprite.scale.setScalar(0.95)
       s.rock = this.rubble.stone(true)
     } else this.themeBossShot(s, e)
   }
@@ -1193,6 +1205,25 @@ export class CombatSystem {
     this.damageEnemy(e, s.dmg, { crit: s.crit, charge: lvl, fromX: s.px, fromZ: s.pz, x: s.x, y: s.y, z: s.z, color: s.color, element: s.element, weakSpot, share })
   }
 
+  /** When the shield's shimmer and its words last showed (`shieldBounce`). */
+  private shimmerAt = -99
+  private bounceSaidAt = -99
+
+  /** A shot bounced off a boss's shield phase: a shimmer round it (at most
+   *  every SHIMMER_EVERY s) and "Shots bounce! Dodge!" (at most every
+   *  BOUNCE_SAY_EVERY s: once a phase). */
+  private shieldBounce(e: Enemy): void {
+    const h = this.host
+    if (h.time - this.shimmerAt >= SHIMMER_EVERY) {
+      this.shimmerAt = h.time
+      h.fx.riseRing(e.x, (e.floor ?? 0) + 0.2, e.z, '#dfe7ff', Math.max(1, e.def.radius * 1.5), 18)
+    }
+    if (h.time - this.bounceSaidAt >= BOUNCE_SAY_EVERY) {
+      this.bounceSaidAt = h.time
+      pushHud({ t: 'toast', key: 'combat.shieldBounce', color: '#dfe7ff' })
+    }
+  }
+
   damageEnemy(e: Enemy, amount: number, o: { crit: boolean; charge: number; fromX: number; fromZ: number; x: number; y: number; z: number; color: string; element?: string; special?: boolean; weapon?: string; weakSpot?: boolean; share?: number }): void {
     const h = this.host
     // A boss not yet in the arena takes nothing and shows nothing.
@@ -1205,6 +1236,10 @@ export class CombatSystem {
       h.fx.sparks(o.x, o.y, o.z, '#ffffff', 6, 4, 0.14)
       // The bubble lights where it was struck (#188)
       if ((e.bossShield ?? 0) > 0) h.fx.flash(o.x, o.y, o.z, (e.def as BossDef).color, 1.6, 0.14)
+      // A boss's shield phase (its roar, a charged blast's bubble), not its
+      // entrance: a shimmer round it, and once a phase the words (playtest
+      // 2026-12-14: two of the tablet's three boss downs came in one).
+      if (e.boss && e.state !== 'idle' && e.state !== 'alert') this.shieldBounce(e)
       pushHud({ t: 'text', x: o.x, y: o.y + 0.3, z: o.z, key: 'combat.tink', color: '#dfe7ff' })
       h.sfx('tink', e.x, e.z)
       this.noteTink(e.x, e.y + (e.floor ?? 0) + e.def.aimY, e.z)
@@ -1267,10 +1302,20 @@ export class CombatSystem {
       }
     }
     const breaks = o.charge >= 2 || (o.charge >= 1 && h.stats.piercing) || o.special
-    // An Armour Drone's plating: only a quick shot TINKs off it (any charge
-    // gets through, the charge room's lesson).
+    // An Armour Drone's plating: a quick shot TINKs on it and only PLATE_CHIP
+    // of it gets through (any charge whole, the charge room's lesson). A phone
+    // player tapping away at it heard TINK for minutes (Event-Analysis 2.3.1:
+    // the Drone room lost 9.9 % of its players, 2.1.3 1.6 %).
     const plated = !!e.armored && o.charge === 0 && !o.special
-    if ((guarded && !breaks) || plated) {
+    if (plated) {
+      amount *= PLATE_CHIP
+      h.fx.sparks(o.x, o.y, o.z, '#9fd0ff', 5, 4, 0.12)
+      pushHud({ t: 'text', x: o.x, y: o.y + 0.3, z: o.z, key: 'combat.tink', color: '#dfe7ff' })
+      h.sfx('tink', e.x, e.z)
+      // The coach still says a charge is the way (`CombatHost.onDeflect`).
+      h.onDeflect?.(e)
+    }
+    if (guarded && !breaks) {
       // TINK — the defence holds; the shot skips off. A mini-boss's shield
       // flares in its own colour where the shot struck (#153): the eye reads
       // "shielded", not "missed".

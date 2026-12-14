@@ -27,6 +27,8 @@ import { hud, pushHud } from '../state/hud'
 
 /** Drones in the ring. */
 export const SKY_DRONES = 8
+/** The clock starts with this many of a ring down (the first may be a stray). */
+export const CLOCK_AFTER = 2
 /** Seconds on the clock once the first drone is down: the other seven at a
  *  steady half charge each take about 10 s; there is room to miss a few. */
 export const SKY_TIME = 18
@@ -91,6 +93,12 @@ export class SkyShoot {
   private stateT = 0
   private spawned = false
   private lastTick = -1
+  /** Drones of this ring down before its clock runs (`CLOCK_AFTER`). */
+  private downs = 0
+  /** The bonus round's toast was shown (once a mission). */
+  private told = false
+  /** The "too slow" toast was shown (once a mission). */
+  private failSaid = false
 
   constructor(private readonly host: SkyHost, readonly spec: SkyShootSpec) {}
 
@@ -114,6 +122,7 @@ export class SkyShoot {
     const h = this.host
     const s = h.stats()
     this.drones = []
+    this.downs = 0
     for (let k = 0; k < SKY_DRONES; k++) {
       const [x, z, y] = slot(this.spec, k, this.base, this.t)
       const e = createEnemy('heli', h.level, x, z, this.spec.room, { colors: TRAINING_DRONE })
@@ -176,11 +185,19 @@ export class SkyShoot {
   onKilled(e: Enemy): void {
     if (!e.sky || !this.drones.includes(e) || this.state === 'won' || this.state === 'leave') return
     const h = this.host
+    // A stray shot downing one drone does not start the clock: the second
+    // one down does (playtest 2026-12-14: stray shots started the red 18 s).
+    if (this.state === 'ready' && ++this.downs < CLOCK_AFTER && this.left > 0) return
     if (this.state === 'ready') {
       this.state = 'run'
       this.clock = SKY_TIME
       this.lastTick = -1
       h.sfx('alert')
+      // Once: what it is (a bonus) and what wins it.
+      if (!this.told) {
+        this.told = true
+        pushHud({ t: 'toast', key: 'mission.skyStart', params: { n: SKY_DRONES }, color: '#ffd84a' })
+      }
     }
     if (this.left === 0) this.win(e)
   }
@@ -190,7 +207,9 @@ export class SkyShoot {
     this.stateT = 0
     this.clock = 0
     this.host.sfx('denied')
-    pushHud({ t: 'toast', key: 'mission.skyFail', color: '#7fd6ff' })
+    // Said once: four "Too slow!" in a row read as failing the level.
+    if (!this.failSaid) pushHud({ t: 'toast', key: 'mission.skyFail', color: '#7fd6ff' })
+    this.failSaid = true
   }
 
   private win(last: Enemy): void {

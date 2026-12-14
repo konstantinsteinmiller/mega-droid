@@ -35,6 +35,7 @@ export default {
   'combat': {
     // The sky shoot's clock, read out (#178): seconds left, drones to go.
     'skyClock': '{s} सेकंड बाकी, {n} ड्रोन बाकी',
+    'skyBonus': 'बोनस',
     'tink': 'टन्न!',
     'getClear': 'दूर हटो!',
     'lockLost': 'निशाना छूटा!',
@@ -49,9 +50,12 @@ export default {
     'autoGel': 'रिपेयर जेल इस्तेमाल हुआ!',
     'double': 'डबल!',
     'triple': 'ट्रिपल!',
+    'mega': 'मेगा!',
     'tooWeak': 'बहुत कमज़ोर!',
     'dizzy': 'चकराया!',
     'dodge': 'बच निकला!',
+    'shieldBounce': 'गोलियाँ उछल रही हैं! बचो!',
+    'slideMark': 'स्लाइड!',
     'block': 'ब्लॉक',
     'slide': 'स्लाइड',
     'fire': 'फ़ायर',
@@ -263,7 +267,13 @@ export default {
       'slide': 'रौंदू के घेरे से स्लाइड करके निकलें',
       'clear': 'इस कमरे की मशीनों को हराएँ',
       'gel': 'रिपेयर जेल इस्तेमाल करें',
-      'go': 'खुले दरवाज़े से जाएँ'
+      'go': 'खुले दरवाज़े से जाएँ',
+      'next': 'अगला कमरा'
+    },
+    // The tutorial's cliff hall (`DrawbridgeFeature.objective`): the drone, then the kick.
+    'hall': {
+      'bridge': 'पुल निकालने के लिए खाई के ऊपर नीला ड्रोन गिराओ',
+      'kick': 'दीवार से उछलकर मीनार पर चढ़ो: दीवार की ओर मुड़ो और स्लाइड करो'
     },
     'boss': '{boss} को हराएँ',
     'kill': '{target} नष्ट करें: {n}/{total}',
@@ -282,7 +292,8 @@ export default {
     'bossDoor': 'शटर घरघराते हुए खुल रहा है…',
     // The sky shoot (#178): all eight drones down in time, and too slow.
     'skyClear': 'आसमान साफ़! +{n} बोल्ट',
-    'skyFail': 'बहुत धीमे! ड्रोन वापस आ गए।'
+    'skyFail': 'बहुत धीमे! ड्रोन वापस आ गए।',
+    'skyStart': 'बोनस राउंड! समय खत्म होने से पहले सभी {n} ड्रोन गिराओ।'
   },
   'interact': {
     'chest': 'खोलें',
@@ -382,6 +393,7 @@ export default {
     'cleared': 'लेवल पूरा हुआ',
     'bossDown': 'दुश्मन परास्त!',
     'gameOver': 'गेम ओवर!',
+    'rebooting': 'रीबूट हो रहा है…',
     'grandMaster': 'ग्रैंड मास्टर!'
   },
   'pause': {
@@ -442,6 +454,8 @@ export default {
     },
     'heroTabAria': 'Flux, आपका लड़ाकू रोबोट',
     'levelUpReady': 'लेवल अप!',
+    'kongSignIn': 'साइन इन',
+    'kongSignInAria': '{portal} में साइन इन करें ताकि आपके आँकड़े लीडरबोर्ड पर गिने जाएँ और आप बैज कमाएँ',
     'levels': 'लेवल {a}–{b}',
     'story': 'कहानी मिशन',
     'jobs': 'काम',
@@ -1053,6 +1067,7 @@ export default {
     'lowWe': 'हथियार ऊर्जा कम!',
     'trap': 'आगे जाल। टाइमिंग पर ध्यान!',
     'plate': 'प्रेशर प्लेट। दबे पाँव!',
+    'nextDoor': 'वे बगल वाले कमरे में हैं!',
     'objective': 'हो गया! अब निकास ढूँढो।',
     'exit': 'हमारी सवारी आ गई!',
     'levelUp': 'लेवल अप! तुम चमक रहे हो।',

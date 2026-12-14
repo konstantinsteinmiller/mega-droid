@@ -102,13 +102,37 @@ export const chargeInfo = (t: number, s: PlayerStats): ChargeInfo => {
   const l3 = l2 + OVERLOAD_EXTRA
   const p0 = l2 + PERFECT_DELAY
   const p1 = p0 + PERFECT_LEN * s.perfectMul
+  // The Overload has its own perfect window, as long as the full charge's,
+  // opening the same beat after it arrives.
+  const q0 = l3 + PERFECT_DELAY
+  const q1 = q0 + PERFECT_LEN * s.perfectMul
   const level: ChargeInfo['level'] = s.giga && t >= l3 ? 3 : t >= l2 ? 2 : t >= l1 ? 1 : 0
   return {
     level,
     toL1: Math.min(1, t / l1),
     toL2: Math.min(1, Math.max(0, (t - l1) / (l2 - l1))),
     toL3: s.giga ? Math.min(1, Math.max(0, (t - l2) / OVERLOAD_EXTRA)) : 0,
-    perfect: level === 2 && t >= p0 && t <= p1,
-    late: t > p1
+    perfect: (level === 2 && t >= p0 && t <= p1) || (level === 3 && t >= q0 && t <= q1),
+    late: level === 3 ? t > q1 : t > p1
   }
+}
+
+/** A charged shot's damage multiplier on the buster (before the charge-damage
+ *  stat): a half charge 2.2, a full one 4, the Overload 7. */
+export const CHARGE_MUL = [0, 2.2, 4, 7] as const
+/** A late Overload never falls under this many times the crit multiplier, so
+ *  it always beats a perfect full charge (4 × critMul): it was held 3 s longer
+ *  (a player with Perfect Timing ranks found it weaker than a gold shot). */
+export const OVERLOAD_LATE_CRIT = 4.5
+
+/**
+ * A charged shot's multiplier on `busterDmg × chargeDmgMul`, crits included.
+ * A perfect release always crits; another crits on the crit chance (`lucky`).
+ * The Overload: perfect = 7 × critMul, the most there is; late = the larger of
+ * 7 and 4.5 × critMul, above a perfect full charge and below a perfect
+ * Overload — and a lucky crit on a late one lands as a perfect one, never above.
+ */
+export const chargeMul = (level: 1 | 2 | 3, perfect: boolean, lucky: boolean, critMul: number): number => {
+  if (level === 3 && !perfect) return lucky ? CHARGE_MUL[3] * critMul : Math.max(CHARGE_MUL[3], OVERLOAD_LATE_CRIT * critMul)
+  return CHARGE_MUL[level] * (perfect || lucky ? critMul : 1)
 }

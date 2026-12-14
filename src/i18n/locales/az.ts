@@ -35,6 +35,7 @@ export default {
   'combat': {
     // The sky shoot's clock, read out (#178): seconds left, drones to go.
     'skyClock': '{s} saniyə qaldı, daha {n} dron',
+    'skyBonus': 'BONUS',
     'tink': 'ÇIN!',
     'getClear': 'UZAQLAŞ!',
     'lockLost': 'HƏDƏF İTDİ!',
@@ -49,9 +50,12 @@ export default {
     'autoGel': 'Təmir Geli istifadə olundu!',
     'double': 'İKİQAT!',
     'triple': 'ÜÇQAT!',
+    'mega': 'MEGA!',
     'tooWeak': 'ÇOX ZƏİF!',
     'dizzy': 'BAŞI DÖNDÜ!',
     'dodge': 'YAYINDI!',
+    'shieldBounce': 'Atəşlər sıçrayır! Yayın!',
+    'slideMark': 'SÜRÜŞ!',
     'block': 'Blok',
     'slide': 'Sürüş',
     'fire': 'Atəş',
@@ -263,7 +267,13 @@ export default {
       'slide': 'Sürüşüb Tapdalayanın halqasından çıx',
       'clear': 'Bu otaqdakı maşınları məğlub et',
       'gel': 'Təmir Gelindən istifadə et',
-      'go': 'Açıq qapıdan keç'
+      'go': 'Açıq qapıdan keç',
+      'next': 'Növbəti otaq'
+    },
+    // The tutorial's cliff hall (`DrawbridgeFeature.objective`): the drone, then the kick.
+    'hall': {
+      'bridge': 'Körpüləri açmaq üçün boşluğun üstündəki mavi dronu vur',
+      'kick': 'Divardan təpiklə qülləyə qalx: divara üz tut və sürüş'
     },
     'boss': 'Bossu məğlub et: {boss}',
     'kill': 'Məhv edilən {target}: {n}/{total}',
@@ -282,7 +292,8 @@ export default {
     'bossDoor': 'Qapı cırıldayaraq açılır…',
     // The sky shoot (#178): all eight drones down in time, and too slow.
     'skyClear': 'Səma təmizdir! +{n} bolt',
-    'skyFail': 'Çox yavaş! Dronlar geri qayıtdı.'
+    'skyFail': 'Çox yavaş! Dronlar geri qayıtdı.',
+    'skyStart': 'Bonus raund! Vaxt bitməmiş bütün {n} dronu vur.'
   },
   'interact': {
     'chest': 'Aç',
@@ -407,6 +418,7 @@ export default {
     'cleared': 'Səviyyə keçildi',
     'bossDown': 'Düşmən məğlub edildi!',
     'gameOver': 'Oyun bitdi!',
+    'rebooting': 'Yenidən başladılır…',
     'grandMaster': 'Böyük Usta!'
   },
   'pause': {
@@ -467,6 +479,8 @@ export default {
     },
     'heroTabAria': 'Flux, sənin döyüş androidin',
     'levelUpReady': 'Səviyyə artdı!',
+    'kongSignIn': 'Daxil ol',
+    'kongSignInAria': '{portal}-ə daxil ol ki, statistikan liderlər cədvəlində sayılsın və nişanlar qazanasan',
     'levels': 'Sv. {a}–{b}',
     'story': 'Hekayə missiyası',
     'jobs': 'Tapşırıqlar',
@@ -1072,6 +1086,7 @@ export default {
     'lowWe': 'Silah enerjisi azalır!',
     'trap': 'Qarşıda tələ var. Vaxta diqqət et!',
     'plate': 'Təzyiq lövhəsi. Barmaqlarının ucunda!',
+    'nextDoor': 'Onlar qonşu otaqdadır!',
     'objective': 'Hazırdır! İndi çıxışı tap.',
     'exit': 'Nəqliyyatımız gəldi!',
     'levelUp': 'Səviyyə artdı! Sən parlayırsan.',

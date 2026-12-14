@@ -42,6 +42,7 @@ export default {
   'combat': {
     // The sky shoot's clock, read out (#178): seconds left, drones to go.
     'skyClock': '{s} seconds left, {n} drones to go',
+    'skyBonus': 'BONUS',
     'tink': 'TINK!',
     'getClear': 'GET CLEAR!',
     'lockLost': 'LOCK LOST!',
@@ -58,10 +59,13 @@ export default {
     'autoGel': 'Repair Gel used!',
     'double': 'DOUBLE!',
     'triple': 'TRIPLE!',
+    'mega': 'MEGA!',
     // The training drone turning a quick shot away (same amber wobble).
     'tooWeak': 'TOO WEAK!',
     'dizzy': 'DIZZY!',
     'dodge': 'DODGE!',
+    'shieldBounce': 'Shots bounce! Dodge!',
+    'slideMark': 'SLIDE!',
     'block': 'Block',
     'slide': 'Slide',
     'fire': 'Fire',
@@ -283,7 +287,13 @@ export default {
       'slide': 'Slide out of the Stomper’s ring',
       'clear': 'Defeat the machines in this room',
       'gel': 'Use a Repair Gel',
-      'go': 'Go through the open door'
+      'go': 'Go through the open door',
+      'next': 'Next room'
+    },
+    // The tutorial's cliff hall (`DrawbridgeFeature.objective`): the drone, then the kick.
+    'hall': {
+      'bridge': 'Shoot the blue drone over the gap to bring out the bridges',
+      'kick': 'Wall-kick up a tower: face the wall and slide'
     },
     'boss': 'Defeat {boss}',
     'kill': 'Destroy {target}: {n}/{total}',
@@ -302,7 +312,8 @@ export default {
     'bossDoor': 'The shutter grinds open…',
     // The sky shoot (#178): all eight drones down in time, and too slow.
     'skyClear': 'Sky clear! +{n} bolts',
-    'skyFail': 'Too slow! The drones are back.'
+    'skyFail': 'Too slow! The drones are back.',
+    'skyStart': 'Bonus round! Down all {n} drones before the clock runs out.'
   },
   'interact': {
     'chest': 'Open',
@@ -445,6 +456,7 @@ export default {
     'cleared': 'Level cleared',
     'bossDown': 'Enemy defeated!',
     'gameOver': 'Game Over!',
+    'rebooting': 'Rebooting…',
     'grandMaster': 'Grand Master!'
   },
   'pause': {
@@ -520,6 +532,11 @@ export default {
     // "flux" is also a word, so the label says who he is.
     'heroTabAria': 'Flux, your combat android',
     'levelUpReady': 'Level up!',
+    // One portal build only: a guest's pill that opens the portal's own sign-in
+    // box (guests' stats do not count). {portal} is the portal's name, filled at
+    // runtime, so no other build's bundle names it.
+    'kongSignIn': 'Sign in',
+    'kongSignInAria': 'Sign in to {portal} so your stats count on the leaderboards and earn badges',
     'levels': 'Lv {a}–{b}',
     'story': 'Story mission',
     'jobs': 'Jobs',
@@ -1161,6 +1178,7 @@ export default {
     'lowWe': "Weapon energy's low!",
     'trap': 'Trap ahead. Watch the timing!',
     'plate': 'Pressure plate. Tiptoe!',
+    'nextDoor': 'They\'re next door!',
     'objective': 'Done! Now find the exit.',
     'exit': "Our ride's here!",
     'levelUp': "Level up! You're shining.",

@@ -35,6 +35,7 @@ export default {
   'combat': {
     // The sky shoot's clock, read out (#178): seconds left, drones to go.
     'skyClock': 'Zbývá sekund: {s}, dronů: {n}',
+    'skyBonus': 'BONUS',
     'tink': 'CINK!',
     'getClear': 'UTEČ!',
     'lockLost': 'CÍL ZTRACEN!',
@@ -49,9 +50,12 @@ export default {
     'autoGel': 'Opravný gel použit!',
     'double': 'DVOJITÝ!',
     'triple': 'TROJITÝ!',
+    'mega': 'MEGA!',
     'tooWeak': 'MOC SLABÉ!',
     'dizzy': 'OMRÁČEN!',
     'dodge': 'ÚHYB!',
+    'shieldBounce': 'Střely se odrážejí! Uhýbej!',
+    'slideMark': 'SKLUZ!',
     'block': 'Blok',
     'slide': 'Skluz',
     'fire': 'Střelba',
@@ -263,7 +267,13 @@ export default {
       'slide': 'Vyklouzni z kruhu Dupáka',
       'clear': 'Poraz stroje v této místnosti',
       'gel': 'Použij opravný gel',
-      'go': 'Projdi otevřenými dveřmi'
+      'go': 'Projdi otevřenými dveřmi',
+      'next': 'Další místnost'
+    },
+    // The tutorial's cliff hall (`DrawbridgeFeature.objective`): the drone, then the kick.
+    'hall': {
+      'bridge': 'Sestřel modrý dron nad propastí a vysuň mosty',
+      'kick': 'Odraz se od zdi na věž: otoč se ke zdi a skluzni'
     },
     'boss': 'Poraz bosse: {boss}',
     'kill': 'Zničeno {n}/{total} {target}',
@@ -282,7 +292,8 @@ export default {
     'bossDoor': 'Vrata se se skřípěním otevírají…',
     // The sky shoot (#178): all eight drones down in time, and too slow.
     'skyClear': 'Nebe čisté! +{n} šroubů',
-    'skyFail': 'Moc pomalu! Drony jsou zpátky.'
+    'skyFail': 'Moc pomalu! Drony jsou zpátky.',
+    'skyStart': 'Bonusové kolo! Sestřel všech {n} dronů, než vyprší čas.'
   },
   'interact': {
     'chest': 'Otevřít',
@@ -407,6 +418,7 @@ export default {
     'cleared': 'Úroveň dokončena',
     'bossDown': 'Nepřítel poražen!',
     'gameOver': 'Konec hry!',
+    'rebooting': 'Restartuji…',
     'grandMaster': 'Velmistr!'
   },
   'pause': {
@@ -467,6 +479,8 @@ export default {
     },
     'heroTabAria': 'Flux, tvůj bojový android',
     'levelUpReady': 'Nová úroveň!',
+    'kongSignIn': 'Přihlásit se',
+    'kongSignInAria': 'Přihlas se ke {portal}, aby se tvoje statistiky počítaly do žebříčků a získával jsi odznaky',
     'levels': 'Úr. {a}–{b}',
     'story': 'Příběhová mise',
     'jobs': 'Zakázky',
@@ -1072,6 +1086,7 @@ export default {
     'lowWe': 'Dochází energie zbraně!',
     'trap': 'Past před námi. Pozor na načasování!',
     'plate': 'Nášlapná deska. Po špičkách!',
+    'nextDoor': 'Jsou ve vedlejší místnosti!',
     'objective': 'Hotovo! Teď najdi východ.',
     'exit': 'Odvoz je tady!',
     'levelUp': 'Nová úroveň! Jen záříš.',

@@ -37,3 +37,9 @@ export const INTERACT_NEAR = 1.8
 export const FREEZE_T = 3
 export const FREEZE_SLOW = 0.3
 export const FREEZE_SLOW_BOSS = 0.15
+
+/** The tutorial's charge-only targets (the training drones, the supply
+ *  crates, the Armour Drone's plating) give way to quick shots too, slowly:
+ *  this many quick shots do what one perfect charged shot does (2026-12-14,
+ *  for impatient players who never hold the button). */
+export const QUICK_HITS_PER_CHARGE = 17

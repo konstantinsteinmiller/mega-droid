@@ -60,6 +60,7 @@ const FOREIGN_SDK_MARKERS = [
   'youtube.com/game_api',
   'api.glitch.fun',
   'cdn.y8.com', 'api.wavedash', 'convex.cloud',
+  'cdn1.kongregate.com', 'kongregate_api.js',
 ]
 
 const walk = (dir, out = []) => {

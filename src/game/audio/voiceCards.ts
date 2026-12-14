@@ -226,6 +226,7 @@ export const TONES: Readonly<Record<string, Tone>> = {
   'atlas.lowWe': 'neutral',
   'atlas.trap': 'neutral',
   'atlas.plate': 'cheeky',
+  'atlas.nextDoor': 'warm',
   'atlas.exit': 'excited',
   'atlas.levelUp': 'warm',
   'atlas.idle.1': 'warm',

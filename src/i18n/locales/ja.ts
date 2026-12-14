@@ -35,6 +35,7 @@ export default {
   'combat': {
     // The sky shoot's clock, read out (#178): seconds left, drones to go.
     'skyClock': '残り{s}秒、ドローンあと{n}機',
+    'skyBonus': 'ボーナス',
     'tink': 'カキン！',
     'getClear': '離れろ！',
     'lockLost': 'ロック解除！',
@@ -49,9 +50,12 @@ export default {
     'autoGel': 'リペアジェルを使った！',
     'double': 'ダブル！',
     'triple': 'トリプル！',
+    'mega': 'メガ！',
     'tooWeak': '弱すぎる！',
     'dizzy': 'フラフラ！',
     'dodge': '回避！',
+    'shieldBounce': '弾が跳ね返る！かわせ！',
+    'slideMark': 'スライド！',
     'block': 'ガード',
     'slide': 'スライディング',
     'fire': '発射',
@@ -263,7 +267,13 @@ export default {
       'slide': 'スライディングでストンパーの輪から出ろ',
       'clear': 'この部屋のマシンを倒せ',
       'gel': 'リペアジェルを使え',
-      'go': '開いたドアを通れ'
+      'go': '開いたドアを通れ',
+      'next': '次の部屋へ'
+    },
+    // The tutorial's cliff hall (`DrawbridgeFeature.objective`): the drone, then the kick.
+    'hall': {
+      'bridge': '谷の上の青いドローンを撃って橋を出そう',
+      'kick': '壁キックで塔を登ろう：壁を向いてスライド'
     },
     'boss': '{boss}を倒せ',
     'kill': '{target}を破壊：{n}/{total}',
@@ -282,7 +292,8 @@ export default {
     'bossDoor': 'シャッターがきしみながら開く…',
     // The sky shoot (#178): all eight drones down in time, and too slow.
     'skyClear': '空がクリア！ +{n} ネジ',
-    'skyFail': '遅すぎ！ドローンが戻ってきた。'
+    'skyFail': '遅すぎ！ドローンが戻ってきた。',
+    'skyStart': 'ボーナスラウンド！時間内にドローン{n}機をすべて撃ち落とせ。'
   },
   'interact': {
     'chest': '開ける',
@@ -382,6 +393,7 @@ export default {
     'cleared': 'ステージクリア',
     'bossDown': '敵を撃破！',
     'gameOver': 'ゲームオーバー！',
+    'rebooting': '再起動中…',
     'grandMaster': 'グランドマスター！'
   },
   'pause': {
@@ -442,6 +454,8 @@ export default {
     },
     'heroTabAria': 'フラックス、あなたの戦闘アンドロイド',
     'levelUpReady': 'レベルアップ！',
+    'kongSignIn': 'サインイン',
+    'kongSignInAria': '{portal}にサインインすると、記録がランキングに反映され、バッジを獲得できます',
     'levels': 'レベル{a}–{b}',
     'story': 'ストーリーミッション',
     'jobs': '依頼',
@@ -1053,6 +1067,7 @@ export default {
     'lowWe': '武器エネルギーが少ない！',
     'trap': '罠だよ。タイミングに注意！',
     'plate': '感圧プレート。そーっとね！',
+    'nextDoor': '敵は隣の部屋だよ！',
     'objective': '完了！出口を探そう。',
     'exit': 'お迎えが来たよ！',
     'levelUp': 'レベルアップ！輝いてるね。',

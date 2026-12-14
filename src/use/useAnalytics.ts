@@ -52,6 +52,10 @@ export type AnalyticsEvent =
   | 'first_input'
   | 'down'
   | 'session_end'
+  // Event-Analysis 2.3.1 (`game/playtestLog.ts`)
+  | 'tutorial_scout'
+  | 'spy_cam'
+  | 'slide_shield'
 
 export type AnalyticsValue = string | number | boolean
 export type AnalyticsProps = Record<string, AnalyticsValue | undefined>

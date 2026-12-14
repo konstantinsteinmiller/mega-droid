@@ -27,8 +27,9 @@ export const SHOT_LOOK: Record<string, { core: string; glow: string; r: number; 
   reflect: { core: '#ffffff', glow: '#7ff4ff', r: 0.16, g: 1.2 },
   special: { core: '#ffffff', glow: '#ffffff', r: 0.2, g: 1.2 },
   // A golem's rock: a stone mesh (fx/rubble.ts) in a faint dust halo that
-  // flashes white in the parry window like every blockable shot
-  rock: { core: '#6a645a', glow: '#6e5a40', r: 0.19, g: 0.9 }
+  // flashes white in the parry window like every blockable shot. Small and
+  // grey: a big brown halo smeared the stone into a muddy blob up close.
+  rock: { core: '#6a645a', glow: '#8a8478', r: 0.19, g: 0.55 }
 }
 
 export type ChargeKind = 'charge1' | 'charge2' | 'charge3'

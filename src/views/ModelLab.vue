@@ -30,7 +30,9 @@ import { mulberry32 } from '@/game/world/rng'
 import { HubMode } from '@/game/sim/hub'
 import { createInput } from '@/game/engine/input'
 import { PAL } from '@/game/models/palette'
-import { glowVC } from '@/game/models/toon'
+import { glowVC, toonVC, outlineMat } from '@/game/models/toon'
+import { stoneGeo } from '@/game/fx/rubble'
+import { buildBoulder } from '@/game/models/stageProps/rock'
 import { pose, nudge, type Rig, type V3 } from '@/game/models/kit'
 import { buildBossRig, poseBoss, type BossAct, type BossId } from '@/game/models/bosses'
 import { buildEnemyRig, poseHardhat, poseTrooper, poseHeli, poseHopper, poseRoller, poseBrute, poseTurret, poseGolem, poseSpotter, SPOTTER_LENS, type EnemyKind } from '@/game/models/enemies'
@@ -42,7 +44,7 @@ import { SHOT_STYLES, buildShotProp, poseShotProp, type ShotProp } from '@/game/
 const host = ref<HTMLElement | null>(null)
 const ENEMIES: EnemyKind[] = ['hardhat', 'trooper', 'heli', 'hopper', 'roller', 'brute', 'turret', 'golem', 'polar', 'mole', 'puffer', 'stalker', 'spotter', 'hornet', 'warden', 'gatekeeper']
 const BOSSES: BossId[] = ['scrapper', 'blazeMaster', 'frostMaster', 'voltMaster', 'galeMaster', 'magnetMaster', 'drillMaster', 'tideMaster', 'neonMaster', 'rotorMaster', 'vexMk1']
-const models = ['hero', 'hubview', 'turn', 'gear', 'viewmodel', 'fp', 'thumb', 'props', 'shots', 'enemies', 'bosses', ...ENEMIES, ...BOSSES]
+const models = ['hero', 'hubview', 'turn', 'gear', 'viewmodel', 'fp', 'thumb', 'props', 'shots', 'rocks', 'enemies', 'bosses', ...ENEMIES, ...BOSSES]
 let bossRigs: Array<{ id: BossId; rig: Rig }> = []
 let enemyRigs: Array<{ kind: EnemyKind; rig: Rig }> = []
 const hashQuery = new URLSearchParams(location.hash.split('?')[1] ?? '')
@@ -714,6 +716,33 @@ const show = (name: string) => {
     stage.add(vm.root)
     camera.position.set(0, 1.9, 4.6)
     camera.lookAt(0, 1, 0)
+  } else if (name === 'rocks') {
+    // The Deep Mine's boulders (whole, cracked) behind, and the golem's
+    // stones (fx/rubble.ts) at their sizes, and bigger, in a row in front.
+    // `rocks=boulder` the boulders alone, closer.
+    const only = hashQuery.get('rocks')
+    ;[false, true].forEach((cracked, i) => {
+      const b = buildBoulder(cracked)
+      b.position.set(only ? (i - 0.5) * 3.4 : (i - 0.5) * 3.6, 0, only ? 0 : -3)
+      b.rotation.y = 0.6
+      stage.add(b)
+    })
+    if (only) {
+      camera.position.set(0, 2.2, 7 / zoom)
+      camera.lookAt(0, 1.1, 0)
+      return
+    }
+    ;[[0.19, 5], [0.34, 9], [0.34, 3], [0.6, 7], [0.6, 11]].forEach(([r, seed], i) => {
+      const geo = stoneGeo(r!, seed!)
+      const m = new Mesh(geo, toonVC())
+      const o = new Mesh(geo, outlineMat(r! > 0.3 ? 0.03 : 0.022))
+      o.renderOrder = -1
+      m.add(o)
+      m.position.set((i - 2) * 1.5, 0.9, 0)
+      stage.add(m)
+    })
+    camera.position.set(0, 1.5, 5 / zoom)
+    camera.lookAt(0, 0.9, 0)
   } else if (name === 'shots') {
     SHOT_STYLES.forEach((id, i) => {
       const p = buildShotProp(id)
@@ -870,7 +899,7 @@ const loop = () => {
   if (enemyRigs.length > 1) stage.rotation.y = fixedAngle ?? Math.sin(t * 0.4) * 0.5
   if (heroRigs.length > 0 || current.value === 'hubview') stage.rotation.y = 0
   else if (spotBeam) stage.rotation.y = fixedAngle ?? 0
-  else if (current.value !== 'props' && current.value !== 'shots' && enemyRigs.length <= 1 && bossRigs.length <= 1) stage.rotation.y = fixedAngle ?? t * 0.6
+  else if (current.value !== 'props' && current.value !== 'shots' && current.value !== 'rocks' && enemyRigs.length <= 1 && bossRigs.length <= 1) stage.rotation.y = fixedAngle ?? t * 0.6
   const r = getRenderer()
   r.clear()
   r.render(scene, camera)

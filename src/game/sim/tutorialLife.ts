@@ -2,7 +2,7 @@ import { CircleGeometry, ConeGeometry, Group, Mesh, MeshBasicMaterial, MeshLambe
 import type { Particles } from '../fx/particles'
 import { CELL, WALL_H, corridorMouth, type MapData } from '../world/levelGen'
 import type { Nav } from '../world/nav'
-import { floorAt, hasLineOfSight } from '../world/nav'
+import { floorAt, hasLineOfSight, isSolidAt } from '../world/nav'
 import { staticProp } from '../models/kit'
 import { toonVC, glowVC } from '../models/toon'
 import { cargoPodParts, POD_SMOKE } from '../models/cargoPod'
@@ -73,6 +73,11 @@ export interface LifeHost {
   /** How low a crane's hanging load reaches in `room` (null: no crane): a
    *  spy cam there perches under it, never in it. */
   craneLow?(room: number): number | null
+  /** The playtest rows (`game/playtestLog.ts`), kept out of this module so it
+   *  loads without a window: a scout came out in `room`; a spy cam was caught
+   *  (`n` of five this save). */
+  onScout?(room: number): void
+  onCamCaught?(n: number): void
 }
 
 // ─── Tuning ─────────────────────────────────────────────────────────────────
@@ -89,8 +94,6 @@ const SMOKE_RATE = 7
 export const WAVE_SIZES = [2, 3, 3] as const
 const WAVE_IN = 2.2
 const WAVE_SIDE = 1.4
-/** Kills of a wave closer than this (s) chain into DOUBLE / TRIPLE. */
-export const CHAIN_GAP = 1.6
 /** The bolt fountain: pickups, each worth this. */
 const FOUNTAIN_N = 10
 const FOUNTAIN_V = 2
@@ -108,6 +111,12 @@ export const camPerchY = (low: number | null | undefined): number =>
 export const CAM_FLEE_ANGLE = 0.16
 const CAM_FLEE_NEAR = 24
 const CAM_SPEED = 9
+/** (Event-Analysis 2.3.1) Darts before a cam tires, and how long (s) it then
+ *  hangs dazed on its perch, sparking, before it can dart again: on a phone
+ *  the crosshair is dragged onto a cam, and one that fled every time it was
+ *  looked at could not be caught. */
+export const CAM_DARTS = 2
+export const CAM_DAZED = 3
 /** A cam's red lamp blinks this often (s). */
 export const CAM_BLINK = 1.1
 /** A caught cam's bolt piñata. */
@@ -124,13 +133,42 @@ const PUP_SNIFF = 7
 const PUP_CAM_SNIFF = 13
 const PUP_YIP_GAP = 2.6
 
+/** (Event-Analysis 2.3.1) Dead air: this long (s) in one room of the walk
+ *  with no machine awake near Flux and no kill, and one of Vex's scouts — a
+ *  small red one-shot drone — bursts out of a vent in front of him. Never in
+ *  the first SCOUT_FROM s, at most SCOUT_MAX a run, SCOUT_GAP apart. A bonus:
+ *  no door or lesson waits on it. The Fit test lost 11–19 % in each of the
+ *  first four rooms, about a minute each, and least where something fought. */
+export const SCOUT_QUIET = 14
+export const SCOUT_FROM = 10
+export const SCOUT_MAX = 4
+export const SCOUT_GAP = 25
+/** A machine awake this near (m) is no dead air. */
+const SCOUT_BUSY_R = 20
+/** It comes out this far in front of Flux (m), tried from the first. */
+const SCOUT_AHEAD = [6, 4.5, 8, 3.5] as const
+/** …and this far either side of his line (rad). */
+const SCOUT_FAN = [0, 0.45, -0.45, 0.9, -0.9] as const
+
+/** Dead air (pure, tests): seconds of quiet now, from the last value, whether
+ *  anything is going on, and whether Flux changed rooms. */
+export const quietAfter = (quiet: number, dt: number, busy: boolean, newRoom: boolean): number =>
+  busy || newRoom ? 0 : quiet + dt
+
 /** The profile flags. */
 export const PUP_KEY = 'pup:rescued'
 export const VISOR_KEY = 'paint:vexVisor'
 export const camKey = (k: number): string => `spycam:${k}`
 
-/** Chain stamp for the n-th quick kill of a wave (null for the first). */
-export const chainStamp = (n: number): string | null => (n === 2 ? 'combat.double' : n >= 3 ? 'combat.triple' : null)
+/** Chain stamp for the n-th quick kill (null for the first). */
+export const chainStamp = (n: number): string | null => (n === 2 ? 'combat.double' : n === 3 ? 'combat.triple' : n >= 4 ? 'combat.mega' : null)
+/** (Event-Analysis 2.3.1) Every machine of the Wake-Up Call chains, not only
+ *  a reward wave's: kills this close (s) stamp DOUBLE / TRIPLE / MEGA, and
+ *  from the third a small bolt burst. A stamp in the first fifteen seconds
+ *  (the ambush's three drones) and on every quick pair after it. */
+export const KILL_CHAIN_GAP = 2.4
+const CHAIN_BURST_N = 4
+const CHAIN_BURST_V = 2
 
 /** The perch a cam darts to: of the room's high corners, the one farthest
  *  from the line Flux looks along. */
@@ -166,8 +204,8 @@ export const firstPerch = (perches: ReadonlyArray<readonly [number, number]>, ex
   return best
 }
 
-interface Cam { k: number; e: Enemy; perches: Array<[number, number]>; at: number; to: number; caught: boolean; blink: number }
-interface Wave { left: Enemy[]; chain: number; lastAt: number; lastX: number; lastZ: number }
+interface Cam { k: number; e: Enemy; perches: Array<[number, number]>; at: number; to: number; caught: boolean; blink: number; darts: number; dazed: number }
+interface Wave { left: Enemy[] }
 
 export class TutorialLife {
   private t = 0
@@ -183,6 +221,14 @@ export class TutorialLife {
   // Waves
   private waves: Wave[] = []
   private waveN = 0
+  /** The kill chain (`KILL_CHAIN_GAP`): its length and its last kill's time. */
+  private chain = 0
+  private chainAt = -99
+  // Scouts (dead air)
+  private quiet = 0
+  private quietRoom = -2
+  private scouts = 0
+  private scoutAt = -99
   // Spy cams
   private cams: Cam[] = []
   private camsSpawned = false
@@ -229,6 +275,7 @@ export class TutorialLife {
       this.stalked.add(k)
       this.startBeat(k, here)
     }
+    this.stepScout(dt, here, k)
     this.stepBeat(dt)
     this.stepCams(dt)
     this.stepCage(dt)
@@ -255,7 +302,7 @@ export class TutorialLife {
     for (let k = 0; k < 10; k++) this.h.fx.emit({ x: vx, y: fy + 2.4, z: vz, vx: (Math.random() - 0.5) * 3, vy: Math.random() * 2, vz: (Math.random() - 0.5) * 3, color: '#8a8f9e', size: 0.7, sizeEnd: 1.6, life: 0.9 })
     this.h.fx.sparks(vx, fy + 2.4, vz, '#ffb050', 14, 6, 0.16)
     this.h.sfx('hitHeavy', vx, vz)
-    const wave: Wave = { left: [], chain: 0, lastAt: -9, lastX: vx, lastZ: vz }
+    const wave: Wave = { left: [] }
     for (let k = 0; k < n; k++) {
       const a = (k / n) * Math.PI * 2
       const e = createEnemy('heli', this.h.enemyLevel, vx + Math.cos(a) * 1.1, vz + Math.sin(a) * 1.1, room, { weak: true, colors: AMBUSH_COLORS })
@@ -275,21 +322,28 @@ export class TutorialLife {
   onKill(e: Enemy): void {
     // The pup spins for every fall it sees.
     if (this.pupFree && Math.hypot(e.x - this.pupX, e.z - this.pupZ) < 16) this.spinT = 0.55
+    const cam = this.cams.find(c => c.e === e)
+    if (cam && !cam.caught) this.catchCam(cam)
+    // The chain: any machine (a spy cam is a catch, not a kill).
+    if (!e.spyCam) {
+      this.quiet = 0
+      const now = this.t
+      this.chain = now - this.chainAt <= KILL_CHAIN_GAP ? this.chain + 1 : 1
+      this.chainAt = now
+      const st = chainStamp(this.chain)
+      const y = e.y + (e.floor ?? 0)
+      if (st) this.h.stamp(st, e.x, y + 0.6, e.z)
+      if (this.chain >= 3) {
+        for (let k = 0; k < CHAIN_BURST_N; k++) this.h.spawnPickup('bolt', CHAIN_BURST_V, e.x, y + 0.6, e.z)
+        this.h.fx.sparks(e.x, y + 0.5, e.z, '#ffd84a', 14, 7, 0.16)
+      }
+    }
     for (const w of this.waves) {
       const i = w.left.indexOf(e)
       if (i < 0) continue
       w.left.splice(i, 1)
-      const now = this.t
-      w.chain = now - w.lastAt <= CHAIN_GAP ? w.chain + 1 : 1
-      w.lastAt = now
-      w.lastX = e.x
-      w.lastZ = e.z
-      const st = chainStamp(w.chain)
-      if (st) this.h.stamp(st, e.x, e.y + (e.floor ?? 0) + 0.6, e.z)
       if (!w.left.length) this.fountain(e.x, (e.floor ?? 0) + e.y, e.z, FOUNTAIN_N, FOUNTAIN_V)
     }
-    const cam = this.cams.find(c => c.e === e)
-    if (cam && !cam.caught) this.catchCam(cam)
   }
 
   dispose(): void {
@@ -454,6 +508,53 @@ export class TutorialLife {
     this.shadow = m
   }
 
+  // ─── SCOUTS ───────────────────────────────────────────────────────────────
+
+  /** Dead air on the walk: a scout once it has lasted SCOUT_QUIET. */
+  private stepScout(dt: number, here: number, k: number): void {
+    const newRoom = here !== this.quietRoom
+    this.quietRoom = here
+    const p = this.h.player
+    const busy = k < 0 || this.h.enemies.some(e => e.awake && e.state !== 'dead' && !e.spyCam && !e.fixture && !e.sky && !e.offstage &&
+      Math.hypot(e.x - p.x, e.z - p.z) < SCOUT_BUSY_R)
+    this.quiet = quietAfter(this.quiet, dt, busy, newRoom)
+    if (this.quiet < SCOUT_QUIET || this.scouts >= SCOUT_MAX || this.t < SCOUT_FROM || this.t - this.scoutAt < SCOUT_GAP) return
+    const spot = this.scoutSpot(here)
+    if (!spot) { this.quiet = SCOUT_QUIET - 2; return }
+    this.quiet = 0
+    this.scouts++
+    this.scoutAt = this.t
+    const [vx, vz] = spot
+    const fy = Math.max(0, floorAt(this.h.nav, vx, vz))
+    for (let n = 0; n < 8; n++) this.h.fx.emit({ x: vx, y: fy + 2.4, z: vz, vx: (Math.random() - 0.5) * 3, vy: Math.random() * 2, vz: (Math.random() - 0.5) * 3, color: '#8a8f9e', size: 0.6, sizeEnd: 1.4, life: 0.8 })
+    this.h.fx.sparks(vx, fy + 2.4, vz, '#ff5a4a', 12, 6, 0.16)
+    const e = createEnemy('heli', this.h.enemyLevel, vx, vz, here, { weak: true, colors: AMBUSH_COLORS })
+    e.hp = e.maxHp = 1
+    e.bonus = true
+    e.floor = fy
+    e.leash = [vx - 9, vz - 9, vx + 9, vz + 9]
+    this.h.addEnemy(e)
+    wake(this.h.world, e)
+    this.h.sfx('droneArrive', vx, vz)
+    this.h.onScout?.(here)
+  }
+
+  /** A free spot in `room` in front of Flux, in his sight (null: none). */
+  private scoutSpot(room: number): [number, number] | null {
+    const p = this.h.player
+    for (const d of SCOUT_AHEAD) {
+      for (const a of SCOUT_FAN) {
+        const yaw = p.yaw + a
+        const x = p.x - Math.sin(yaw) * d
+        const z = p.z - Math.cos(yaw) * d
+        if (roomAt(this.h.map, x, z) !== room || isSolidAt(this.h.nav, x, z)) continue
+        if (!hasLineOfSight(this.h.nav, p.x, p.z, x, z)) continue
+        return [x, z]
+      }
+    }
+    return null
+  }
+
   // ─── WAVES ────────────────────────────────────────────────────────────────
 
   private fountain(x: number, y: number, z: number, n: number, v: number): void {
@@ -505,7 +606,7 @@ export class TutorialLife {
       e.hover = [y, y]
       e.leash = [r.x0 * CELL, r.z0 * CELL, (r.x0 + r.w) * CELL, (r.z0 + r.h) * CELL]
       this.h.addEnemy(e)
-      this.cams.push({ k, e, perches, at, to: at, caught: false, blink: k * 0.37 })
+      this.cams.push({ k, e, perches, at, to: at, caught: false, blink: k * 0.37, darts: 0, dazed: 0 })
     }
   }
 
@@ -535,6 +636,19 @@ export class TutorialLife {
         continue
       }
       c.at = c.to
+      // Tired out: it hangs where it is, dazed and sparking, a fair target.
+      if (c.dazed > 0) {
+        const was = c.dazed
+        c.dazed = Math.max(0, c.dazed - dt)
+        if (Math.floor(was / 0.3) !== Math.floor(c.dazed / 0.3)) this.h.fx.sparks(e.x, (e.floor ?? 0) + e.y + 0.35, e.z, '#ffe14d', 4, 2.5, 0.1)
+        continue
+      }
+      if (c.darts >= CAM_DARTS) {
+        c.darts = 0
+        c.dazed = CAM_DAZED
+        this.h.sfx('fumble', e.x, e.z)
+        continue
+      }
       // Looked at, near and in sight: it darts to the corner farthest off his aim.
       const ex = e.x - p.x
       const ez = e.z - p.z
@@ -544,6 +658,7 @@ export class TutorialLife {
       if (cos < Math.cos(CAM_FLEE_ANGLE)) continue
       if (!hasLineOfSight(this.h.nav, p.x, p.z, e.x, e.z)) continue
       c.to = nextPerch(c.perches, c.at, p.x, p.z, fx, fz)
+      c.darts++
       this.h.sfx('droneHumHi', e.x, e.z)
     }
   }
@@ -557,6 +672,7 @@ export class TutorialLife {
     const n = caught.filter(Boolean).length
     this.h.showCams(caught)
     this.h.toast('walk.spyCam', { n, of: CAM_ROOMS.length }, '#ff5a6a')
+    this.h.onCamCaught?.(n)
     if (n === CAM_ROOMS.length && !this.h.seen(VISOR_KEY)) {
       this.h.mark(VISOR_KEY)
       this.h.toast('walk.visorUnlocked', {}, '#ff3048')

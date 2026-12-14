@@ -18,6 +18,7 @@ import { tutorialQuest } from '@/game/data/quests'
 import type { Enemy, Shot } from '@/game/sim/world'
 import type { Crate } from '@/game/sim/objectives'
 import { hudEvents } from '@/game/state/hud'
+import { QUICK_HITS_PER_CHARGE } from '@/game/sim/constants'
 
 // The real rig bakes canvas textures jsdom cannot draw: a plain record is
 // all the director needs from a drone.
@@ -172,6 +173,16 @@ describe('the charge lesson (first beam-in)', () => {
     expect(d.view()?.done).toBe(true)
     run(d, host, 1.5)
     expect(d.view()).toBeNull()
+  })
+
+  it('wears through after QUICK_HITS_PER_CHARGE quick shots, the slow way (2026-12-14)', () => {
+    const { d, buf } = withDrone()
+    for (let k = 1; k < QUICK_HITS_PER_CHARGE; k++) expect(d.shotHits(shotAt(buf[0]!, buf[1]!, buf[2]!, 'pellet'))).toBe('deflect')
+    expect(lessonDone('charge')).toBe(false)
+    expect(d.shotHits(shotAt(buf[0]!, buf[1]!, buf[2]!, 'pellet'))).toBe('hit')
+    expect(lessonDone('charge')).toBe(true)
+    expect(QUICK_HITS_PER_CHARGE).toBeGreaterThanOrEqual(15)
+    expect(QUICK_HITS_PER_CHARGE).toBeLessThanOrEqual(20)
   })
 
   it('a hold let go too soon at the drone shakes the glyph; away from it, nothing', () => {

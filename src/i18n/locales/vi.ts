@@ -35,6 +35,7 @@ export default {
   'combat': {
     // The sky shoot's clock, read out (#178): seconds left, drones to go.
     'skyClock': 'Còn {s} giây, còn {n} drone nữa',
+    'skyBonus': 'THƯỞNG',
     'tink': 'KENG!',
     'getClear': 'TRÁNH RA!',
     'lockLost': 'MẤT DẤU!',
@@ -49,9 +50,12 @@ export default {
     'autoGel': 'Đã dùng Gel Sửa Chữa!',
     'double': 'NHÂN ĐÔI!',
     'triple': 'NHÂN BA!',
+    'mega': 'MEGA!',
     'tooWeak': 'QUÁ YẾU!',
     'dizzy': 'CHOÁNG!',
     'dodge': 'NÉ!',
+    'shieldBounce': 'Đạn bị dội lại! Né đi!',
+    'slideMark': 'TRƯỢT!',
     'block': 'Chặn',
     'slide': 'Trượt',
     'fire': 'Bắn',
@@ -263,7 +267,13 @@ export default {
       'slide': 'Trượt ra khỏi vòng của Máy Dậm',
       'clear': 'Đánh bại máy móc trong phòng này',
       'gel': 'Dùng Gel Sửa Chữa',
-      'go': 'Đi qua cánh cửa đang mở'
+      'go': 'Đi qua cánh cửa đang mở',
+      'next': 'Phòng tiếp theo'
+    },
+    // The tutorial's cliff hall (`DrawbridgeFeature.objective`): the drone, then the kick.
+    'hall': {
+      'bridge': 'Bắn hạ drone xanh trên khe vực để cầu mở ra',
+      'kick': 'Đạp tường leo lên tháp: quay mặt vào tường rồi trượt'
     },
     'boss': 'Đánh bại {boss}',
     'kill': 'Phá hủy {target}: {n}/{total}',
@@ -282,7 +292,8 @@ export default {
     'bossDoor': 'Cửa sập kẽo kẹt mở ra…',
     // The sky shoot (#178): all eight drones down in time, and too slow.
     'skyClear': 'Bầu trời sạch bóng! +{n} bu lông',
-    'skyFail': 'Chậm quá! Drone quay lại rồi.'
+    'skyFail': 'Chậm quá! Drone quay lại rồi.',
+    'skyStart': 'Vòng thưởng! Bắn hạ cả {n} drone trước khi hết giờ.'
   },
   'interact': {
     'chest': 'Mở',
@@ -382,6 +393,7 @@ export default {
     'cleared': 'Hoàn thành màn',
     'bossDown': 'Hạ gục kẻ địch!',
     'gameOver': 'Trò chơi kết thúc!',
+    'rebooting': 'Đang khởi động lại…',
     'grandMaster': 'Đại Chúa Tể!'
   },
   'pause': {
@@ -442,6 +454,8 @@ export default {
     },
     'heroTabAria': 'Flux, android chiến đấu của bạn',
     'levelUpReady': 'Lên cấp!',
+    'kongSignIn': 'Đăng nhập',
+    'kongSignInAria': 'Đăng nhập {portal} để thành tích của bạn được tính trên bảng xếp hạng và nhận huy hiệu',
     'levels': 'Cấp {a}–{b}',
     'story': 'Nhiệm vụ cốt truyện',
     'jobs': 'Nhiệm vụ phụ',
@@ -1053,6 +1067,7 @@ export default {
     'lowWe': 'Năng lượng vũ khí thấp!',
     'trap': 'Bẫy phía trước. Canh thời điểm!',
     'plate': 'Tấm áp lực. Nhón chân!',
+    'nextDoor': 'Chúng ở phòng bên cạnh!',
     'objective': 'Xong! Giờ tìm lối ra.',
     'exit': 'Xe đón tới rồi!',
     'levelUp': 'Lên cấp! Cậu đang tỏa sáng.',

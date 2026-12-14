@@ -35,6 +35,7 @@ export default {
   'combat': {
     // The sky shoot's clock, read out (#178): seconds left, drones to go.
     'skyClock': '{s}초 남음, 드론 {n}대 남음',
+    'skyBonus': '보너스',
     'tink': '팅!',
     'getClear': '피해!',
     'lockLost': '추적 상실!',
@@ -49,9 +50,12 @@ export default {
     'autoGel': '수리 젤 사용!',
     'double': '더블!',
     'triple': '트리플!',
+    'mega': '메가!',
     'tooWeak': '너무 약해!',
     'dizzy': '어질어질!',
     'dodge': '회피!',
+    'shieldBounce': '공격이 튕겨요! 피하세요!',
+    'slideMark': '슬라이드!',
     'block': '막기',
     'slide': '슬라이딩',
     'fire': '발사',
@@ -263,7 +267,13 @@ export default {
       'slide': '슬라이딩으로 스톰퍼의 링 벗어나기',
       'clear': '이 방의 기계 처치',
       'gel': '수리 젤 사용',
-      'go': '열린 문으로 지나가기'
+      'go': '열린 문으로 지나가기',
+      'next': '다음 방'
+    },
+    // The tutorial's cliff hall (`DrawbridgeFeature.objective`): the drone, then the kick.
+    'hall': {
+      'bridge': '틈 위의 파란 드론을 쏴서 다리를 펼치세요',
+      'kick': '벽차기로 탑을 오르세요: 벽을 보고 슬라이드'
     },
     'boss': '{boss} 처치',
     'kill': '{target} 파괴: {n}/{total}',
@@ -282,7 +292,8 @@ export default {
     'bossDoor': '셔터가 삐걱거리며 열린다…',
     // The sky shoot (#178): all eight drones down in time, and too slow.
     'skyClear': '하늘 정리 완료! +{n} 나사',
-    'skyFail': '너무 느려! 드론이 돌아왔다.'
+    'skyFail': '너무 느려! 드론이 돌아왔다.',
+    'skyStart': '보너스 라운드! 시간 안에 드론 {n}대를 모두 격추하세요.'
   },
   'interact': {
     'chest': '열기',
@@ -382,6 +393,7 @@ export default {
     'cleared': '스테이지 클리어',
     'bossDown': '적 처치!',
     'gameOver': '게임 오버!',
+    'rebooting': '재부팅 중…',
     'grandMaster': '그랜드 마스터!'
   },
   'pause': {
@@ -442,6 +454,8 @@ export default {
     },
     'heroTabAria': 'Flux, 나의 전투 안드로이드',
     'levelUpReady': '레벨 업!',
+    'kongSignIn': '로그인',
+    'kongSignInAria': '{portal}에 로그인하면 기록이 순위표에 반영되고 배지를 얻을 수 있습니다',
     'levels': '레벨 {a}–{b}',
     'story': '스토리 미션',
     'jobs': '의뢰',
@@ -1053,6 +1067,7 @@ export default {
     'lowWe': '무기 에너지 부족!',
     'trap': '앞에 함정. 타이밍 잘 봐!',
     'plate': '압력판. 살금살금!',
+    'nextDoor': '옆 방에 있어요!',
     'objective': '완료! 이제 출구를 찾아.',
     'exit': '우리 탈것 도착!',
     'levelUp': '레벨 업! 반짝반짝하네.',

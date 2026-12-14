@@ -78,6 +78,10 @@ describe('GAME OVER', () => {
     const m = mission()
     hud.phase = 'play'
     const seq = banner.seq
+    // The first down of a mission is a free reboot: amber "Rebooting…", not
+    // a red GAME OVER (playtest 2026-12-14). Spent, the next down is GAME OVER.
+    expect(m.freeReboot).toBe(true)
+    ;(m as unknown as { firstDownFreeUsed: boolean }).firstDownFreeUsed = true
     m.onPlayerDown()
     expect(hud.phase).toBe('dead')
     expect(banner.kind).toBe('gameOver')
@@ -100,5 +104,15 @@ describe('GAME OVER', () => {
     const seq = banner.seq
     m.onPlayerDown()
     expect(banner.seq).toBe(seq)
+  })
+})
+
+describe('REBOOTING', () => {
+  it('a free reboot goes up amber, not as GAME OVER', () => {
+    const m = mission()
+    hud.phase = 'play'
+    expect(m.freeReboot).toBe(true)
+    m.onPlayerDown()
+    expect(banner.kind).toBe('rebooting')
   })
 })

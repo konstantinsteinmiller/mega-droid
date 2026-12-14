@@ -310,7 +310,7 @@ export default defineConfig(({ mode, command }) => {
   const PLATFORM_FLAGS = [
     'VITE_APP_CRAZY_WEB', 'VITE_APP_WAVEDASH', 'VITE_APP_ITCH', 'VITE_APP_GLITCH',
     'VITE_APP_GAME_DISTRIBUTION', 'VITE_APP_PLAYGAMA', 'VITE_APP_GAMEPIX',
-    'VITE_APP_GAME_MONETIZE', 'VITE_APP_YANDEX', 'VITE_APP_POKI'
+    'VITE_APP_GAME_MONETIZE', 'VITE_APP_YANDEX', 'VITE_APP_POKI', 'VITE_APP_KONGREGATE'
   ] as const
   const activePlatformFlags = PLATFORM_FLAGS.filter((f) => env[f] === 'true')
   if (activePlatformFlags.length > 1) {
@@ -410,7 +410,13 @@ export default defineConfig(({ mode, command }) => {
   // gamedistribution, wavedash, clarity.ms, jsonbin.io and the rest, and a
   // reviewer grepping the archive finds all of them there and nowhere else.
   // Dropping the tag takes those strings out with it.
-  const skipCspMeta = isYandexBuild || isGamepixBuild || isPokiBuild || isPlaygamaBuild
+  // KONGREGATE: no tag either. Kongregate hosts the upload and asks for no
+  // policy, and the tag is the one place in the build that names every OTHER
+  // portal's ad hosts (gamemonetize, gamedistribution, crazygames…), which is exactly
+  // what a reviewer enforcing "no third-party ad systems" should not find.
+  // `tools/kongregate/pack.mjs` greps the artifact for those names.
+  const isKongregateBuild = env.VITE_APP_KONGREGATE === 'true'
+  const skipCspMeta = isYandexBuild || isGamepixBuild || isPokiBuild || isPlaygamaBuild || isKongregateBuild
   // Writes the CSP meta tag and inlines the loading mini-game, whose hash it
   // adds to script-src (vite.config.miniGame.ts). Not inlined on
   // Playgama: Playables applies YouTube's own CSP, which our hash cannot open.
@@ -684,7 +690,10 @@ export default defineConfig(({ mode, command }) => {
         // precisely what a reviewer greps for. A guard inside the probe was
         // measured and did NOT keep the literals out (stringArray hoists before
         // the env fold), so the whole module is aliased away instead.
-        ...(env.VITE_APP_PLAYGAMA === 'true' ? {
+        // Kongregate too: its review rejects third-party ad/analytics systems,
+        // and its own analytics are the stats API (kongregatePlugin), so the
+        // probe has nothing to find there and only names other portals' SDKs.
+        ...(env.VITE_APP_PLAYGAMA === 'true' || env.VITE_APP_KONGREGATE === 'true' ? {
           '@/use/analyticsSink': fileURLToPath(new URL('./src/use/analyticsSink.stub.ts', import.meta.url))
         } : {}),
         // LevelPlay (Tauri plugin ids, ad-unit env, `plugin:levelplay|…` command

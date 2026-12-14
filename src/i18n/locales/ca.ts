@@ -35,6 +35,7 @@ export default {
   'combat': {
     // The sky shoot's clock, read out (#178): seconds left, drones to go.
     'skyClock': 'Queden {s} segons, falten {n} drons',
+    'skyBonus': 'BONUS',
     'tink': 'CLINC!',
     'getClear': 'FUIG RÀPID!',
     'lockLost': 'BLANC PERDUT!',
@@ -49,9 +50,12 @@ export default {
     'autoGel': 'Gel reparador utilitzat!',
     'double': 'DOBLE!',
     'triple': 'TRIPLE!',
+    'mega': 'MEGA!',
     'tooWeak': 'MASSA FEBLE!',
     'dizzy': 'MAREJAT!',
     'dodge': 'ESQUIVA!',
+    'shieldBounce': 'Els trets reboten! Esquiva!',
+    'slideMark': 'LLISCA!',
     'block': 'Bloqueja',
     'slide': 'Llisca',
     'fire': 'Dispara',
@@ -263,7 +267,13 @@ export default {
       'slide': 'Llisca fora de l’anell de l’Aixafador',
       'clear': 'Derrota les màquines d’aquesta sala',
       'gel': 'Fes servir un gel reparador',
-      'go': 'Passa per la porta oberta'
+      'go': 'Passa per la porta oberta',
+      'next': 'Sala següent'
+    },
+    // The tutorial's cliff hall (`DrawbridgeFeature.objective`): the drone, then the kick.
+    'hall': {
+      'bridge': 'Abat el dron blau sobre el buit per treure els ponts',
+      'kick': 'Puja a una torre rebotant a la paret: mira la paret i llisca'
     },
     'boss': 'Derrota {boss}',
     'kill': 'Destrueix {target}: {n}/{total}',
@@ -282,7 +292,8 @@ export default {
     'bossDoor': 'La comporta s\'obre amb un grinyol…',
     // The sky shoot (#178): all eight drones down in time, and too slow.
     'skyClear': 'Cel net! +{n} cargols',
-    'skyFail': 'Massa lent! Els drons tornen.'
+    'skyFail': 'Massa lent! Els drons tornen.',
+    'skyStart': 'Ronda extra! Abat els {n} drons abans que s\'acabi el temps.'
   },
   'interact': {
     'chest': 'Obre',
@@ -407,6 +418,7 @@ export default {
     'cleared': 'Nivell superat',
     'bossDown': 'Enemic derrotat!',
     'gameOver': 'Fi del joc!',
+    'rebooting': 'Reiniciant…',
     'grandMaster': 'Gran Mestre!'
   },
   'pause': {
@@ -467,6 +479,8 @@ export default {
     },
     'heroTabAria': 'Flux, el teu androide de combat',
     'levelUpReady': 'Nivell nou!',
+    'kongSignIn': 'Inicia sessió',
+    'kongSignInAria': 'Inicia sessió a {portal} perquè les teves estadístiques comptin a les classificacions i guanyis insígnies',
     'levels': 'Nv. {a}–{b}',
     'story': 'Missió principal',
     'jobs': 'Encàrrecs',
@@ -1072,6 +1086,7 @@ export default {
     'lowWe': 'Poca energia d\'arma!',
     'trap': 'Trampa al davant. Compte amb el ritme!',
     'plate': 'Placa de pressió. De puntetes!',
+    'nextDoor': 'Són a la sala del costat!',
     'objective': 'Fet! Ara busca la sortida.',
     'exit': 'Ja és aquí el nostre transport!',
     'levelUp': 'Nivell nou! Estàs brillant.',

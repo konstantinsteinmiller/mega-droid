@@ -35,6 +35,7 @@ export default {
   'combat': {
     // The sky shoot's clock, read out (#178): seconds left, drones to go.
     'skyClock': 'Faltam {s} segundos, restam {n} drones',
+    'skyBonus': 'BÔNUS',
     'tink': 'TINK!',
     'getClear': 'SAI DAÍ!',
     'lockLost': 'ALVO PERDIDO!',
@@ -49,9 +50,12 @@ export default {
     'autoGel': 'Gel de Reparo usado!',
     'double': 'DUPLO!',
     'triple': 'TRIPLO!',
+    'mega': 'MEGA!',
     'tooWeak': 'FRACO DEMAIS!',
     'dizzy': 'TONTO!',
     'dodge': 'ESQUIVA!',
+    'shieldBounce': 'Os tiros ricocheteiam! Desvie!',
+    'slideMark': 'DESLIZE!',
     'block': 'Bloquear',
     'slide': 'Deslizar',
     'fire': 'Atirar',
@@ -263,7 +267,13 @@ export default {
       'slide': 'Deslize para fora do anel do Esmagador',
       'clear': 'Derrote as máquinas desta sala',
       'gel': 'Use um Gel de Reparo',
-      'go': 'Passe pela porta aberta'
+      'go': 'Passe pela porta aberta',
+      'next': 'Próxima sala'
+    },
+    // The tutorial's cliff hall (`DrawbridgeFeature.objective`): the drone, then the kick.
+    'hall': {
+      'bridge': 'Derrube o drone azul sobre o vão para estender as pontes',
+      'kick': 'Suba numa torre com o salto na parede: encare a parede e deslize'
     },
     'boss': 'Derrote o {boss}',
     'kill': 'Destrua {target}: {n}/{total}',
@@ -282,7 +292,8 @@ export default {
     'bossDoor': 'A comporta se abre rangendo…',
     // The sky shoot (#178): all eight drones down in time, and too slow.
     'skyClear': 'Céu limpo! +{n} parafusos',
-    'skyFail': 'Lento demais! Os drones voltaram.'
+    'skyFail': 'Lento demais! Os drones voltaram.',
+    'skyStart': 'Rodada bônus! Derrube os {n} drones antes que o tempo acabe.'
   },
   'interact': {
     'chest': 'Abrir',
@@ -382,6 +393,7 @@ export default {
     'cleared': 'Fase concluída',
     'bossDown': 'Inimigo derrotado!',
     'gameOver': 'Fim de jogo!',
+    'rebooting': 'Reiniciando…',
     'grandMaster': 'Grão-Mestre!'
   },
   'pause': {
@@ -442,6 +454,8 @@ export default {
     },
     'heroTabAria': 'Flux, seu androide de combate',
     'levelUpReady': 'Subiu de nível!',
+    'kongSignIn': 'Entrar',
+    'kongSignInAria': 'Entre no {portal} para suas estatísticas contarem nos rankings e ganhar emblemas',
     'levels': 'Nv {a}–{b}',
     'story': 'Missão principal',
     'jobs': 'Contratos',
@@ -1053,6 +1067,7 @@ export default {
     'lowWe': 'Energia da arma baixa!',
     'trap': 'Armadilha à frente. Olho no tempo!',
     'plate': 'Placa de pressão. Na ponta dos pés!',
+    'nextDoor': 'Eles estão na sala ao lado!',
     'objective': 'Feito! Agora acha a saída.',
     'exit': 'Nossa carona chegou!',
     'levelUp': 'Subiu de nível! Tá brilhando.',

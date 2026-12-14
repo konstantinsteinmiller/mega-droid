@@ -139,6 +139,15 @@ export function* tutorialRoute(c: Ctx): Task {
         yield* c.wait(0.6)
         break
       }
+      case 'gap': {
+        // The take-off arrow, then on to the door out: the walk's path runs
+        // over the edge, and the leap carries him across.
+        yield* c.goto(g.x, g.z, { tol: 0.8 })
+        const gate = (m.walk as unknown as { current?: { door: number } | null } | null)?.current
+        const d = gate ? m.map.doors[gate.door] : undefined
+        if (d) yield* c.goto(cellCenter(d.i), cellCenter(d.j), { tol: 1.2, patience: 10 })
+        break
+      }
       case 'plate':
       case 'room':
       case 'door':

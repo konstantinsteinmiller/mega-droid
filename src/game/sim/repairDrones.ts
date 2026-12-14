@@ -59,6 +59,8 @@ export interface Wreck {
   armored: boolean
   champion: boolean
   leash?: [number, number, number, number]
+  /** Rebuilt as it fell: holding no door (`Enemy.optional`). */
+  optional?: boolean
 }
 
 /** A machine a Repair Drone can rebuild: an ordinary Rotor Drone of the fight
@@ -95,7 +97,7 @@ export class RepairCrews {
     if (!rebuildable(e) || !this.crewOf(e.room)) return
     this.wrecks.push({
       room: e.room, x: e.x, z: e.z, floor: e.floor ?? 0, level: e.level, maxHp: e.maxHp,
-      burst: !!e.burst, armored: !!e.armored, champion: !!e.champion, leash: e.leash
+      burst: !!e.burst, armored: !!e.armored, champion: !!e.champion, leash: e.leash, optional: e.optional
     })
   }
 
@@ -145,6 +147,7 @@ export class RepairCrews {
     e.floor = w.floor
     e.leash = w.leash
     e.rebuilt = true
+    if (w.optional) e.optional = true
     this.h.addEnemy(e)
     // As it was: the mission's toughening must not stack on the old figure.
     e.hp = e.maxHp = w.maxHp

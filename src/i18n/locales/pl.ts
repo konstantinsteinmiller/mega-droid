@@ -35,6 +35,7 @@ export default {
   'combat': {
     // The sky shoot's clock, read out (#178): seconds left, drones to go.
     'skyClock': 'Zostało sekund: {s}, dronów: {n}',
+    'skyBonus': 'BONUS',
     'tink': 'DZYŃ!',
     'getClear': 'UCIEKAJ!',
     'lockLost': 'CEL UTRACONY!',
@@ -49,9 +50,12 @@ export default {
     'autoGel': 'Użyto żelu naprawczego!',
     'double': 'PODWÓJNE!',
     'triple': 'POTRÓJNE!',
+    'mega': 'MEGA!',
     'tooWeak': 'ZA SŁABE!',
     'dizzy': 'OSZOŁOMIONY!',
     'dodge': 'UNIK!',
+    'shieldBounce': 'Strzały się odbijają! Unikaj!',
+    'slideMark': 'ŚLIZG!',
     'block': 'Blok',
     'slide': 'Wślizg',
     'fire': 'Strzał',
@@ -263,7 +267,13 @@ export default {
       'slide': 'Wyślizgnij się z pierścienia Tupacza',
       'clear': 'Pokonaj maszyny w tej sali',
       'gel': 'Użyj żelu naprawczego',
-      'go': 'Przejdź przez otwarte drzwi'
+      'go': 'Przejdź przez otwarte drzwi',
+      'next': 'Następne pomieszczenie'
+    },
+    // The tutorial's cliff hall (`DrawbridgeFeature.objective`): the drone, then the kick.
+    'hall': {
+      'bridge': 'Zestrzel niebieskiego drona nad przepaścią, by wysunąć mosty',
+      'kick': 'Odbij się od ściany na wieżę: patrz na ścianę i wykonaj ślizg'
     },
     'boss': 'Pokonaj bossa: {boss}',
     'kill': 'Zniszcz {target}: {n}/{total}',
@@ -282,7 +292,8 @@ export default {
     'bossDoor': 'Wrota otwierają się ze zgrzytem…',
     // The sky shoot (#178): all eight drones down in time, and too slow.
     'skyClear': 'Niebo czyste! +{n} śrub',
-    'skyFail': 'Za wolno! Drony wróciły.'
+    'skyFail': 'Za wolno! Drony wróciły.',
+    'skyStart': 'Runda bonusowa! Zestrzel wszystkie {n} drony, zanim skończy się czas.'
   },
   'interact': {
     'chest': 'Otwórz',
@@ -382,6 +393,7 @@ export default {
     'cleared': 'Poziom ukończony',
     'bossDown': 'Wróg pokonany!',
     'gameOver': 'Koniec gry!',
+    'rebooting': 'Restart…',
     'grandMaster': 'Wielki Mistrz!'
   },
   'pause': {
@@ -442,6 +454,8 @@ export default {
     },
     'heroTabAria': 'Flux, twój android bojowy',
     'levelUpReady': 'Nowy poziom!',
+    'kongSignIn': 'Zaloguj się',
+    'kongSignInAria': 'Zaloguj się do {portal}, aby twoje statystyki liczyły się w rankingach i zdobywaj odznaki',
     'levels': 'Poz. {a}–{b}',
     'story': 'Misja fabularna',
     'jobs': 'Zlecenia',
@@ -1053,6 +1067,7 @@ export default {
     'lowWe': 'Mało energii broni!',
     'trap': 'Pułapka przed nami. Uważaj na timing!',
     'plate': 'Płyta naciskowa. Na paluszkach!',
+    'nextDoor': 'Są za drzwiami obok!',
     'objective': 'Gotowe! Teraz znajdź wyjście.',
     'exit': 'Transport już jest!',
     'levelUp': 'Nowy poziom! Aż błyszczysz.',

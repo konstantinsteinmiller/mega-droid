@@ -35,6 +35,7 @@ export default {
   'combat': {
     // The sky shoot's clock, read out (#178): seconds left, drones to go.
     'skyClock': '{s} detik lagi, {n} drone tersisa',
+    'skyBonus': 'BONUS',
     'tink': 'TING!',
     'getClear': 'MENJAUH!',
     'lockLost': 'KUNCIAN HILANG!',
@@ -49,9 +50,12 @@ export default {
     'autoGel': 'Gel Perbaikan dipakai!',
     'double': 'GANDA!',
     'triple': 'TIGA KALI!',
+    'mega': 'MEGA!',
     'tooWeak': 'TERLALU LEMAH!',
     'dizzy': 'PUSING!',
     'dodge': 'MENGELAK!',
+    'shieldBounce': 'Tembakan memantul! Menghindar!',
+    'slideMark': 'MELUNCUR!',
     'block': 'Blok',
     'slide': 'Luncur',
     'fire': 'Tembak',
@@ -263,7 +267,13 @@ export default {
       'slide': 'Meluncur keluar dari lingkaran Penghentak',
       'clear': 'Kalahkan mesin di ruangan ini',
       'gel': 'Gunakan Gel Perbaikan',
-      'go': 'Masuk lewat pintu yang terbuka'
+      'go': 'Masuk lewat pintu yang terbuka',
+      'next': 'Ruangan berikutnya'
+    },
+    // The tutorial's cliff hall (`DrawbridgeFeature.objective`): the drone, then the kick.
+    'hall': {
+      'bridge': 'Tembak drone biru di atas celah agar jembatan keluar',
+      'kick': 'Tendang dinding naik ke menara: hadap dinding lalu meluncur'
     },
     'boss': 'Kalahkan {boss}',
     'kill': 'Hancurkan {target}: {n}/{total}',
@@ -282,7 +292,8 @@ export default {
     'bossDoor': 'Pintu baja terbuka berderit…',
     // The sky shoot (#178): all eight drones down in time, and too slow.
     'skyClear': 'Langit bersih! +{n} baut',
-    'skyFail': 'Terlalu lambat! Drone kembali lagi.'
+    'skyFail': 'Terlalu lambat! Drone kembali lagi.',
+    'skyStart': 'Ronde bonus! Jatuhkan semua {n} drone sebelum waktu habis.'
   },
   'interact': {
     'chest': 'Buka',
@@ -382,6 +393,7 @@ export default {
     'cleared': 'Level selesai',
     'bossDown': 'Musuh dikalahkan!',
     'gameOver': 'Permainan berakhir!',
+    'rebooting': 'Memulai ulang…',
     'grandMaster': 'Master Agung!'
   },
   'pause': {
@@ -442,6 +454,8 @@ export default {
     },
     'heroTabAria': 'Flux, android tempurmu',
     'levelUpReady': 'Naik level!',
+    'kongSignIn': 'Masuk',
+    'kongSignInAria': 'Masuk ke {portal} agar statistikmu dihitung di papan peringkat dan kamu mendapat lencana',
     'levels': 'Lv {a}–{b}',
     'story': 'Misi cerita',
     'jobs': 'Tugas',
@@ -1053,6 +1067,7 @@ export default {
     'lowWe': 'Energi senjata menipis!',
     'trap': 'Jebakan di depan. Perhatikan waktunya!',
     'plate': 'Pelat tekan. Jinjit!',
+    'nextDoor': 'Mereka di ruangan sebelah!',
     'objective': 'Beres! Sekarang cari pintu keluar.',
     'exit': 'Jemputan kita datang!',
     'levelUp': 'Naik level! Kamu bersinar.',

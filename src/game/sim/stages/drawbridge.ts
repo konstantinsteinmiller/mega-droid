@@ -160,8 +160,22 @@ export class DrawbridgeFeature implements StageFeature {
         this.host.shake(0.25)
       }
     }
-    for (const c of this.cues) c.update(p, playing)
+    // "Bridges locked" only while they are: the drone (or the Hardhat) down,
+    // the line is stale (a tester heard it with the decks already out).
+    for (const c of this.cues) {
+      if (this.drones.every(d => d.down)) c.said = true
+      c.update(p, playing)
+    }
     this.pointKicks(dt, p, playing)
+  }
+
+  /** The hall's step for the objective card: the drone while the decks are
+   *  in, the wall-kick once they are out, nothing once Flux is up. */
+  objective(p: ClimbBody): string | null {
+    const map = this.host.map
+    const here = map.room[Math.floor(p.z / CELL) * map.w + Math.floor(p.x / CELL)]
+    if (this.climbed || !this.drones.some(d => d.room === here)) return null
+    return this.drones.some(d => !d.down) ? 'bridge' : this.kicks.length ? 'kick' : null
   }
 
   /**

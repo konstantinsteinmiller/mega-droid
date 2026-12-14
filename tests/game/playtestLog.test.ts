@@ -118,3 +118,48 @@ describe('a quit right after a mission', () => {
     expect(measured).toContain('quit|blaze-after|start')
   })
 })
+
+describe('Event-Analysis 2.3.1 rows', () => {
+  const tutorial = () => log.missionStart(quest({ template: 'tutorial', sector: 'scrapyard' } as Partial<Quest>), false)
+  const rows = (cat: string) => measured.filter(m => m.startsWith(`${cat}|`) && m.endsWith('|start')).map(m => m.split('|')[1])
+
+  it('each tutorial room left sends how long it held him, bucketed, once', () => {
+    tutorial()
+    log.tutorialRoom(0, 2)
+    log.tutorialRoom(1, 50)
+    log.tutorialRoom(1, 60) // the same room again: nothing
+    log.tutorialRoom(2, 75)
+    log.tutorialRoom(3, 300)
+    expect(rows('dwell')).toEqual(['r0-45-60s', 'r1-20-30s', 'r2-180s+'])
+  })
+
+  it('no clock, no dwell row (the old call still counts the room)', () => {
+    tutorial()
+    log.tutorialRoom(0)
+    log.tutorialRoom(1)
+    expect(rows('tutorial-room')).toEqual(['r0', 'r1'])
+    expect(rows('dwell')).toEqual([])
+  })
+
+  it('a new mission starts the dwell clock over', () => {
+    tutorial()
+    log.tutorialRoom(0, 0)
+    tutorial()
+    log.tutorialRoom(0, 100)
+    log.tutorialRoom(1, 105)
+    expect(rows('dwell')).toEqual(['r0-0-10s'])
+  })
+
+  it('scouts, spy cams and the slide shield cap each have a row', () => {
+    log.scout(2)
+    log.spyCam(3)
+    log.slideShieldLifted()
+    expect(rows('scout')).toEqual(['r2'])
+    expect(rows('spycam')).toEqual(['caught-3'])
+    expect(rows('slide-shield')).toEqual(['lifted'])
+  })
+
+  it('labels keep clear of "/" and "^"', () => {
+    for (const s of [3, 15, 59, 61, 100, 500]) expect(log.dwellBucket(s)).not.toMatch(/[/^]/)
+  })
+})

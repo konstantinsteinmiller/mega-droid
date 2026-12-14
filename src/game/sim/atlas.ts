@@ -53,6 +53,8 @@ export type AtlasLine =
   | `weak.${WeaponId}` | 'noWeak'
   | 'lowHp' | 'lowHpGel' | 'lowWe'
   | 'trap' | 'plate'
+  /** The tutorial's objective is in the next room (`Walkthrough.objective` 'next'). */
+  | 'nextDoor'
   | 'exit' | 'levelUp'
   | 'idle.1' | 'idle.2' | 'idle.3' | 'idle.4'
   | `hint.${string}` | `secret.${string}`
@@ -76,7 +78,7 @@ export const ATLAS_LINES: readonly AtlasLine[] = [
   'story.scrapyard', 'story.blaze', 'story.cryo', 'story.volt', 'story.gale', 'story.magnet', 'story.drill', 'story.tide',
   'story.neon', 'story.rotor', 'story.fortress',
   ...Array.from({ length: ARC_LINES }, (_, n) => `arc.${n + 1}` as AtlasLine),
-  'bossAhead', 'bossDown', 'vexDown', 'guardDown', 'challenge', 'lowHp', 'lowHpGel', 'lowWe', 'trap', 'plate',
+  'bossAhead', 'bossDown', 'vexDown', 'guardDown', 'challenge', 'lowHp', 'lowHpGel', 'lowWe', 'trap', 'plate', 'nextDoor',
   ...Object.values(BOSSES).flatMap(b => b.weakTo ? [`weak.${b.weakTo}` as AtlasLine] : []), 'noWeak',
   'exit', 'levelUp', 'idle.1', 'idle.2', 'idle.3', 'idle.4'
 ]
@@ -136,7 +138,7 @@ export const leapLineAllowed = (l: AtlasLine, tutorial: boolean, sector: string 
 
 /** Seconds before the same line may come back (default: once a mission). */
 const COOLDOWN: Partial<Record<AtlasLine, number>> = {
-  lowHp: 30, lowHpGel: 30, lowWe: 120, trap: 25, plate: 25, levelUp: 10,
+  lowHp: 30, lowHpGel: 30, lowWe: 120, trap: 25, plate: 25, levelUp: 10, nextDoor: 45,
   'warn.gel': 30, 'warn.critical': 30, 'warn.weEmpty': 60, 'warn.down': 1, 'hint.levelUp': 10,
   // Said on each unblocked hit in the block lesson (#129), never on top of itself.
   'help.blockMiss': 9,

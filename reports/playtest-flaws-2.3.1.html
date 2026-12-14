@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Mega Droid — playtest flaws, levels 1–5</title>
+<style>
+  :root { --bg:#0f1830; --card:#17223f; --ink:#e8eefc; --mute:#9fb0d6; --blue:#4da3ff; --red:#ff6b6b; --amber:#ffc24d; --green:#5fd68a; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:15px/1.55 system-ui, Segoe UI, sans-serif; color:var(--ink);
+         background: var(--bg) repeating-linear-gradient(0deg, transparent 0 39px, #ffffff10 39px 40px),
+                     repeating-linear-gradient(90deg, transparent 0 39px, #ffffff10 39px 40px); }
+  main { max-width: 1060px; margin: 0 auto; padding: 32px 20px 80px; }
+  h1 { font-size: 28px; margin: 0 0 4px; }
+  h2 { font-size: 20px; margin: 36px 0 12px; border-bottom: 2px solid var(--blue); padding-bottom: 6px; }
+  h3 { font-size: 16px; margin: 18px 0 6px; }
+  .sub { color: var(--mute); margin-bottom: 20px; }
+  .card { background: var(--card); border-radius: 12px; padding: 16px 20px; margin: 12px 0; box-shadow: 0 2px 10px #0006; }
+  .tldr li { margin: 6px 0; }
+  .kpis { display:grid; grid-template-columns: repeat(auto-fit, minmax(170px,1fr)); gap: 12px; }
+  .kpi { background: var(--card); border-radius: 12px; padding: 14px; }
+  .kpi b { display:block; font-size: 26px; }
+  .kpi span { color: var(--mute); font-size: 13px; }
+  table { width:100%; border-collapse: collapse; font-size: 14px; }
+  th, td { text-align:left; padding: 6px 8px; border-bottom: 1px solid #ffffff1a; }
+  th { color: var(--mute); font-weight: 600; }
+  td.n { text-align:right; font-variant-numeric: tabular-nums; }
+  td.w { width: 34%; }
+  .bar { height: 14px; background: var(--blue); border-radius: 3px; }
+  .bar.red { background: var(--red); } .bar.amber { background: var(--amber); } .bar.green { background: var(--green); }
+  .tag { display:inline-block; font-size: 12px; padding: 1px 8px; border-radius: 99px; margin-right: 6px; font-weight:600; }
+  .p1 { background: var(--red); color:#200; } .p2 { background: var(--amber); color:#210; } .p3 { background: var(--green); color:#021; }
+  .done { background: var(--blue); color:#012; }
+  .note { color: var(--mute); font-size: 13px; }
+  .warn { border-left: 4px solid var(--amber); }
+  .hot td { background: #ff6b6b1f; }
+  ol li, ul li { margin: 4px 0; }
+</style>
+<style>
+ body { background: repeating-linear-gradient(0deg, transparent 0 39px, #ffffff10 39px 40px), repeating-linear-gradient(90deg, transparent 0 39px, #ffffff10 39px 40px), var(--bg); }
+ .idea { border-left: 4px solid var(--blue); }
+ .idea h3 { margin-top: 0; }
+ .idea .meta { color: var(--mute); font-size: 13px; margin-top: 8px; }
+ .num { display:inline-block; width: 30px; height: 30px; line-height: 30px; text-align:center; border-radius: 50%; background: var(--blue); color:#012; font-weight: 700; margin-right: 8px; }
+</style>
+</head>
+<body>
+<main>
+<h1>Mega Droid: playtest flaws, levels 1–5</h1>
+<div class="sub">Three Opus playtesters, each on a fresh profile, played as a casual first-time player (10–14, short attention span, bored shots, lots of sliding, no bot): <b>desktop</b> 1280 × 720 mouse + keyboard, <b>phone</b> 844 × 390 touch, <b>tablet</b> 1180 × 820 touch, all landscape, on the current build with the Event-Analysis 2.3.1 fixes. 14 Dec 2026. Screenshots and per-device notes are in the session scratchpad.</div>
+
+<div class="kpis">
+  <div class="kpi"><b>2 / 2.5 / 1.3</b><span>levels reached (desktop / tablet / phone) of 5: nobody reached level 3</span></div>
+  <div class="kpi"><b>3 of 3</b><span>testers got stuck at a gap: the tutorial's cliff hall (two of them) or Blaze's roof and room 12</span></div>
+  <div class="kpi"><b>10</b><span>downs in Blaze for the desktop tester, no Repair Gel from minute 1</span></div>
+  <div class="kpi"><b>~20 s</b><span>from loading to the first fight; all three called the start pad ambush the best hook</span></div>
+</div>
+
+<div class="card warn"><b>How far to trust this.</b> The testers steer with scripts and screenshots, so they walk into door frames and off ledges more than a person would. Each one flags where its own driving caused a fall. The tablet tester paused the game between decisions. Times are inflated, and "stuck" here means "a confused player could get stuck", not "everybody does". The flaws below are the ones at least two testers hit, or that match the 2.3.1 Fit-test data.</div>
+
+<h2>In short</h2>
+<div class="card tldr"><ul>
+  <li><b>The first three minutes work.</b> Intro, gate, ambush, PERFECT! on the charged shot, the TRIPLE!/DOUBLE! stamps, spy-cam toasts, "Level 2!", the scrap pup's "Yip!": every tester calls them hooks. The problems begin when a room is done and the player has to find the next one.</li>
+  <li><b>Gaps are the wall.</b> The tutorial's cliff hall (Fit test: 21% lost) stopped the desktop and tablet testers for 7½ and 2½ minutes. Blaze's roof gap and its room 12 stopped them again. A fall costs health and a 4–6 s cutscene, and nothing explains what to do differently.</li>
+  <li><b>The objective says the wrong thing between rooms.</b> "Defeat the machines in this room" stays up in rooms and corridors with no machine in them; "Defeat Scrapper" shows over the cliff hall's pit; the compass points straight through walls and across pits.</li>
+  <li><b>The slide lesson is still muddled</b>, even with today's shield cap. The screen dims with a Space cue while the Stomper is 20 m away, slides don't count, and a stand-in Stomper takes over after the first one falls.</li>
+  <li><b>Level 2 (Blaze) is a spike:</b> Wall Cannons take 75% in 40 s, no gel, 10 downs, a timed sky shoot nobody explains, and a red "GAME OVER!" on a free reboot.</li>
+  <li><b>The Lab costs 1½–2 min</b> between missions: the NEXT marker strands the camera, the chevrons run past the pedestal, Pip nags about the Workshop.</li>
+</ul></div>
+
+<h2>1. How far each tester got</h2>
+<div class="card">
+<table>
+<tr><th>Device</th><th>Tutorial (level 1)</th><th>Level 2 (Blaze)</th><th>Downs</th><th>Stuck spots</th></tr>
+<tr><td>Desktop</td><td>20.5 min to the cliff hall, stuck 7.5 min (4 falls), cheat; boss beaten in 45 s on a second run</td><td>19.5 min, boss beaten</td><td class="n">0 + 10</td><td>cliff hall gap, Blaze room 12 (lamp puzzle + pit, ~6 min)</td></tr>
+<tr><td>Tablet</td><td>12 min to the cliff hall, 5+ falls, cheat; Scrapper beaten after 2 downs</td><td>~10 min, boss beaten, Flame Wave lesson</td><td class="n">2 + 3</td><td>cliff hall, Blaze roof gap (2 game-overs from pits alone)</td></tr>
+<tr><td>Phone</td><td>rooms 0–3 (its touch steering was slow), stuck in the side room 16, cheat</td><td>not reached</td><td class="n">2 (Scrapyard boss)</td><td>start pad → charge room (~4 min), side room 16</td></tr>
+</table>
+<p class="note">"Cheat" = the dev panel's jump, used only after 4+ minutes stuck. Its "Scrapyard: Boss door" opens the Scrapyard story mission (level 3), not the tutorial's boss; that is where the phone and tablet testers met the Scrapper.</p>
+</div>
+
+<h2>2. Flaws, ranked</h2>
+
+<div class="card idea"><h3><span class="num">1</span><span class="tag p1">major</span>Gaps nobody explains (tutorial cliff hall, Blaze roof, Blaze room 12)</h3>
+<p><b>Desktop, tablet.</b> In the cliff hall the objective already reads "Defeat Scrapper" (the gap lesson's gate and the sweep fire at the same moment), the compass points across the spike pit, and a green block with yellow rails looks like a climbable ladder. A slide with no stick held dashes backward. Each fall plays a 4–6 s beam-in cutscene with the camera in the spikes and takes ~15% health. A stale "Bridges locked. Shoot the blue drone" toast shows after the drone is down. On Blaze's roof, walking off the edge works on narrow gaps but kills you on the wide one, and the help screen shows "Leap gaps" with the same gesture as Move. Two game-overs came from pit falls alone.</p>
+<div class="meta">Suggestions: keep the gap objective until the gap is crossed and point the marker at the take-off arrow; after the first fall, respawn on the take-off arrow facing the landing, with Pip's one-line hint and the slide button pulsing; in the tutorial, falls cost no health and skip the cutscene; after the first fall in any mission a 0.5 s fade instead of the cutscene; pits alone never end a run; a "SLIDE!" floor mark before wide gaps; restyle the rails so they don't read as a ladder. Data: cliff hall loses 21% (phones 25%).</div></div>
+
+<div class="card idea"><h3><span class="num">2</span><span class="tag p1">major</span>Between rooms the objective points at nothing</h3>
+<p><b>All three.</b> "Defeat the machines in this room" stays up in empty rooms and 30 s corridors. On the start pad the charge objective names a drone in the next room, 25 m away behind walls, with no "go through the door" step (the phone tester lost ~4 min there). The compass pin runs straight through walls; nothing says "follow the floor arrows".</p>
+<div class="meta">Suggestions: once a room has nothing left, the objective becomes "Next room" with the compass on its open door, and the door pulses; on phones a big edge arrow when the goal is off screen; Pip: "They're next door!". Data: rooms 0–3 lose 11–19% each in the 2.3.1 Fit test.</div></div>
+
+<div class="card idea"><h3><span class="num">3</span><span class="tag p1">major</span>The slide lesson asks for a slide that does nothing</h3>
+<p><b>Desktop, tablet</b> (on the build with today's shield cap). The screen dims with a Space cue and "Slide out of the Stomper's ring" for ~80 s while the Stomper is 20 m away; four slides didn't tick it. On the tablet the first Stomper never leapt and followed Flux out of the room; once it fell, the cue stayed until the stand-in Stomper's leap.</p>
+<div class="meta">Suggestions: dim and point at the slide only while a leap is actually coming down on Flux; otherwise point at the Stomper. Any slide while the cue is up counts. If the lesson Stomper falls, the lesson ends instead of calling a stand-in. Data: Store room → Stomper yard lost 20.5% (fixed today: the doorway deadlock); the yard itself loses 6.8% (2.1.3: 0%).</div></div>
+
+<div class="card idea"><h3><span class="num">4</span><span class="tag p2">medium</span>Blaze is a difficulty and healing spike</h3>
+<p><b>Desktop</b> (10 downs in 19.5 min), <b>tablet</b> (3 downs, 2 of them pits). Wall Cannons and drones took the desktop tester from 100% to 25% in 40 s; "No Repair Gel left" from minute 1; a constant "Not enough weapon energy" toast. A free reboot is announced with a giant red <b>GAME OVER!</b>. The roof's sky shoot runs a red 18 s timer nobody explains ("Too slow! The drones are back." four times), and stray shots start it.</p>
+<div class="meta">Suggestions: on a first clear start Blaze with 2 gels; more gel drops; Wall Cannons −30%; "REBOOTING…" in blue/amber for a free reboot; label the sky shoot "BONUS" with Pip's one line, show its fail toast once. Data: Blaze fails 34 of 143 starts (24%); 63 defeat-screen choices.</div></div>
+
+<div class="card idea"><h3><span class="num">5</span><span class="tag p2">medium</span>Touch: the aim and the camera fight the player</h3>
+<p><b>Tablet, phone.</b> The lock-on still swings the camera to harmless things: the sky shoot's drones, a spy cam with no machine near, the sky after a boss. On the phone every look-swipe on the right half also fires (and charges); the charge glow covers the bottom-right quarter. Turning is slow (~80° per swipe). Door frames snag.</p>
+<div class="meta">Suggestions: no lock on targets that never fight (sky drones, spy cams); ~2.5 s after a manual look before re-locking; level the view after a kill; a smaller, see-through charge glow while dragging; faster phone look (×1.5–2); slide along door frames. Data: phones lost more than in 2.1.3 in rooms 0–4, and 23.5% in rooms 5→6.</div></div>
+
+<div class="card idea"><h3><span class="num">6</span><span class="tag p2">medium</span>Lessons that waive themselves leave the player worse off</h3>
+<p><b>Phone, desktop, tablet.</b> The charge room waives its lesson after 15 s while its drone still only TINKs off quick shots ("TOO WEAK!"). The gel lesson waives after 13 s without H, and the player walks into a fight at 25% health. The charge lesson never ticks in the checklist even after charged shots.</p>
+<div class="meta">Suggestions: after 2–3 TINKs a HOLD ring on the fire button and a charge meter on the crosshair; a waived gel lesson patches Flux up ("Pip patched you up!"); tick the charge lesson on any charged hit.</div></div>
+
+<div class="card idea"><h3><span class="num">7</span><span class="tag p2">medium</span>The Lab is a maze between missions</h3>
+<p><b>Desktop, tablet.</b> 1½–2 minutes each time to reach the next mission: the NEXT label's off-screen arrow flips sides, the chevrons lead past the pedestal, the first tap on the marker strands the camera facing a wall, the camera once clipped into Flux's head, Pip pushes "Open the Workshop." Three level-up picks in a row after a double level jump.</p>
+<div class="meta">Suggestions: a "NEXT MISSION" prompt on the spawn pad, or a trail that ends on the pedestal with the camera facing it; hold the Workshop nag until the second visit.</div></div>
+
+<div class="card idea"><h3><span class="num">8</span><span class="tag p3">minor</span>Readability on small screens, and smaller things</h3>
+<ul>
+  <li><b>Phone:</b> objective and Pip text ~9 px, the controls modal ~8 px, three unlabeled ~30 px icon buttons; up to three animated hands, the hologram, Pip, a banner and four HUD strips at once in the charge room; the top ~120 px crowded where drones fly. One hint at a time; 13–14 px+ text.</li>
+  <li><b>Tablet:</b> the Repair Gel button sits on the left edge, ~420 px above the joystick; the gel lesson's hand pulses mid-screen instead of on the button. The Flame Wave lesson (hand on the real button) is the model.</li>
+  <li>Boss shield phases hard to read (2 of the tablet's 3 boss downs, the phone's 2): a shimmer and "Shots bounce! Dodge".</li>
+  <li>Side room 16 (the Perfect Block room): its Trooper wakes and the objective then doesn't match the way on.</li>
+  <li>Popups over the target's health bar; stacked toasts on an objective done; "New chip compiled." and other jargon; "fumble" quips with no visible cause; Q swaps the arm with no "ready" toast; B beams out in the tutorial but not in Blaze.</li>
+  <li>The first door shows "Finish the Tutorial first" with a crossed hand while the player is already in it.</li>
+</ul></div>
+
+<h2>3. Onboarding verdict</h2>
+<div class="card">
+<table>
+<tr><th>Taught well</th><th>Not taught / taught badly</th><th>Over-explained</th></tr>
+<tr><td>shooting, the charged shot (PERFECT!), the crate, the Hardhat, chests (the big F OPEN prompt), blocking against the Guardroid, spy cams, flame-vent rhythm (Pip's "Hiss, then fire"), boss warnings, the weapon lesson on touch</td><td>where to go once a room is clear; the gap / edge-leap and the wall-kick; slide timing; the gel economy; the sky-shoot bonus; dragging right to look (touch); B vs the beam pad; what chips are</td><td>the gel corridor (plate, objective, toast and hologram at once); the phone's stacked hints in the charge room; the controls modal on phones</td></tr>
+</table>
+<p><b>The first three minutes:</b> desktop "excellent", tablet "excellent hook", phone "great intro and ambush, then the pace falls off a cliff" (the start pad → charge room walk with an objective that names a drone it can't see).</p>
+</div>
+
+<h2>4. Pacing per level</h2>
+<div class="card"><ul>
+  <li><b>Tutorial:</b> brisk to room 4, a dip at rooms 5–6 (the slide lesson), good variety in rooms 7–10 (TRIPLE! in the drone room "feels great"), a wall at room 11, a strong payoff at the boss and the results screen (rank, level-up, new weapon, Blaze unlocked).</li>
+  <li><b>Lab:</b> slow; it breaks the "one more level" flow.</li>
+  <li><b>Blaze:</b> the best opening of the levels (lorry ride, Guardroid block, flame vents), then too hard and too long for a second level: the roof's sky shoot and gap, room 12's crossing, 10 downs on desktop. Boss and weapon lesson end it well.</li>
+  <li><b>Levels 3–5:</b> not reached by any tester.</li>
+</ul></div>
+
+<h2>5. The five fixes that matter most</h2>
+<div class="card"><ol>
+  <li><b>Make gaps teachable:</b> objective and marker on the take-off, a respawn on it facing the landing after a fall, free tutorial falls, a 0.5 s fade instead of a repeated cutscene, no game-over from pits alone, a SLIDE! mark at wide gaps (flaw 1).</li>
+  <li><b>"Next room" when a room is done:</b> objective, compass and a pulsing door; an edge arrow on phones (flaw 2).</li>
+  <li><b>The slide cue only while a leap is coming</b>, any slide counts, no stand-in Stomper (flaw 3).</li>
+  <li><b>Soften Blaze's first clear:</b> 2 gels, Wall Cannons −30%, "REBOOTING…" instead of GAME OVER!, a labelled bonus sky shoot (flaw 4).</li>
+  <li><b>Touch aim:</b> no lock on things that never fight, a longer yield after a manual look, a lighter charge glow while dragging (flaw 5).</li>
+</ol>
+<p><b>Protect:</b> the start pad ambush with Vex's ship, PERFECT!, DOUBLE!/TRIPLE!, the spy-cam toasts, "Level 2!", the scrap pup, the scouts in quiet rooms, Pip's flame-vent warning, both bosses (a boss keeps its damage after a down), the System Down card's free reboot, the results screen, the Flame Wave lesson.</p>
+<p class="note">Sharpness: every tester probed its screenshots with the sharpness guard: all SHARP (the tablet's at 1×, not a full-resolution proof). Not built: these are findings for review.</p>
+</div>
+</main>
+</body>
+</html>

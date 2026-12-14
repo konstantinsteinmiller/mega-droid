@@ -16,7 +16,7 @@ import { makeBlobShadow } from '../fx/markers'
 import { hasLineOfSight } from '../world/nav'
 import { pushHud } from '../state/hud'
 import { RARITY_COLOR } from '../models/palette'
-import { INTERACT_DIST, INTERACT_NEAR } from './constants'
+import { INTERACT_DIST, INTERACT_NEAR, QUICK_HITS_PER_CHARGE } from './constants'
 
 /**
  * ─── Mission objects & objectives ────────────────────────────────────────────
@@ -70,6 +70,8 @@ export interface Crate {
   crane?: boolean
   /** A tutorial crane's supply drop: a health and an energy capsule inside. */
   supply?: boolean
+  /** Quick shots TINKed off it (`ObjectiveHost.crateChips`). */
+  chips?: number
 }
 
 export interface Core {
@@ -112,6 +114,9 @@ export interface ObjectiveHost extends World {
   explode(x: number, z: number, r: number, dmg: number): void
   /** A quick shot bounced off a supply crate (they only break to a charge). */
   onCrateDeflect?(c: Crate): void
+  /** Supply crates give way to quick shots too, QUICK_HITS_PER_CHARGE of them
+   *  (the tutorial: an impatient player is let on, the slow way). */
+  crateChips?(): boolean
   /** The node a static prop at (x, z) hangs under: its room's mesh group,
    *  so portal culling hides the prop together with the room. */
   propParent(x: number, z: number): Object3D
@@ -667,6 +672,7 @@ export class MissionObjects {
         h.sfx('tink', c.x, c.z)
         h.noteTink?.(c.x, c.y + 0.57, c.z)
         h.onCrateDeflect?.(c)
+        if (h.crateChips?.() && (c.chips = (c.chips ?? 0) + 1) >= QUICK_HITS_PER_CHARGE) this.breakCrate(c)
         return true
       }
       c.hp -= dmg

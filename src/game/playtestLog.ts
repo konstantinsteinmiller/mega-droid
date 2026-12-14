@@ -136,6 +136,7 @@ export const missionStart = (quest: Quest, resumed: boolean): void => {
   const key = missionKey(quest)
   current = { key, downs: 0, landedAt: null, inputSent: false }
   roomsSeen.clear()
+  dwell = null
   track('mission_start', { mission: key, level: quest.level, resumed })
   measure('mission', key, 'start')
 }
@@ -152,12 +153,41 @@ export const introEnd = (how: 'skip' | 'end', seconds: number): void => {
   milestone('intro-seen', `${how}-${introBucket(seconds)}`)
 }
 
-/** Flux walked into a tutorial room (counted once per room per mission). */
-export const tutorialRoom = (room: number): void => {
+/** Seconds from walking into a tutorial room to walking into the next. */
+export const dwellBucket = (seconds: number): string => bucket(seconds, [10, 20, 30, 45, 60, 90, 120, 180], 's')
+/** The tutorial room Flux is in and the mission clock when he walked in. */
+let dwell: { room: number; at: number } | null = null
+
+/** Flux walked into a tutorial room (counted once per room per mission).
+ *  With the mission clock (`at`, s): the room he left sends how long he was
+ *  in it, `dwell|r<room>-<secs>` (Event-Analysis 2.3.1: the Fit test showed
+ *  where players leave, never how long a room held them). */
+export const tutorialRoom = (room: number, at?: number): void => {
   if (!current || current.key !== 'tutorial' || room < 0 || roomsSeen.has(room)) return
   roomsSeen.add(room)
   track('tutorial_room', { room })
   milestone('tutorial-room', `r${room}`)
+  if (at === undefined) return
+  if (dwell && dwell.room !== room) milestone('dwell', `r${dwell.room}-${dwellBucket(at - dwell.at)}`)
+  dwell = { room, at }
+}
+
+/** A dead-air scout came out in a tutorial room (`sim/tutorialLife.ts`). */
+export const scout = (room: number): void => {
+  track('tutorial_scout', { room })
+  milestone('scout', `r${room}`)
+}
+
+/** A spy cam shot down: how many of the five this save has now. */
+export const spyCam = (n: number): void => {
+  track('spy_cam', { n })
+  milestone('spycam', `caught-${n}`)
+}
+
+/** The slide lesson's shield lifted by its time cap (`Mission.stepSlideShieldCap`). */
+export const slideShieldLifted = (): void => {
+  track('slide_shield', {})
+  milestone('slide-shield', 'lifted')
 }
 
 /** A room of any other mission walked into (#Event-Analysis P3, 2026-12-08:
@@ -343,6 +373,7 @@ export const __resetPlaytestLog = (): void => {
   session.played = 0
   session.alive = 0
   roomsSeen.clear()
+  dwell = null
   pending.length = 0
   current = null
   lastKey = ''

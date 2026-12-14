@@ -44,7 +44,7 @@ import { stage } from './hudLayout'
 const { t, locale } = useI18n({ useScope: 'global' })
 
 /** The largest size each card wants, px. The red cards are the loud ones. */
-const DESIGN_MAX: Record<BannerKind, number> = { cleared: 112, bossDown: 150, gameOver: 150, grandMaster: 150 }
+const DESIGN_MAX: Record<BannerKind, number> = { cleared: 112, bossDown: 150, gameOver: 150, rebooting: 130, grandMaster: 150 }
 /** Scripts without capitals. A Han, Hangul, Thai, Devanagari or Arabic glyph
  *  fills more of its em than a Latin capital does, so these set a size
  *  smaller to look as large, and they are never tracked (see index.sass). */
@@ -67,7 +67,7 @@ const text = computed(() => (banner.kind ? t(`banner.${banner.kind}`) : ''))
 
 const bandClass = computed(() => [
   `kind-${kind.value}`,
-  kind.value === 'cleared' ? 'tone-blue' : 'tone-red',
+  kind.value === 'cleared' ? 'tone-blue' : kind.value === 'rebooting' ? 'tone-amber' : 'tone-red',
   { caseless: caseless.value, paused: isGamePaused.value }
 ])
 const bandStyle = computed(() => ({
@@ -160,6 +160,13 @@ $settle: cubic-bezier(0.16, 1, 0.3, 1)
   --bn-deep: rgba(160, 0, 18, 0.6)
   --bn-rule: #ff3b2e
   --bn-tint: rgba(150, 6, 20, 0.42)
+.tone-amber
+  --bn-ink: #ffb43a
+  --bn-hot: rgba(255, 240, 200, 0.95)
+  --bn-glow: rgba(255, 170, 40, 0.6)
+  --bn-deep: rgba(170, 90, 0, 0.55)
+  --bn-rule: #ffc24a
+  --bn-tint: rgba(120, 70, 0, 0.4)
 .tone-blue
   --bn-ink: #3fc8ff
   --bn-hot: rgba(214, 248, 255, 0.95)

@@ -13,13 +13,13 @@ vi.mock('@/game/world/textures', async (orig) => {
   return { ...(await orig<object>()), levelAtlas: () => new Texture(), glowTexture: () => new Texture(), ringTexture: () => new Texture() }
 })
 
-import { SKY_DRONES, SKY_HIGH, SKY_TIME, SkyShoot, skyBonus, skyHp, slot, type SkyHost } from '@/game/sim/skyShoot'
+import { CLOCK_AFTER, SKY_DRONES, SKY_HIGH, SKY_TIME, SkyShoot, skyBonus, skyHp, slot, type SkyHost } from '@/game/sim/skyShoot'
 import { SKY_PELLET } from '@/game/sim/combat'
 import { generateMeltdown } from '@/game/world/stages/blaze'
 import { CELL } from '@/game/world/levelGen'
 import { EYE_H, PITCH_MAX } from '@/game/sim/constants'
 import { baseStats } from '@/game/sim/stats'
-import { hud } from '@/game/state/hud'
+import { hud, hudEvents } from '@/game/state/hud'
 import { ENEMIES } from '@/game/data/enemies'
 import type { Enemy } from '@/game/sim/world'
 
@@ -120,6 +120,7 @@ describe('the toughening of the cast never reaches the ring (#199)', () => {
     }
     // A failed round's fresh ring is the same.
     down(sky, added[0]!)
+    down(sky, added[1]!)
     for (let i = 0; i < (SKY_TIME + 0.2) * 60 + 120; i++) sky.update(1 / 60, true)
     expect(added).toHaveLength(SKY_DRONES * 2)
     for (const e of added.slice(SKY_DRONES)) expect(e.hp).toBe(want)
@@ -127,7 +128,7 @@ describe('the toughening of the cast never reaches the ring (#199)', () => {
 })
 
 describe('the clock', () => {
-  it('starts with the first drone down, on screen', () => {
+  it('starts with the second drone down (the first may be a stray shot), on screen', () => {
     const { host, added, sounds } = fakeHost()
     const sky = new SkyShoot(host, spec)
     sky.update(0, true)
@@ -136,10 +137,38 @@ describe('the clock', () => {
     expect(hud.skyT).toBe(-1)
     down(sky, added[0]!)
     sky.update(1 / 60, true)
+    // One down: a stray shot, maybe. No clock yet (playtest 2026-12-14).
+    expect(sky.state).toBe('ready')
+    expect(hud.skyT).toBe(-1)
+    expect(CLOCK_AFTER).toBe(2)
+    down(sky, added[1]!)
+    sky.update(1 / 60, true)
     expect(sky.state).toBe('run')
     expect(hud.skyT).toBeGreaterThan(SKY_TIME - 0.2)
-    expect(hud.skyLeft).toBe(SKY_DRONES - 1)
+    expect(hud.skyLeft).toBe(SKY_DRONES - 2)
     expect(sounds).toContain('alert')
+  })
+
+  it('says what it is once (a bonus) and "too slow" once, however many rounds fail', () => {
+    const { host, added } = fakeHost()
+    const sky = new SkyShoot(host, spec)
+    const toasts: string[] = []
+    const drain = () => {
+      for (const e of hudEvents.splice(0)) if (e.t === 'toast') toasts.push(e.key)
+    }
+    hudEvents.length = 0
+    sky.update(0, true)
+    for (let round = 0; round < 3; round++) {
+      const ring = added.slice(round * SKY_DRONES)
+      down(sky, ring[0]!)
+      down(sky, ring[1]!)
+      for (let i = 0; i < (SKY_TIME + 0.2) * 60 + 120; i++) {
+        sky.update(1 / 60, true)
+        drain()
+      }
+    }
+    expect(toasts.filter(k => k === 'mission.skyStart')).toHaveLength(1)
+    expect(toasts.filter(k => k === 'mission.skyFail')).toHaveLength(1)
   })
 
   it('all eight in time: the bonus, once, and the ring is gone for good', () => {
@@ -185,6 +214,7 @@ describe('the clock', () => {
     const sky = new SkyShoot(host, spec)
     sky.update(0, true)
     down(sky, added[0]!)
+    down(sky, added[1]!)
     sky.update(1 / 60, true)
     const t = sky.clock
     for (let i = 0; i < 300; i++) sky.update(1 / 60, false)

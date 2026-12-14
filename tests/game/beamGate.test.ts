@@ -76,7 +76,13 @@ describe('the mission asks the gate (B)', () => {
     expect(mission({ done: true, finale: 'fight' }).beamRefused()?.key).toBe('combat.beamGrandMaster')
     expect(mission({ done: true, finale: 'done' }).beamRefused()).toBeNull()
     hud.combat = true
-    expect(mission({ done: true, finale: 'done' }).beamRefused()?.key).toBe('combat.beamFight')
+    // A real fight (near, in sight, trading hits) holds it back…
+    const fighting = mission({ done: true, finale: 'done' })
+    fighting.fightT = 1
+    expect(fighting.beamRefused()?.key).toBe('combat.beamFight')
+    // …an awake machine behind a wall or a storey off does not (playtest
+    // 2026-12-14: B refused on Blaze while the pad beamed).
+    expect(mission({ done: true, finale: 'done' }).beamRefused()).toBeNull()
     hud.combat = false
   })
 })

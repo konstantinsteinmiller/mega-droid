@@ -2,7 +2,9 @@
   //- Pip's supplies (#173): the lab's rewarded offers, handed out by Pip in
   //- his own dialog — a video for bolts, a video for a Repair Gel on the next
   //- mission (`pipSupplies.ts` for the rules). Opened from the "!" over him.
-  FModal(:model-value="hubDialog.open" :title="t('hub.pip.title')" banner @update:model-value="(v) => !v && close()")
+  //- No CrazyGames banner under it (owner's call, 2026-12-10): the offer is
+  //- the ad here, and the dialog stays uncluttered.
+  FModal(:model-value="hubDialog.open" :title="t('hub.pip.title')" @update:model-value="(v) => !v && close()")
     div.pip
       div.say {{ t('hub.pip.hello') }}
       //- Bolts: the upgrade top-up, or the supply drop (never both).

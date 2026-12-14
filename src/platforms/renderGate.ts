@@ -15,7 +15,7 @@
 // arm, its flag object and `resolveCapabilities` all drop out of the bundle.
 
 import { computed, type ComputedRef } from 'vue'
-import { isCrazyWeb, isWaveDash, isItch, isGlitch, isGameDistribution, isPlaygama, isGamepix, isGameMonetize, isYandex, isPoki } from '@/use/useUser'
+import { isCrazyWeb, isWaveDash, isItch, isGlitch, isGameDistribution, isPlaygama, isGamepix, isGameMonetize, isYandex, isPoki, isKongregate } from '@/use/useUser'
 import { glitchLicenseStatus } from '@/use/useGlitchLicense'
 import { resolveCapabilities } from './capabilities'
 import { getPlattformText } from './plattformText'
@@ -38,7 +38,7 @@ const resolvedRenderGate = (): RenderGate => {
   const hostname = window.location.hostname
   const parentOrigin = window.location.ancestorOrigins?.[0] ?? document.referrer ?? ''
   const platformFlags = {
-    isCrazyWeb, isWaveDash, isItch, isGlitch, isGameDistribution, isPlaygama, isGamepix, isGameMonetize, isYandex, isPoki
+    isCrazyWeb, isWaveDash, isItch, isGlitch, isGameDistribution, isPlaygama, isGamepix, isGameMonetize, isYandex, isPoki, isKongregate
   }
   const capabilities = computed(() => resolveCapabilities({
     flags: platformFlags,
@@ -58,6 +58,7 @@ const resolvedRenderGate = (): RenderGate => {
       capabilities.value.allowedToShowOnGameMonetize ||
       capabilities.value.allowedToShowOnYandex ||
       capabilities.value.allowedToShowOnPoki ||
+      capabilities.value.allowedToShowOnKongregate ||
       location.hostname.includes('localhost')
     ),
     isLicenseDenied: computed(() => capabilities.value.isGlitchDenied),

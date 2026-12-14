@@ -50,8 +50,16 @@ describe('the slide lesson\'s pounce, in the Wake-Up Call', () => {
     const m = Object.assign(Object.create(Mission.prototype) as Record<string, unknown>, {
       training: tr, slideCueDone: false, slideWaitAt: -1, slideCued: null, slideCue: null, slideMissed: false, time: 0,
       walk: { active: true, current: { room, steps: ['slide'] } },
+      // Flux 8 m short of where it lands: no cue (playtest 2026-12-14: a dimmed
+      // Space cue with the Stomper 20 m off)…
+      player: { x: 12, z: 0 },
       startFreeze: () => { froze = true }
     }) as unknown as Cue
+    hud.slideCue = false
+    m.stepSlideCue(e)
+    expect(hud.slideCue).toBe(false)
+    // …under it, the cue.
+    ;(m as unknown as { player: { x: number; z: number } }).player = { x: 19, z: 0.5 }
     m.stepSlideCue(e)
     expect(froze).toBe(false)
     expect(hud.slideCue).toBe(true)

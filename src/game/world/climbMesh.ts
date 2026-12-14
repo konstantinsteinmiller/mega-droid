@@ -940,19 +940,41 @@ export const kickShaftParts = (L: Pick<Ladder, 'i' | 'j' | 'di' | 'dj' | 'y0' | 
     return xform(rbox(ax ? w : d, h, az ? w : d, 0.3), [kx + nx * off, y, kz + nz * off])
   }
   const neon = theme.id === 'neon'
-  for (let y = L.y0 + 0.9; y < L.y1; y += 1.6) {
-    if (neon) glow.push(paint(block(0.9, 0.14, 0.08, y), theme.accent))
-    else {
-      toon.push(paint(block(0.8, 0.2, 0.22, y), theme.trim))
-      // The lit lip rides over the block, a hand above its top: never touching it.
-      glow.push(paint(block(0.6, 0.05, 0.05, y + 0.15, 0.12), theme.accent))
+  // The holds zig-zag a little left and right, and between two of them an
+  // up-chevron glows: a kick's path, not a ladder. (Playtest 2026-12-14: two
+  // straight side rails with rungs between read as a ladder to walk up.)
+  const shift = (s: number, b: BufferGeometry): BufferGeometry => xform(b, [ax * s, 0, az * s])
+  const chevron = (cy: number): void => {
+    for (const side of [-1, 1]) {
+      // The two bars cross at the point: one 3 cm further off the wall, so
+      // their flat facets never share a plane there.
+      const off = HOLD_GAP + 0.04 + (side > 0 ? 0.03 : 0)
+      const tilt = side * Math.PI / 4
+      // Along the wall the bar leans toward the middle; turned about the wall's normal.
+      const rot: [number, number, number] = ax ? [0, 0, tilt] : [-tilt, 0, 0]
+      const d = side * 0.15
+      glow.push(xform(paint(cap(0.035, 0.42, 6, 2), neon ? theme.hazard : theme.accent), [kx + nx * off + ax * d, cy, kz + nz * off + az * d], rot))
     }
   }
-  const h = L.y1 - L.y0
-  for (const s of [-0.62, 0.62]) {
-    const off = HOLD_GAP + 0.04
-    glow.push(xform(paint(cap(0.035, h, 6, 2), neon ? theme.hazard : theme.accent), [kx + nx * off + ax * s, (L.y0 + L.y1) / 2, kz + nz * off + az * s]))
+  let k = 0
+  let chevrons = 0
+  for (let y = L.y0 + 0.9; y < L.y1; y += 1.6, k++) {
+    const s = k % 2 ? 0.28 : -0.28
+    if (neon) glow.push(shift(s, paint(block(0.9, 0.14, 0.08, y), theme.accent)))
+    else {
+      toon.push(shift(s, paint(block(0.8, 0.2, 0.22, y), theme.trim)))
+      // The lit lip rides over the block, a hand above its top: never touching it.
+      glow.push(shift(s, paint(block(0.6, 0.05, 0.05, y + 0.15, 0.12), theme.accent)))
+    }
+    // The chevron, halfway up to the next hold: two short bars meeting at a
+    // point, round (caps), standing off the wall like the strips did.
+    const cy = y + 0.8
+    if (cy + 0.3 >= L.y1) continue
+    chevron(cy)
+    chevrons++
   }
+  // A short shaft (one hold): its chevron over the hold, under the top.
+  if (!chevrons) chevron(Math.min(L.y1 - 0.25, L.y0 + 1.5))
   return { toon, glow }
 }
 

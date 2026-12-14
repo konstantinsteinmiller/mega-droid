@@ -41,11 +41,13 @@ export const chargeGlowAt = (info: ChargeInfo, time: number, base: Color, out: C
     // Overloaded: a gold-white core in a violet halo that breathes (2.5 Hz,
     // under the 3-flashes-a-second line).
     const pulse = 0.5 + 0.5 * Math.sin(time * Math.PI * 5)
-    out.core.set('#fff6d6')
-    out.halo.set(pulse > 0.5 ? '#b46cff' : '#d38bff')
+    out.core.set(info.perfect ? '#ffd84a' : '#fff6d6')
+    // Its perfect window: the halo goes gold and swells, as the full
+    // charge's does (release now: PERFECT!, a crit).
+    out.halo.set(info.perfect ? '#ffd84a' : pulse > 0.5 ? '#b46cff' : '#d38bff')
     out.haloOpacity = 0.6 + 0.3 * pulse
     out.coreScale = 2.5 + pulse * 0.3
-    out.haloScale = 2.0 + pulse * 0.4
+    out.haloScale = 2.0 + pulse * 0.4 + (info.perfect ? 0.5 : 0)
     out.over = true
     return out
   }

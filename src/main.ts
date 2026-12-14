@@ -16,7 +16,7 @@ import { bcp47For, toLocale } from '@/i18n/localeTag'
 import { initAds } from '@/use/useAds'
 import { installGamePauseAudio } from '@/use/useGamePauseAudio'
 import { onPauseChange } from '@/use/useGamePause'
-import useUser, { clearLanguageChoice, hasLanguageChoice, isCrazyWeb, isWaveDash, isItch, isGlitch, isGameDistribution, isPlaygama, isGamepix, isGameMonetize, isYandex, isPoki } from '@/use/useUser'
+import useUser, { clearLanguageChoice, hasLanguageChoice, isCrazyWeb, isWaveDash, isItch, isGlitch, isGameDistribution, isPlaygama, isGamepix, isGameMonetize, isYandex, isPoki, isKongregate } from '@/use/useUser'
 import { followPortalLanguage, notePortalLanguageChange } from '@/i18n/portalLanguage'
 import { PLURAL_RULES } from '@/i18n/plural'
 import { isDebug } from '@/use/useMatch.ts'
@@ -256,7 +256,7 @@ const bootstrap = async () => {
   // unit-testable in isolation. Adding a platform = add an arm there,
   // not edit this file.
   const strategy = await resolveSaveStrategy({
-    isCrazyWeb, isWaveDash, isItch, isGlitch, isGameDistribution, isPlaygama, isGamepix, isGameMonetize, isYandex, isPoki
+    isCrazyWeb, isWaveDash, isItch, isGlitch, isGameDistribution, isPlaygama, isGamepix, isGameMonetize, isYandex, isPoki, isKongregate
   })
 
   // CrazyGames cloud-only mode: gameplay state and our save bookkeeping
@@ -424,6 +424,14 @@ const bootstrap = async () => {
     void import('@/utils/gameMonetizePlugin').then(({ gameMonetizePlugin }) => {
       gameMonetizePlugin()
     })
+  }
+
+  // Kongregate: parallel, never awaited. The API is a stats channel only (no
+  // ads, no cloud save, no gameplay bracket), so nothing in boot depends on it.
+  // Connecting here, after the save is hydrated, sends the `initialized` beacon
+  // and resubmits every progress stat on each load, as Kongregate's docs require.
+  if (import.meta.env.VITE_APP_KONGREGATE === 'true') {
+    void import('@/utils/kongregatePlugin').then(({ kongregatePlugin }) => kongregatePlugin())
   }
 
   // GamePix init already ran (awaited) earlier — see the `else if

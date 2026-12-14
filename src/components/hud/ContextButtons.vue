@@ -7,7 +7,7 @@
         span {{ t(hud.interactKey) }}
         CoachRing.ring(:hint="hud.hints.find(h => h.id === 'interact' && h.family === 'touch')")
     Transition(name="ctx-pop")
-      button.ctx-btn.beam(v-if="hud.objectiveDone && !hud.combat" type="button" tabindex="-1" @mousedown.prevent @click="beamOut")
+      button.ctx-btn.beam(v-if="hud.objectiveDone && !hud.beamBlocked" type="button" tabindex="-1" @mousedown.prevent @click="beamOut")
         KeyCap(v-if="hud.device === 'mouse'" code="KeyB")
         GameIcon.ico(name="up")
         span {{ t('hud.beamOut') }}

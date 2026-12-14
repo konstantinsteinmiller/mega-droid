@@ -35,6 +35,7 @@ export default {
   'combat': {
     // The sky shoot's clock, read out (#178): seconds left, drones to go.
     'skyClock': '{s} секунд қалды, тағы {n} дрон',
+    'skyBonus': 'БОНУС',
     'tink': 'ДЫҢ!',
     'getClear': 'ҚАШ!',
     'lockLost': 'НЫСАНА ЖОҒАЛДЫ!',
@@ -49,9 +50,12 @@ export default {
     'autoGel': 'Жөндеу гелі қолданылды!',
     'double': 'ЕКІ ЕСЕ!',
     'triple': 'ҮШ ЕСЕ!',
+    'mega': 'МЕГА!',
     'tooWeak': 'ТЫМ ӘЛСІЗ!',
     'dizzy': 'ЕСЕҢГІРЕДІ!',
     'dodge': 'ЖАЛТАРДЫ!',
+    'shieldBounce': 'Оқтар серпіліп кетеді! Жалтар!',
+    'slideMark': 'СЫРҒАН!',
     'block': 'Блок',
     'slide': 'Сырғу',
     'fire': 'Ату',
@@ -263,7 +267,13 @@ export default {
       'slide': 'Сырғып, Таптауыштың шеңберінен шығыңыз',
       'clear': 'Осы бөлмедегі машиналарды жеңіңіз',
       'gel': 'Жөндеу гелін қолданыңыз',
-      'go': 'Ашық есіктен өтіңіз'
+      'go': 'Ашық есіктен өтіңіз',
+      'next': 'Келесі бөлме'
+    },
+    // The tutorial's cliff hall (`DrawbridgeFeature.objective`): the drone, then the kick.
+    'hall': {
+      'bridge': 'Көпірлерді шығару үшін шыңырау үстіндегі көк дронды ат',
+      'kick': 'Қабырғадан серпіліп мұнараға шық: қабырғаға қарап сырған'
     },
     'boss': 'Басты жауды жеңіңіз: {boss}',
     'kill': '{target} жою: {n}/{total}',
@@ -282,7 +292,8 @@ export default {
     'bossDoor': 'Жапқыш сықырлап ашылып жатыр…',
     // The sky shoot (#178): all eight drones down in time, and too slow.
     'skyClear': 'Аспан таза! +{n} болт',
-    'skyFail': 'Тым баяу! Дрондар қайта оралды.'
+    'skyFail': 'Тым баяу! Дрондар қайта оралды.',
+    'skyStart': 'Бонус раунд! Уақыт біткенше барлық {n} дронды түсір.'
   },
   'interact': {
     'chest': 'Ашу',
@@ -382,6 +393,7 @@ export default {
     'cleared': 'Деңгей өтілді',
     'bossDown': 'Жау жеңілді!',
     'gameOver': 'Ойын аяқталды!',
+    'rebooting': 'Қайта қосылуда…',
     'grandMaster': 'Ұлы Шебер!'
   },
   'pause': {
@@ -442,6 +454,8 @@ export default {
     },
     'heroTabAria': 'Flux, жауынгерлік андроидыңыз',
     'levelUpReady': 'Жаңа деңгей!',
+    'kongSignIn': 'Кіру',
+    'kongSignInAria': 'Статистикаң көшбасшылар кестесінде есептеліп, белгілер алу үшін {portal}-ке кір',
     'levels': 'Дең. {a}–{b}',
     'story': 'Сюжеттік миссия',
     'jobs': 'Тапсырмалар',
@@ -1053,6 +1067,7 @@ export default {
     'lowWe': 'Қару энергиясы аз!',
     'trap': 'Алда тұзақ. Сәтін аңда!',
     'plate': 'Қысым тақтасы. Ақырын бас!',
+    'nextDoor': 'Олар көрші бөлмеде!',
     'objective': 'Дайын! Енді шығысты тап.',
     'exit': 'Көлігіміз келді!',
     'levelUp': 'Жаңа деңгей! Жарқырап тұрсың.',

@@ -35,6 +35,7 @@ export default {
   'combat': {
     // The sky shoot's clock, read out (#178): seconds left, drones to go.
     'skyClock': 'Απομένουν {s} δευτερόλεπτα, ακόμα {n} ντρόουν',
+    'skyBonus': 'ΜΠΟΝΟΥΣ',
     'tink': 'ΝΤΙΝ!',
     'getClear': 'ΦΥΓΕ!',
     'lockLost': 'ΧΑΘΗΚΕ Ο ΣΤΟΧΟΣ!',
@@ -49,9 +50,12 @@ export default {
     'autoGel': 'Χρησιμοποιήθηκε τζελ επισκευής!',
     'double': 'ΔΙΠΛΟ!',
     'triple': 'ΤΡΙΠΛΟ!',
+    'mega': 'ΜΕΓΑ!',
     'tooWeak': 'ΠΟΛΥ ΑΔΥΝΑΜΟ!',
     'dizzy': 'ΖΑΛΗ!',
     'dodge': 'ΑΠΟΦΥΓΗ!',
+    'shieldBounce': 'Οι βολές αναπηδούν! Απόφυγε!',
+    'slideMark': 'ΓΛΙΣΤΡΑ!',
     'block': 'Μπλοκ',
     'slide': 'Γλίστρημα',
     'fire': 'Πυρ',
@@ -263,7 +267,13 @@ export default {
       'slide': 'Γλίστρα έξω από τον κύκλο του Πατητή',
       'clear': 'Νίκησε τις μηχανές σε αυτό το δωμάτιο',
       'gel': 'Χρησιμοποίησε ένα τζελ επισκευής',
-      'go': 'Πέρνα από την ανοιχτή πόρτα'
+      'go': 'Πέρνα από την ανοιχτή πόρτα',
+      'next': 'Επόμενο δωμάτιο'
+    },
+    // The tutorial's cliff hall (`DrawbridgeFeature.objective`): the drone, then the kick.
+    'hall': {
+      'bridge': 'Ρίξε το μπλε drone πάνω από το κενό για να βγουν οι γέφυρες',
+      'kick': 'Ανέβα στον πύργο με λάκτισμα στον τοίχο: κοίτα τον τοίχο και γλίστρα'
     },
     'boss': 'Νίκησε: {boss}',
     'kill': 'Καταστροφή – {target}: {n}/{total}',
@@ -282,7 +292,8 @@ export default {
     'bossDoor': 'Το ρολό ανοίγει τρίζοντας…',
     // The sky shoot (#178): all eight drones down in time, and too slow.
     'skyClear': 'Καθαρός ουρανός! +{n} μπουλόνια',
-    'skyFail': 'Πολύ αργά! Τα ντρόουν γύρισαν.'
+    'skyFail': 'Πολύ αργά! Τα ντρόουν γύρισαν.',
+    'skyStart': 'Γύρος μπόνους! Ρίξε και τα {n} drones πριν τελειώσει ο χρόνος.'
   },
   'interact': {
     'chest': 'Άνοιξε',
@@ -407,6 +418,7 @@ export default {
     'cleared': 'Η πίστα ολοκληρώθηκε',
     'bossDown': 'Ο εχθρός νικήθηκε!',
     'gameOver': 'Τέλος παιχνιδιού!',
+    'rebooting': 'Επανεκκίνηση…',
     'grandMaster': 'Μέγας Μάστορας!'
   },
   'pause': {
@@ -467,6 +479,8 @@ export default {
     },
     'heroTabAria': 'Flux, το ανδροειδές μάχης σου',
     'levelUpReady': 'Νέο επίπεδο!',
+    'kongSignIn': 'Σύνδεση',
+    'kongSignInAria': 'Συνδέσου στο {portal} για να μετράνε τα στατιστικά σου στους πίνακες κατάταξης και να κερδίζεις εμβλήματα',
     'levels': 'Επ. {a}–{b}',
     'story': 'Αποστολή ιστορίας',
     'jobs': 'Δουλειές',
@@ -1072,6 +1086,7 @@ export default {
     'lowWe': 'Η ενέργεια όπλου τελειώνει!',
     'trap': 'Παγίδα μπροστά. Πρόσεχε τον συγχρονισμό!',
     'plate': 'Πλάκα πίεσης. Στις μύτες!',
+    'nextDoor': 'Είναι στο διπλανό δωμάτιο!',
     'objective': 'Έγινε! Τώρα βρες την έξοδο.',
     'exit': 'Ήρθε το όχημά μας!',
     'levelUp': 'Νέο επίπεδο! Λάμπεις.',

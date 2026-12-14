@@ -9,8 +9,9 @@ import { topModalId } from '@/use/useModalState'
  *   refreshes only visible banners, so its refresh clock holds while it is
  *   hidden and runs on once it shows again; a request asked for while hidden
  *   waits until it shows (`whenShown`).
- * - One banner at a time: a modal that brings its own (Pip's supplies) brings
- *   none while a station's banner is up in the Lab.
+ * - One banner at a time: a modal that brings its own (`FModal`'s `banner`
+ *   prop) brings none while a station's banner is up in the Lab. No modal asks
+ *   for one today: Pip's supplies dropped its banner on 2026-12-10.
  * - No banner on a screen the player leaves within seconds: the level-up pick
  *   after a mission has none (`LevelUpModal`).
  */

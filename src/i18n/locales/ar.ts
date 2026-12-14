@@ -35,6 +35,7 @@ export default {
   'combat': {
     // The sky shoot's clock, read out (#178): seconds left, drones to go.
     'skyClock': 'الثواني المتبقية: {s}، المسيّرات المتبقية: {n}',
+    'skyBonus': 'مكافأة',
     'tink': 'طِنّ!',
     'getClear': 'ابتعد!',
     'lockLost': 'فُقد التتبّع!',
@@ -49,9 +50,12 @@ export default {
     'autoGel': 'تم استخدام جل الإصلاح!',
     'double': 'مزدوج!',
     'triple': 'ثلاثي!',
+    'mega': 'ميغا!',
     'tooWeak': 'ضعيف جدًا!',
     'dizzy': 'دُوار!',
     'dodge': 'مراوغة!',
+    'shieldBounce': 'الطلقات ترتد! تفادَ!',
+    'slideMark': 'انزلق!',
     'block': 'دفاع',
     'slide': 'انزلاق',
     'fire': 'إطلاق',
@@ -263,7 +267,13 @@ export default {
       'slide': 'انزلق خارج حلقة الدهّاس',
       'clear': 'اهزم الآلات في هذه الغرفة',
       'gel': 'استخدم جل الإصلاح',
-      'go': 'ادخل من الباب المفتوح'
+      'go': 'ادخل من الباب المفتوح',
+      'next': 'الغرفة التالية'
+    },
+    // The tutorial's cliff hall (`DrawbridgeFeature.objective`): the drone, then the kick.
+    'hall': {
+      'bridge': 'أسقط الطائرة الزرقاء فوق الفجوة لتمتد الجسور',
+      'kick': 'اقفز على الجدار لتصعد البرج: واجه الجدار وانزلق'
     },
     'boss': 'اهزم {boss}',
     'kill': 'دمّر {target}: {n}/{total}',
@@ -282,7 +292,8 @@ export default {
     'bossDoor': 'البوابة تنفتح بصرير…',
     // The sky shoot (#178): all eight drones down in time, and too slow.
     'skyClear': 'السماء صافية! +{n} برغي',
-    'skyFail': 'أبطأت كثيرًا! عادت المسيّرات.'
+    'skyFail': 'أبطأت كثيرًا! عادت المسيّرات.',
+    'skyStart': 'جولة مكافأة! أسقط جميع الطائرات الـ{n} قبل نفاد الوقت.'
   },
   'interact': {
     'chest': 'افتح',
@@ -382,6 +393,7 @@ export default {
     'cleared': 'اكتملت المرحلة',
     'bossDown': 'هُزم العدو!',
     'gameOver': 'انتهت اللعبة!',
+    'rebooting': 'إعادة التشغيل…',
     'grandMaster': 'السيد الأعظم!'
   },
   'pause': {
@@ -442,6 +454,8 @@ export default {
     },
     'heroTabAria': 'Flux، روبوتك المقاتل',
     'levelUpReady': 'مستوى جديد!',
+    'kongSignIn': 'تسجيل الدخول',
+    'kongSignInAria': 'سجّل الدخول إلى {portal} لتُحتسب إحصاءاتك في لوحات الصدارة وتكسب الأوسمة',
     'levels': 'مستوى {a}–{b}',
     'story': 'مهمة القصة',
     'jobs': 'المهام الجانبية',
@@ -1053,6 +1067,7 @@ export default {
     'lowWe': 'طاقة السلاح منخفضة!',
     'trap': 'فخ أمامك. انتبه للتوقيت!',
     'plate': 'لوح ضغط. على أطراف أصابعك!',
+    'nextDoor': 'إنهم في الغرفة المجاورة!',
     'objective': 'تم! الآن جد المخرج.',
     'exit': 'وصلت مركبتنا!',
     'levelUp': 'مستوى جديد! أنت تتألق.',

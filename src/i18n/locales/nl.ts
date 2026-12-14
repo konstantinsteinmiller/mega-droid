@@ -35,6 +35,7 @@ export default {
   'combat': {
     // The sky shoot's clock, read out (#178): seconds left, drones to go.
     'skyClock': 'Nog {s} seconden, nog {n} drones',
+    'skyBonus': 'BONUS',
     'tink': 'TING!',
     'getClear': 'WEG HIER!',
     'lockLost': 'DOEL KWIJT!',
@@ -49,9 +50,12 @@ export default {
     'autoGel': 'Reparatiegel gebruikt!',
     'double': 'DUBBEL!',
     'triple': 'DRIEDUBBEL!',
+    'mega': 'MEGA!',
     'tooWeak': 'TE ZWAK!',
     'dizzy': 'DUIZELIG!',
     'dodge': 'ONTWEKEN!',
+    'shieldBounce': 'Schoten ketsen af! Ontwijk!',
+    'slideMark': 'GLIJDEN!',
     'block': 'Blokkeren',
     'slide': 'Glijden',
     'fire': 'Vuren',
@@ -263,7 +267,13 @@ export default {
       'slide': 'Glij uit de ring van de Stamper',
       'clear': 'Versla de machines in deze kamer',
       'gel': 'Gebruik een reparatiegel',
-      'go': 'Ga door de open deur'
+      'go': 'Ga door de open deur',
+      'next': 'Volgende kamer'
+    },
+    // The tutorial's cliff hall (`DrawbridgeFeature.objective`): the drone, then the kick.
+    'hall': {
+      'bridge': 'Schiet de blauwe drone boven de kloof neer om de bruggen uit te schuiven',
+      'kick': 'Muursprong een toren op: kijk naar de muur en glij'
     },
     'boss': 'Versla {boss}',
     'kill': 'Vernietig {target}: {n}/{total}',
@@ -282,7 +292,8 @@ export default {
     'bossDoor': 'Het rolluik knarst open…',
     // The sky shoot (#178): all eight drones down in time, and too slow.
     'skyClear': 'Lucht vrij! +{n} bouten',
-    'skyFail': 'Te traag! De drones zijn terug.'
+    'skyFail': 'Te traag! De drones zijn terug.',
+    'skyStart': 'Bonusronde! Haal alle {n} drones neer voordat de tijd op is.'
   },
   'interact': {
     'chest': 'Openen',
@@ -382,6 +393,7 @@ export default {
     'cleared': 'Level voltooid',
     'bossDown': 'Vijand verslagen!',
     'gameOver': 'Game over!',
+    'rebooting': 'Herstarten…',
     'grandMaster': 'Grootmeester!'
   },
   'pause': {
@@ -442,6 +454,8 @@ export default {
     },
     'heroTabAria': 'Flux, jouw gevechtsandroïde',
     'levelUpReady': 'Level omhoog!',
+    'kongSignIn': 'Inloggen',
+    'kongSignInAria': 'Log in bij {portal} zodat je statistieken meetellen op de ranglijsten en je badges verdient',
     'levels': 'Lv. {a}–{b}',
     'story': 'Verhaalmissie',
     'jobs': 'Klussen',
@@ -1053,6 +1067,7 @@ export default {
     'lowWe': 'Wapenenergie laag!',
     'trap': 'Val vooruit. Let op de timing!',
     'plate': 'Drukplaat. Op je tenen!',
+    'nextDoor': 'Ze zitten hiernaast!',
     'objective': 'Klaar! Zoek nu de uitgang.',
     'exit': 'Onze lift is er!',
     'levelUp': 'Level omhoog! Je straalt.',

@@ -282,8 +282,7 @@ export default {
     'elite': '獵殺菁英{target}',
     'supply': '補給箱：{n}/{total}',
     'purge': '已摧毀機械：{n}/{total}',
-    'climb': '爬上高塔，擊敗{boss}',
-    'stage': '抵達競技場，擊敗{boss}'
+    'climb': '爬上高塔，擊敗{boss}'
   },
   'mission': {
     'bossDown': '{boss}已被摧毀！',
@@ -331,7 +330,7 @@ export default {
   'walk': {
     'spyCam': '間諜攝影機已擊落！{n}/{of}',
     'visorUnlocked': '已解鎖維克斯紅面罩塗裝！',
-    'pupFreed': '你救出了一隻廢鐵小狗！',
+    'keysToWalk': '按鍵行走',
     'yip': '汪！',
     'finishLessonOn': '完成{weapon}的課程',
     'finishTutorial': '請先完成教學',
@@ -1087,6 +1086,7 @@ export default {
     'trap': '前方陷阱，注意時機！',
     'plate': '壓力板，踮起腳尖！',
     'nextDoor': '它們在隔壁房間！',
+    'goOn': '我們繼續走吧！',
     'objective': '完成！去找出口吧。',
     'exit': '接我們的來了！',
     'levelUp': '升級啦！你在閃閃發光。',
@@ -1103,6 +1103,10 @@ export default {
     'checklist': '教學',
     'screen': {
       'block': '完美格擋',
+      'charge': '蓄力彈',
+      'slide': '滑鏟閃避',
+      'kick': '踢牆攀爬',
+      'weapon': '複製武器',
     },
     'name': {
       'weapon': '武器課',

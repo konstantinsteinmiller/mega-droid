@@ -11,11 +11,13 @@ import { Builder, finish, YAW_PX, YAW_NX, YAW_PZ } from './builder'
  * and the walkthrough (`sim/walkthrough.ts`) reads its lessons per room from
  * `walkSteps`:
  *
- *   0 Start pad        (#Event-Analysis 2026-12-05) the ambush: three small red
- *                      Rotor Drones beam in a moment after landing, one shot
- *                      each; Vex's ship passes overhead, a drone crashes
- *                      beyond the wall. Its door is in plain sight from the
- *                      first frame (no wall in front)
+ *   0 Start pad        (#Event-Analysis 2026-12-05) the ambush: Vex's ship
+ *                      flies in and drops three small red Rotor Drones, one
+ *                      shot each (#223), then parks over the Charge room's
+ *                      way out; a drone crashes beyond the wall. Its door is
+ *                      in plain sight from the first frame (no wall in front),
+ *                      a heal capsule in front of it, and the scrap pup waits
+ *                      behind it to lead the way (#223)
  *   1 Charge room      the charge shot: two blue training drones (a demo one
  *                      and the player's); the lesson starts with Flux's first
  *                      step toward them. A window in its north wall looks
@@ -23,10 +25,10 @@ import { Builder, finish, YAW_PX, YAW_NX, YAW_PZ } from './builder'
  *                      seen from the first minute (`sim/stages/bossPreview.ts`).
  *                      A weapon capsule (the Blaze Master's flame) by its
  *                      way out (moved off the pad 2026-12-08: too much at once)
- *   2 Salvage bay      a Hardhat, then the glowing crate (charge's second use);
- *                      a burning cargo pod in the north wall holds the flame
- *                      capsule (Event-Analysis 2.1.3), and the crate is a cage
- *                      with a scrap pup inside (`sim/tutorialLife.ts`)
+ *   2 Salvage bay      a Hardhat, whose fall opens the door (#223); the glowing
+ *                      crate (charge's second use) lights as a bonus; a
+ *                      burning cargo pod in the north wall holds the flame
+ *                      capsule (Event-Analysis 2.1.3)
  *   3 Shield hall      a Shield Trooper: block. In its south wall, right of
  *                      the way on, the optional Perfect Block room's training
  *                      door, a wall screen looping the move beside it
@@ -109,6 +111,30 @@ export const BLOCK_DOOR = [30, 8] as const
  *  Event-Analysis 2.1.3 follow-up). */
 const SCREEN_OFF = 0.36
 
+/**
+ * The lesson wall screens (owner, 2026-12-15), on bare wall faces at the
+ * Shield hall screen's height and stand-off:
+ *  - the charged shot: the Charge room's east wall, left of its way out;
+ *  - the slide dodge: the Stomper yard's west wall, left of its way out;
+ *  - the wall-kick climb: the Cliff hall's north wall, west of the first
+ *    tower (its hologram kicks up at the tower's foot, to the screen's right);
+ *  - the copied weapon: the lesson room behind the boss, on the wall facing
+ *    its door, left of the middle (its hologram plays right of the middle).
+ * Room numbers are the map's (`rooms`): 1, 6, 11 and the weapon room, 15.
+ */
+const LESSON_SCREENS: ReadonlyArray<{ kind: 'charge' | 'slide' | 'kick' | 'weapon'; room: number; x: number; y: number; z: number; yaw: number }> = [
+  { kind: 'charge', room: 1, x: 15 * CELL - SCREEN_OFF, y: 2.0, z: 4 * CELL - 1.6, yaw: -Math.PI / 2 },
+  { kind: 'slide', room: 6, x: 27 * CELL + SCREEN_OFF, y: 2.0, z: L(12) * CELL - 1.6, yaw: Math.PI / 2 },
+  { kind: 'kick', room: 11, x: 31.5 * CELL, y: 2.0, z: L(18) * CELL + SCREEN_OFF, yaw: 0 },
+  { kind: 'weapon', room: 15, x: 47 * CELL - 0.5, y: 2.0, z: L(10) * CELL + SCREEN_OFF, yaw: 0 }
+]
+
+/** The first doorway's heal capsule (m): the start pad's corridor, first cell. */
+export const PAD_CAPSULE = [cellCenter(7), cellCenter(4)] as const
+/** The Store room's free Repair Gel: a cell in from its way out (west), on
+ *  the walk from its north door. */
+export const STORE_GEL = [cellCenter(38), cellCenter(L(12))] as const
+
 /** The loot key the tutorial secret's prize is recorded under (`lootTaken`). */
 export const TUTORIAL_SECRET = 'tutorial-secret'
 
@@ -161,6 +187,11 @@ export const generateWakeUpCall = (seed: number): MapData => {
   b.addRoom(1, 2, 6, 6, 'start', 'hall', y)
   b.checkpoint(2, 4, YAW_PX, [[2, 3], [2, 4], [2, 5], [3, 4]])
   b.corridor(7, 4, 1, 0, 2, y)
+  // (Playtest 2.5.1, 2026-12-16: half the players stood on the pad after the
+  // ambush) A reward in the first doorway pulls the first walk: a big heal
+  // capsule in the corridor's first cell, in front of the door, in sight of
+  // the beam-in pad (`PAD_CAPSULE`).
+  b.rewards.push({ x: PAD_CAPSULE[0], z: PAD_CAPSULE[1], y, room: 0, kind: 'hp' })
 
   // ── 1 Charge room ───────────────────────────────────────────────────────────
   b.addRoom(9, 2, 6, 6, 'combat', 'hall', y)
@@ -184,7 +215,8 @@ export const generateWakeUpCall = (seed: number): MapData => {
 
   // ── 5 Store room ──────────────────────────────────────────────────────────
   b.addRoom(37, L(10), 7, 6, 'treasure', 'hall', y)
-  b.chest(42, L(13), YAW_NX)
+  // Backed onto the east wall, its lid toward the room (2026-12-15: it faced the wall).
+  b.chest(42, L(13), YAW_PX)
   b.checkpoint(40, L(11), YAW_NX, [[39, L(10)], [40, L(10)], [41, L(10)], [40, L(11)]])
   b.corridor(36, L(12), -1, 0, 2, y)
 
@@ -239,8 +271,10 @@ export const generateWakeUpCall = (seed: number): MapData => {
   }
   // The trail follows the first tower, then hops the cliff.
   b.link([33, L(19)], [39, L(19)], 'leap')
-  // The reward for the puzzle: a chest on the far ledge, against the east wall.
-  b.chest(41, L(24), YAW_NX, { rarity: 'tuned', slot: 'buster', key: TUTORIAL_CLIFF_CHEST })
+  // The reward for the puzzle: a chest on the far ledge, backed onto the east
+  // wall (a chest's yaw faces the wall it backs onto; YAW_NX opened it into
+  // that wall, a playtest 2026-12-15).
+  b.chest(41, L(24), YAW_PX, { rarity: 'tuned', slot: 'buster', key: TUTORIAL_CLIFF_CHEST })
   b.corridor(42, L(21), 1, 0, 2, y, true)
 
   // ── Arena ─────────────────────────────────────────────────────────────────
@@ -309,6 +343,12 @@ export const generateWakeUpCall = (seed: number): MapData => {
   const blockDoor = b.doors.length
   b.doors.push({ id: blockDoor, i: BLOCK_DOOR[0], j: BLOCK_DOOR[1], axis: 'z', dir: 1, from: 3, to: blockRoom, boss: false, training: true })
 
+  // (Owner, 2026-12-16: the tutorial's machines hurt now) A free Repair Gel in
+  // the Store room, on the way from its door to the way out, for a player
+  // who is struggling. Pushed last so earlier rewards keep their indices in a
+  // saved run. Its pack may hold up to TUTORIAL_GEL_CAP (`Mission.secretPrize`).
+  b.rewards.push({ x: STORE_GEL[0], z: STORE_GEL[1], y, room: 5, kind: 'tank' })
+
   const map = finish(b, start, seed)
   map.blockRoom = {
     room: blockRoom,
@@ -318,6 +358,10 @@ export const generateWakeUpCall = (seed: number): MapData => {
     // Mid-room, playing side-on to the way in (the Trooper stands at its far wall).
     holo: { x: cellCenter(BLOCK_DOOR[0]) - 1.5, z: cellCenter(BLOCK_ROOM[1] + 1), yaw: 0 }
   }
+  // (Owner, 2026-12-15: the Perfect Block screen "actually does grab the
+  // players attention") The same screen in every other lesson room, each on
+  // the wall Flux walks toward, a cell and a half beside the way on (`LESSON_SCREENS`).
+  map.lessonScreens = LESSON_SCREENS.map(s => ({ ...s, off: SCREEN_OFF }))
   map.walkSteps = TUTORIAL_STEPS
   map.walkCast = TUTORIAL_CAST
   map.roomStyle = TUTORIAL_ROOM_STYLE
@@ -342,6 +386,10 @@ export const generateWakeUpCall = (seed: number): MapData => {
   map.wayCapsules = [{ x: cellCenter(28), z: cellCenter(2), room: 3, weapon: 'iceLance' }]
   // …and the sky's show again as Flux walks into the Crossing hall (~3 min in).
   map.encoreRoom = 4
+  // (#223) The scrap pup leads the walk from the pad's door to the cliff hall,
+  // where it leaps the pit (south of the Hardhat's post, the far ledge's
+  // middle) and waits there; it never enters the arena.
+  map.pupGuide = { room: 11, leap: [35 * CELL - 0.5, cellCenter(L(22)), 38 * CELL + 1.0, cellCenter(L(22))] }
   // The hidden way's machines, each at a cell of its own (`spawnTutorial`).
   map.sideCast = {
     // The cliff hall (Event-Analysis 2.1.3): a Hardhat on the near side whose

@@ -282,8 +282,7 @@ export default {
     'elite': 'Vânează elita: {target}',
     'supply': 'Lăzi cu provizii: {n}/{total}',
     'purge': 'Mașinării distruse: {n}/{total}',
-    'climb': 'Urcă turnul, învinge-l pe {boss}',
-    'stage': 'Ajunge în arenă, învinge-l pe {boss}'
+    'climb': 'Urcă turnul, învinge-l pe {boss}'
   },
   'mission': {
     'bossDown': '{boss} a fost distrus!',
@@ -331,7 +330,7 @@ export default {
   'walk': {
     'spyCam': 'Cameră-spion doborâtă! {n}/{of}',
     'visorUnlocked': 'Vopsea de vizor roșu Vex deblocată!',
-    'pupFreed': 'Ai eliberat un cățeluș de fier vechi!',
+    'keysToWalk': 'Apasă ca să mergi',
     'yip': 'Ham!',
     'finishLessonOn': 'Termină lecția despre {weapon}',
     'finishTutorial': 'Termină mai întâi tutorialul',
@@ -1087,6 +1086,7 @@ export default {
     'trap': 'Capcană în față. Atenție la ritm!',
     'plate': 'Placă de presiune. În vârful picioarelor!',
     'nextDoor': 'Sunt în camera de alături!',
+    'goOn': 'Hai să mergem mai departe!',
     'objective': 'Gata! Acum găsește ieșirea.',
     'exit': 'A venit transportul nostru!',
     'levelUp': 'Nivel nou! Strălucești.',
@@ -1103,6 +1103,10 @@ export default {
     'checklist': 'Tutoriale',
     'screen': {
       'block': 'Blocare perfectă',
+      'charge': 'Lovitură încărcată',
+      'slide': 'Eschivare prin alunecare',
+      'kick': 'Cățărare cu lovitură în perete',
+      'weapon': 'Armă copiată',
     },
     'name': {
       'weapon': 'Lecția Armei',

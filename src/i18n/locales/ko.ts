@@ -282,8 +282,7 @@ export default {
     'elite': '엘리트 {target} 처치',
     'supply': '보급 상자: {n}/{total}',
     'purge': '파괴한 기계: {n}/{total}',
-    'climb': '탑을 올라 {boss} 처치',
-    'stage': '아레나에 도달해 {boss} 처치'
+    'climb': '탑을 올라 {boss} 처치'
   },
   'mission': {
     'bossDown': '{boss} 격파!',
@@ -331,7 +330,7 @@ export default {
   'walk': {
     'spyCam': '스파이 캠 격추! {n}/{of}',
     'visorUnlocked': '벡스 레드 바이저 도색 해금!',
-    'pupFreed': '고철 강아지를 구해 줬어요!',
+    'keysToWalk': '눌러서 걷기',
     'yip': '멍!',
     'finishLessonOn': '{weapon} 레슨을 끝내세요',
     'finishTutorial': '먼저 튜토리얼을 끝내세요',
@@ -1068,6 +1067,7 @@ export default {
     'trap': '앞에 함정. 타이밍 잘 봐!',
     'plate': '압력판. 살금살금!',
     'nextDoor': '옆 방에 있어요!',
+    'goOn': '계속 가자!',
     'objective': '완료! 이제 출구를 찾아.',
     'exit': '우리 탈것 도착!',
     'levelUp': '레벨 업! 반짝반짝하네.',
@@ -1084,6 +1084,10 @@ export default {
     'checklist': '튜토리얼',
     'screen': {
       'block': '퍼펙트 블록',
+      'charge': '차지 샷',
+      'slide': '슬라이딩 회피',
+      'kick': '벽차기 등반',
+      'weapon': '복사한 무기',
     },
     'name': {
       'weapon': '무기 레슨',

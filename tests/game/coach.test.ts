@@ -4,7 +4,7 @@
 // without a scene.
 
 import { beforeEach, describe, expect, it } from 'vitest'
-import { Coach, hintProgress, type CoachContext, type HintId } from '@/game/sim/coach'
+import { Coach, hintProgress, MOVE_ALARM_AFTER, MOVE_ALARM_FOR, type CoachContext, type HintId } from '@/game/sim/coach'
 import { profile } from '@/game/state/profile'
 
 const base = (time: number, over: Partial<CoachContext> = {}): CoachContext => ({
@@ -408,5 +408,60 @@ describe('the "stuck" shoot glyph', () => {
   })
   it('shows in a shooting lesson', () => {
     expect(ids(run(learned(), 0, 30, { combat: true, aimCandidate: true, lessonsTeach: true, fireLesson: true }))).toContain('fire')
+  })
+})
+
+// Poki playtests 2026-12-16: most short sessions never walked. A player who
+// has not used the stick or WASD 5 s after getting control sees the move glyph
+// (and on touch the stick) flare, for 10 s or until the first step.
+describe('the movement alarm', () => {
+  const moveOf = (v: ReturnType<Coach['views']>) => v.find(h => h.id === 'move')
+
+  it('is off for the first 5 s of control, on from 5 s, off again at 15 s', () => {
+    const c = new Coach()
+    expect(moveOf(run(c, 0, MOVE_ALARM_AFTER - 0.2))?.alarm).toBe(false)
+    expect(c.moveAlarm).toBe(false)
+    expect(moveOf(run(c, MOVE_ALARM_AFTER - 0.1, MOVE_ALARM_AFTER + 0.1))?.alarm).toBe(true)
+    expect(moveOf(run(c, MOVE_ALARM_AFTER + 0.2, MOVE_ALARM_AFTER + MOVE_ALARM_FOR - 0.2))?.alarm).toBe(true)
+    const after = moveOf(run(c, MOVE_ALARM_AFTER + MOVE_ALARM_FOR - 0.1, MOVE_ALARM_AFTER + MOVE_ALARM_FOR + 1))
+    expect(after?.alarm).toBe(false)
+    // The plain glyph stays (nothing times out).
+    expect(after).toBeDefined()
+  })
+
+  it('counts from when control starts, not from the mission clock', () => {
+    const c = new Coach()
+    run(c, 0, 20, { playing: false })
+    expect(moveOf(run(c, 20, 24))?.alarm).toBe(false)
+    expect(moveOf(run(c, 24, 25.5))?.alarm).toBe(true)
+  })
+
+  it('the first step ends it at once, and it never comes back that mission', () => {
+    const c = new Coach()
+    run(c, 0, 6)
+    expect(c.moveAlarm).toBe(true)
+    c.moved(0.05)
+    expect(c.moveAlarm).toBe(false)
+    expect(moveOf(run(c, 6, 12))?.alarm).toBe(false)
+  })
+
+  it('a step before 5 s means no alarm; nor for a hand that has learned to move', () => {
+    const c = new Coach()
+    run(c, 0, 1)
+    c.moved(0.1)
+    run(c, 1, 9)
+    expect(c.moveAlarm).toBe(false)
+    profile.tips = { 'hint:move:touch': 3 }
+    const d = new Coach()
+    run(d, 0, 8, { family: 'touch' })
+    expect(d.moveAlarm).toBe(false)
+  })
+
+  it('on touch too (the stick reads it from the move glyph), but not while carried', () => {
+    const c = new Coach()
+    expect(moveOf(run(c, 0, 6, { family: 'touch' }))?.alarm).toBe(true)
+    const d = new Coach()
+    run(d, 0, 8, { carried: true })
+    expect(d.moveAlarm).toBe(false)
   })
 })

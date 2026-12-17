@@ -284,8 +284,7 @@ export default {
     'elite': 'Elit {target} hedefini avla',
     'supply': 'İkmal sandıkları: {n}/{total}',
     'purge': 'Yok edilen makine: {n}/{total}',
-    'climb': 'Kuleye tırman, patronu yen: {boss}',
-    'stage': 'Arenaya ulaş, patronu yen: {boss}'
+    'climb': 'Kuleye tırman, patronu yen: {boss}'
   },
   'mission': {
     'bossDown': '{boss} yok edildi!',
@@ -333,7 +332,7 @@ export default {
   'walk': {
     'spyCam': 'Casus kamera düşürüldü! {n}/{of}',
     'visorUnlocked': 'Vex kırmızısı vizör boyası açıldı!',
-    'pupFreed': 'Bir hurda yavrusunu kurtardın!',
+    'keysToWalk': 'Yürümek için bas',
     'yip': 'Hav!',
     'finishLessonOn': '{weapon} dersini bitir',
     'finishTutorial': 'Önce eğitimi bitir',
@@ -1070,6 +1069,7 @@ export default {
     'trap': 'İleride tuzak. Zamanlamaya dikkat!',
     'plate': 'Basınç plakası. Parmak ucunda!',
     'nextDoor': 'Yan odadalar!',
+    'goOn': 'Devam edelim!',
     'objective': 'Tamam! Şimdi çıkışı bul.',
     'exit': 'Aracımız geldi!',
     'levelUp': 'Seviye atladın! Parlıyorsun.',
@@ -1086,6 +1086,10 @@ export default {
     'checklist': 'Eğitimler',
     'screen': {
       'block': 'Mükemmel blok',
+      'charge': 'Yüklü atış',
+      'slide': 'Kayarak kaçış',
+      'kick': 'Duvar tekmesiyle tırmanış',
+      'weapon': 'Kopyalanan silah',
     },
     'name': {
       'weapon': 'Silah Dersi',

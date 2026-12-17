@@ -49,6 +49,13 @@ const bucket = (v: number, edges: number[], unit: string): string => {
   }
   return `${edges[edges.length - 1]}${unit}+`
 }
+/** One number per label: `u10s` = under 10 s, `60s+` = 60 s or more. For rows
+ *  that already carry a room number (PokiSDK.measure takes at most 2 digit
+ *  runs per row: `r0-done-0-5s` had 3 and was dropped, 2.5.1). */
+const upTo = (v: number, edges: number[], unit: string): string => {
+  for (const e of edges) if (v < e) return `u${e}${unit}`
+  return `${edges[edges.length - 1]}${unit}+`
+}
 /** Minutes in a mission. */
 export const timeBucket = (seconds: number): string => bucket(seconds / 60, [1, 2, 3, 5, 8, 12, 20], 'm')
 /** Seconds from landing to the first input. */
@@ -66,7 +73,7 @@ export const chestBucket = (opened: number, total: number): string => {
 /** Seconds of the intro seen. */
 export const introBucket = (seconds: number): string => bucket(seconds, [3, 5, 10, 15, 20, 30, 45, 60, 75], 's')
 /** Seconds a tutorial door held the player (its room entered to its door open). */
-export const lessonBucket = (seconds: number): string => bucket(seconds, [5, 10, 15, 20, 30, 60], 's')
+export const lessonBucket = (seconds: number): string => upTo(seconds, [5, 10, 15, 20, 30, 60], 's')
 /** Seconds on the start gate before the press. */
 export const gateBucket = (seconds: number): string => bucket(seconds, [2, 5, 10, 20, 40], 's')
 /** Live play-time milestones (s) and their labels (#Event-Analysis: the
@@ -137,6 +144,7 @@ export const missionStart = (quest: Quest, resumed: boolean): void => {
   current = { key, downs: 0, landedAt: null, inputSent: false }
   roomsSeen.clear()
   dwell = null
+  alarmState = 'none'
   track('mission_start', { mission: key, level: quest.level, resumed })
   measure('mission', key, 'start')
 }
@@ -154,7 +162,7 @@ export const introEnd = (how: 'skip' | 'end', seconds: number): void => {
 }
 
 /** Seconds from walking into a tutorial room to walking into the next. */
-export const dwellBucket = (seconds: number): string => bucket(seconds, [10, 20, 30, 45, 60, 90, 120, 180], 's')
+export const dwellBucket = (seconds: number): string => upTo(seconds, [10, 20, 30, 45, 60, 90, 120, 180], 's')
 /** The tutorial room Flux is in and the mission clock when he walked in. */
 let dwell: { room: number; at: number } | null = null
 
@@ -172,11 +180,28 @@ export const tutorialRoom = (room: number, at?: number): void => {
   dwell = { room, at }
 }
 
-/** A dead-air scout came out in a tutorial room (`sim/tutorialLife.ts`). */
-export const scout = (room: number): void => {
-  track('tutorial_scout', { room })
-  milestone('scout', `r${room}`)
+/** The idle nudge led the player on from a tutorial room (`IDLE_NUDGE`,
+ *  2026-12-15: it replaced the dead-air scouts). */
+export const nudge = (room: number): void => {
+  track('tutorial_nudge', { room })
+  milestone('nudge', `r${room}`)
 }
+
+/** The movement alarm (`sim/coach.ts`): `shown` once a mission when the
+ *  player has not moved 5 s after getting control, `moved` at the first step
+ *  after it (sent only after a `shown`, so the pair reads as its success). */
+export const moveAlarm = (what: 'shown' | 'moved'): void => {
+  if (what === 'shown') {
+    if (alarmState !== 'none') return
+    alarmState = 'shown'
+  } else {
+    if (alarmState !== 'shown') return
+    alarmState = 'moved'
+  }
+  track('move_alarm', { what, mission: current?.key })
+  milestone('move-alarm', `${current?.key ?? 'x'}-${what}`)
+}
+let alarmState: 'none' | 'shown' | 'moved' = 'none'
 
 /** A spy cam shot down: how many of the five this save has now. */
 export const spyCam = (n: number): void => {
@@ -379,4 +404,5 @@ export const __resetPlaytestLog = (): void => {
   lastKey = ''
   live = null
   gateSent = 0
+  alarmState = 'none'
 }

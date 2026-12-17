@@ -282,8 +282,7 @@ export default {
     'elite': 'Elit {target} hədəfini ovla',
     'supply': 'Təchizat sandıqları: {n}/{total}',
     'purge': 'Məhv edilən maşın: {n}/{total}',
-    'climb': 'Qülləyə dırman, bossu məğlub et: {boss}',
-    'stage': 'Arenaya çat, bossu məğlub et: {boss}'
+    'climb': 'Qülləyə dırman, bossu məğlub et: {boss}'
   },
   'mission': {
     'bossDown': '{boss} məhv edildi!',
@@ -331,7 +330,7 @@ export default {
   'walk': {
     'spyCam': 'Casus kamera vuruldu! {n}/{of}',
     'visorUnlocked': 'Veks qırmızısı vizor boyası açıldı!',
-    'pupFreed': 'Bir hurda küçüyünü xilas etdin!',
+    'keysToWalk': 'Yerimək üçün bas',
     'yip': 'Hav!',
     'finishLessonOn': '{weapon} dərsini bitir',
     'finishTutorial': 'Əvvəlcə təlimi bitir',
@@ -1087,6 +1086,7 @@ export default {
     'trap': 'Qarşıda tələ var. Vaxta diqqət et!',
     'plate': 'Təzyiq lövhəsi. Barmaqlarının ucunda!',
     'nextDoor': 'Onlar qonşu otaqdadır!',
+    'goOn': 'Davam edək!',
     'objective': 'Hazırdır! İndi çıxışı tap.',
     'exit': 'Nəqliyyatımız gəldi!',
     'levelUp': 'Səviyyə artdı! Sən parlayırsan.',
@@ -1103,6 +1103,10 @@ export default {
     'checklist': 'Təlimlər',
     'screen': {
       'block': 'Mükəmməl blok',
+      'charge': 'Yüklü atış',
+      'slide': 'Sürüşərək yayınma',
+      'kick': 'Divar təpiyi ilə dırmaşma',
+      'weapon': 'Kopyalanmış silah',
     },
     'name': {
       'weapon': 'Silah Dərsi',

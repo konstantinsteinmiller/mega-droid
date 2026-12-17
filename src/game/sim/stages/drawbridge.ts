@@ -205,7 +205,7 @@ export class DrawbridgeFeature implements StageFeature {
     const host = this.host
     for (const d of this.drones) {
       if (d.down) continue
-      const e = createEnemy('heli', host.enemyLevel, d.x, d.z, d.room, { colors: TRAINING_DRONE })
+      const e = createEnemy('heli', host.enemyLevel, d.x, d.z, d.room, { colors: TRAINING_DRONE, harmless: true })
       // Held where it hovers: it never wakes, never shoots, and one hit takes it.
       e.hold = true
       e.fixture = true

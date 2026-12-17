@@ -205,6 +205,13 @@ export const BLOCK_CUT = 0.8
  * accident (the Polarity Works' drones' second orb did, #136).
  */
 export const AOE_BLOCK_CUT = 0.3
+/**
+ * (Owner, 2026-12-15: "the Wall Cannons are not blockable") A machine's
+ * lobbed shell — a Wall Cannon's mortar, a golem's boulder — comes down from
+ * above, often from a gun behind or beside him: a raised shield takes this
+ * share off it whichever way he faces. Not a Master's (its own rules).
+ */
+export const SHELL_BLOCK_CUT = 0.75
 
 /**
  * The share a held, facing block takes off a hit — the ONE rule, for every
@@ -217,8 +224,8 @@ export const AOE_BLOCK_CUT = 0.3
  * its shield bubble with its whole reach filling on the floor, and only
  * running out of that ring is meant to save him.
  */
-export const blockCut = (o: { blockable: boolean; blast?: boolean }, fromMachine: boolean): number =>
-  o.blast ? 0 : o.blockable ? BLOCK_CUT : fromMachine ? AOE_BLOCK_CUT : 0
+export const blockCut = (o: { blockable: boolean; blast?: boolean; lob?: boolean }, fromMachine: boolean): number =>
+  o.blast ? 0 : o.blockable ? BLOCK_CUT : o.lob && fromMachine ? SHELL_BLOCK_CUT : fromMachine ? AOE_BLOCK_CUT : 0
 
 const sphereGeo = new SphereGeometry(1, 12, 8)
 
@@ -665,7 +672,7 @@ export class CombatSystem {
           if (Math.hypot(h.player.x - s.x, h.player.z - s.z) < 1.9 + PLAYER_R) {
             // From the gun that lobbed it (the landing point is often Flux's
             // own feet, no direction). Not the shield's (`shotBlockable`).
-            h.hitPlayer(s.source, s.dmg, { blockable: s.blockable, fromX: s.sx, fromZ: s.sz, kind: 'aoe' })
+            h.hitPlayer(s.source, s.dmg, { blockable: s.blockable, fromX: s.sx, fromZ: s.sz, kind: 'aoe', lob: !s.source?.boss })
           }
           this.kill(s)
         }

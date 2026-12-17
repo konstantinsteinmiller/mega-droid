@@ -122,6 +122,10 @@ export interface MapData {
   /** A built tutorial's room whose first entry replays the sky's show (Vex's
    *  ship, a drone bursting in the air: `TutorialOpening.encore`). */
   encoreRoom?: number
+  /** A built tutorial's guide dog (#223, `sim/pupGuide.ts`): it leads from
+   *  the start pad's door along the walk up to `room` (the cliff hall), where
+   *  it leaps the pit from `leap` [x0, z0] to [x1, z1] and waits. */
+  pupGuide?: { room: number; leap: [number, number, number, number] }
   /** A built tutorial's machines in rooms OFF the walkthrough's path (#220's hidden
    *  way), by room id: each at a cell of its own (`spawnTutorial`). */
   sideCast?: Record<number, Array<{
@@ -145,6 +149,10 @@ export interface MapData {
     screen: { x: number; y: number; z: number; yaw: number; off: number }
     holo: { x: number; z: number; yaw: number }
   }
+  /** (Owner, 2026-12-15) The tutorial's other lesson rooms' wall screens, the
+   *  Perfect Block screen's family (`fx/lessonScreen.ts`): the move, its
+   *  room, the panel's middle and facing, and its stand-off from the wall. */
+  lessonScreens?: Array<{ kind: 'charge' | 'slide' | 'kick' | 'weapon'; room: number; x: number; y: number; z: number; yaw: number; off: number }>
   /** Crates on the floor of cells outside any room (the hidden way's long corridor):
    *  `ox`/`oz` push the crate off the cell's centre (m), so the way stays open. */
   sideCrates?: Array<{ i: number; j: number; ox: number; oz: number }>

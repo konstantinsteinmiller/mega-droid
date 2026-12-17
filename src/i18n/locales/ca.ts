@@ -282,8 +282,7 @@ export default {
     'elite': 'Caça el {target} d\'elit',
     'supply': 'Cofres de subministraments: {n}/{total}',
     'purge': 'Màquines destruïdes: {n}/{total}',
-    'climb': 'Puja la torre i derrota {boss}',
-    'stage': 'Arriba a l\'arena i derrota {boss}'
+    'climb': 'Puja la torre i derrota {boss}'
   },
   'mission': {
     'bossDown': '{boss} destruït!',
@@ -331,7 +330,7 @@ export default {
   'walk': {
     'spyCam': 'Càmera espia abatuda! {n}/{of}',
     'visorUnlocked': 'Pintura de visor vermell Vex desbloquejada!',
-    'pupFreed': 'Has alliberat un cadell de ferralla!',
+    'keysToWalk': 'Prem per caminar',
     'yip': 'Bup!',
     'finishLessonOn': 'Acaba la lliçó de {weapon}',
     'finishTutorial': 'Acaba primer el tutorial',
@@ -1087,6 +1086,7 @@ export default {
     'trap': 'Trampa al davant. Compte amb el ritme!',
     'plate': 'Placa de pressió. De puntetes!',
     'nextDoor': 'Són a la sala del costat!',
+    'goOn': 'Continuem!',
     'objective': 'Fet! Ara busca la sortida.',
     'exit': 'Ja és aquí el nostre transport!',
     'levelUp': 'Nivell nou! Estàs brillant.',
@@ -1103,6 +1103,10 @@ export default {
     'checklist': 'Tutorials',
     'screen': {
       'block': 'Bloqueig perfecte',
+      'charge': 'Tret carregat',
+      'slide': 'Lliscada d\'esquiva',
+      'kick': 'Escalada amb puntada a la paret',
+      'weapon': 'Arma copiada',
     },
     'name': {
       'weapon': 'Lliçó d\'armes',

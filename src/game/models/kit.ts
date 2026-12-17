@@ -297,6 +297,201 @@ export const rock = (r: number, seed = 1, ws = 9, _hs = 7): BufferGeometry => {
   return g
 }
 
+// ─── Broken stone (convex) ───────────────────────────────────────────────────
+
+/** `stone`'s defaults: fracture planes (how many, how far out of the ball's
+ *  radius), each face's tone (a share of the paint, ±). */
+const STONE_CUTS = [9, 13] as const
+const STONE_CUT_AT = [0.6, 0.84] as const
+const STONE_TONE = 0.3
+
+export interface StoneOpts {
+  /** Fracture planes: how many (min, max). */
+  cuts?: readonly [number, number]
+  /** How far out each plane cuts (of the ball's radius; min, max). */
+  cutAt?: readonly [number, number]
+  /** A flat foot this far below the middle (of the ball's radius). */
+  foot?: number
+  /** Stretch (x, y, z) before the hull. Default: a little flat, as `rock`. */
+  stretch?: readonly [number, number, number]
+  /** The icosphere whose corners' planes make the ball's facets (default 2). */
+  detail?: number
+  /** Each face's tone, ±. */
+  tone?: number
+}
+
+/**
+ * A broken stone (owner 2026-12-16), for every rock seen up close: the
+ * golems' and the brute's, the thrown stones, the Deep Mine's boulders. A
+ * ball cut by seeded fracture planes, built EXACTLY as the intersection of
+ * half-spaces: the cuts, and the planes touching the ball at an icosphere's
+ * corners (its small facets). Each face is its plane clipped by all the
+ * others, so it is convex by construction and two faces share their corners
+ * point for point (a convex-hull routine left overlapping slivers and
+ * T-junctions on the flat cuts). Flat faces, each its own tone
+ * (`userData.shade`, for `paint` / `paintBy`), crisp edges: a stylised stone
+ * under the toon ramp, with no dent anywhere (`rock`'s soft-min creases came
+ * out as a sawtooth of dents that its outline hull showed through as dark
+ * spikes).
+ *
+ * Each face has its own vertices and its own normal (flat shading), and
+ * every edge and corner between faces is closed by triangles of NO area that
+ * join the faces' copies of the same point: invisible on the stone, they
+ * open into bands when the outline pushes each face out along its normal,
+ * so the inverted hull is closed and stands outside every face. One
+ * geometry serves as a rig part and as its outline. Indexed. Scaled so its
+ * corners' mean radius is `r`; same seed, same stone.
+ */
+export const stone = (r: number, seed = 1, o: StoneOpts = {}): BufferGeometry => {
+  let st = (Math.imul(seed | 0, 2654435761) >>> 0) || 1
+  const rnd = (): number => {
+    st = (Math.imul(st, 1664525) + 1013904223) >>> 0
+    return st / 4294967296
+  }
+  const unit = (): Vector3 => {
+    const z = rnd() * 2 - 1
+    const a = rnd() * Math.PI * 2
+    const q = Math.sqrt(1 - z * z)
+    return new Vector3(q * Math.cos(a), z, q * Math.sin(a))
+  }
+  const [c0, c1] = o.cuts ?? STONE_CUTS
+  const [a0, a1] = o.cutAt ?? STONE_CUT_AT
+  const toneW = o.tone ?? STONE_TONE
+  const cuts = Array.from({ length: c0 + Math.floor(rnd() * (c1 - c0 + 1)) }, () => ({
+    n: unit(), at: a0 + rnd() * (a1 - a0), tone: 1 + toneW * (rnd() * 2 - 1)
+  }))
+  if (o.foot !== undefined) cuts.push({ n: new Vector3(0, -1, 0), at: o.foot, tone: 0.8 })
+  const str = o.stretch ?? [0.9 + rnd() * 0.22, 0.8 + rnd() * 0.12, 0.9 + rnd() * 0.22]
+  // The ball is the planes touching it at an icosphere's corners (its own
+  // small facets, tone 1); with the cuts, every face of the stone is a plane
+  // n·p = at, clipped by all the others: its polygon, exact.
+  const ico = mergeVertices(new IcosahedronGeometry(1, o.detail ?? 2).deleteAttribute('normal').deleteAttribute('uv'))
+  const ip = ico.attributes.position!
+  const hs: Array<{ n: Vector3; at: number; tone: number }> = [...cuts]
+  for (let i = 0; i < ip.count; i++) hs.push({ n: new Vector3().fromBufferAttribute(ip, i).normalize(), at: 1, tone: 1 })
+  // Corners welded across faces (each face computes its own copy of a
+  // shared corner): a spatial hash, cells of `weld`.
+  const weld = 1e-6
+  const corner: Vector3[] = []
+  const cells = new Map<string, number[]>()
+  const idAt = (p: Vector3): number => {
+    const cx = Math.round(p.x / (weld * 10))
+    const cy = Math.round(p.y / (weld * 10))
+    const cz = Math.round(p.z / (weld * 10))
+    for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) for (let dz = -1; dz <= 1; dz++) {
+      for (const id of cells.get(`${cx + dx},${cy + dy},${cz + dz}`) ?? []) if (corner[id]!.distanceTo(p) < weld) return id
+    }
+    const id = corner.length
+    corner.push(p.clone())
+    const key = `${cx},${cy},${cz}`
+    const l = cells.get(key)
+    if (l) l.push(id)
+    else cells.set(key, [id])
+    return id
+  }
+  const polys: Array<{ f: number; ring: number[] }> = []
+  hs.forEach((h, f) => {
+    // A big square in the plane, anticlockwise seen from outside.
+    const u = Math.abs(h.n.y) < 0.9 ? new Vector3(0, 1, 0).cross(h.n).normalize() : new Vector3(1, 0, 0).cross(h.n).normalize()
+    const w = new Vector3().crossVectors(h.n, u)
+    const o0 = h.n.clone().multiplyScalar(h.at)
+    let poly = [[-4, -4], [4, -4], [4, 4], [-4, 4]].map(([x, y]) => o0.clone().addScaledVector(u, x!).addScaledVector(w, y!))
+    for (let g = 0; g < hs.length && poly.length >= 3; g++) {
+      if (g === f) continue
+      const c = hs[g]!
+      const out: Vector3[] = []
+      for (let q = 0; q < poly.length; q++) {
+        const p0 = poly[q]!
+        const p1 = poly[(q + 1) % poly.length]!
+        const d0 = c.n.dot(p0) - c.at
+        const d1 = c.n.dot(p1) - c.at
+        if (d0 <= 0) out.push(p0)
+        if ((d0 < 0 && d1 > 0) || (d0 > 0 && d1 < 0)) out.push(p0.clone().lerp(p1, d0 / (d0 - d1)))
+      }
+      poly = out
+    }
+    if (poly.length < 3) return
+    const ring: number[] = []
+    for (const p of poly) {
+      const id = idAt(p)
+      if (ring[ring.length - 1] !== id && ring[0] !== id) ring.push(id)
+    }
+    if (ring.length >= 3) polys.push({ f, ring })
+  })
+  // Stretch, and scale to a mean radius of r (of the corners).
+  let sum = 0
+  for (const p of corner) { p.set(p.x * str[0]!, p.y * str[1]!, p.z * str[2]!); sum += p.length() }
+  const k = r / (sum / corner.length)
+  for (const p of corner) p.multiplyScalar(k)
+  const faces = polys.map(({ f }) => ({
+    n: new Vector3(hs[f]!.n.x / str[0]!, hs[f]!.n.y / str[1]!, hs[f]!.n.z / str[2]!).normalize(),
+    tone: hs[f]!.tone
+  }))
+  // One copy of a corner per face it lies on.
+  const copy = new Map<number, number>()
+  const pos: number[] = []
+  const nor: number[] = []
+  const shade: number[] = []
+  const copyOf = (v: number, f: number): number => {
+    const key = v * 8192 + f
+    let i = copy.get(key)
+    if (i === undefined) {
+      i = pos.length / 3
+      copy.set(key, i)
+      const p = corner[v]!
+      const n = faces[f]!.n
+      pos.push(p.x, p.y, p.z)
+      nor.push(n.x, n.y, n.z)
+      shade.push(faces[f]!.tone)
+    }
+    return i
+  }
+  const index: number[] = []
+  const edgeFace = new Map<string, number>()
+  polys.forEach(({ ring }, fi) => {
+    for (let q = 1; q + 1 < ring.length; q++) index.push(copyOf(ring[0]!, fi), copyOf(ring[q]!, fi), copyOf(ring[q + 1]!, fi))
+    for (let q = 0; q < ring.length; q++) edgeFace.set(`${ring[q]},${ring[(q + 1) % ring.length]}`, fi)
+  })
+  // Every edge between two faces: a band of no area, wound against both
+  // faces' own edges (u→v on face f, v→u on face g) so the surface closes.
+  // Each band leaves an open edge at either end, between two copies of a
+  // corner; a corner's fan closes those.
+  const open = new Map<number, Map<number, number>>()
+  const leave = (v: number, from: number, to: number): void => {
+    let m = open.get(v)
+    if (!m) open.set(v, (m = new Map()))
+    // The fan needs the reverse of the band's open edge.
+    m.set(to, from)
+  }
+  for (const [key, f] of edgeFace) {
+    const [u, v] = key.split(',').map(Number) as [number, number]
+    if (u > v) continue
+    const g = edgeFace.get(`${v},${u}`)
+    if (g === undefined || g === f) continue
+    const uP = copyOf(u, f)
+    const vP = copyOf(v, f)
+    const uQ = copyOf(u, g)
+    const vQ = copyOf(v, g)
+    index.push(vP, uP, uQ, vP, uQ, vQ)
+    leave(u, uP, uQ)
+    leave(v, vQ, vP)
+  }
+  // Every corner: its fan, walking the loop of open edges round it.
+  for (const m of open.values()) {
+    if (m.size < 3) continue
+    const start = m.keys().next().value as number
+    const loop = [start]
+    for (let q = m.get(start); q !== undefined && q !== start && loop.length <= m.size; q = m.get(q)) loop.push(q)
+    for (let q = 1; q + 1 < loop.length; q++) index.push(loop[0]!, loop[q]!, loop[q + 1]!)
+  }
+  const g = new BufferGeometry()
+  g.setAttribute('position', new Float32BufferAttribute(pos, 3))
+  g.setAttribute('normal', new Float32BufferAttribute(nor, 3))
+  g.setIndex(index)
+  g.userData.shade = new Float32Array(shade)
+  return g
+}
+
 // ─── Transform helpers ───────────────────────────────────────────────────────
 
 export type V3 = [number, number, number]
@@ -306,6 +501,16 @@ const _q = new Quaternion()
 const _e = new Euler()
 const _p = new Vector3()
 const _s = new Vector3()
+
+/**
+ * A template kept for cloning, as a plain BufferGeometry. `clone()` is
+ * `new this.constructor().copy(this)`: on a SphereGeometry (Capsule, Lathe,
+ * Torus…) that first BUILDS a default shape, then throws it away. Cloning a
+ * cached sphere cost a whole 32×16 sphere every time: most of a room build's
+ * time, a 0.5 s freeze as the tutorial streamed its rooms in (2026-12-16).
+ */
+export const asPlain = (g: BufferGeometry): BufferGeometry =>
+  g.constructor === BufferGeometry ? g : new BufferGeometry().copy(g)
 
 export const xform = (g: BufferGeometry, p: V3 = [0, 0, 0], r: V3 = [0, 0, 0], s: V3 | number = 1): BufferGeometry => {
   _e.set(r[0], r[1], r[2])

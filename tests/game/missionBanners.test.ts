@@ -14,7 +14,7 @@ vi.mock('@/use/useAdGate', () => ({ canShowInterstitial: () => false, markInters
 vi.mock('@/use/useCrazyGames', () => ({ triggerHappytime: () => {} }))
 vi.mock('@/game/engine/app', () => ({ app: { setMode: () => {}, setWanted: () => {} } }))
 
-import { Mission, type MissionSetup } from '@/game/sim/mission'
+import { Mission, HP_BAR_SEGS, TUTORIAL_RESCUE, tutorialHitFloor, type MissionSetup } from '@/game/sim/mission'
 import { BANNER_HOLD, banner } from '@/game/state/banner'
 import { hud } from '@/game/state/hud'
 import { flow } from '@/game/flow'
@@ -104,6 +104,55 @@ describe('GAME OVER', () => {
     const seq = banner.seq
     m.onPlayerDown()
     expect(banner.seq).toBe(seq)
+  })
+})
+
+describe('the tutorial: Atlas repairs Flux, no defeat modal (owner, 2026-12-16)', () => {
+  it('a down in the tutorial ends back in play at full health, the modal never opens', () => {
+    const m = mission()
+    ;(m.setup as { tutorial?: boolean }).tutorial = true
+    // Spent free reboots change nothing in the tutorial.
+    ;(m as unknown as { firstDownFreeUsed: boolean }).firstDownFreeUsed = true
+    hud.phase = 'play'
+    m.combat.hp = 0
+    m.onPlayerDown()
+    expect(hud.phase).toBe('dead')
+    const stepDead = (m as unknown as { stepDead(dt: number, rawDt: number): void }).stepDead.bind(m)
+    let t = 0
+    while (hud.phase === 'dead' && t < 10) {
+      stepDead(STEP, STEP)
+      expect(flow.modal).not.toBe('defeat')
+      t += STEP
+    }
+    expect(hud.phase).toBe('play')
+    expect(t).toBeCloseTo(TUTORIAL_RESCUE, 1)
+    expect(m.combat.dead).toBe(false)
+    expect(m.combat.hp).toBe(m.combat.maxHp)
+    // …and again: every down in the tutorial is caught.
+    m.onPlayerDown()
+    for (let k = 0; k < 600 && hud.phase === 'dead'; k++) stepDead(STEP, STEP)
+    expect(hud.phase).toBe('play')
+    expect(flow.modal).toBe('')
+  })
+
+  it('a full-size machine\'s unblocked hit takes at least one bar segment; swarm, bonus and boss hits keep theirs', () => {
+    const seg = Math.ceil(100 / HP_BAR_SEGS)
+    expect(tutorialHitFloor(1, 100, {})).toBe(seg)
+    expect(tutorialHitFloor(9, 100, {})).toBe(9)
+    expect(tutorialHitFloor(1, 100, { weak: true })).toBe(1)
+    expect(tutorialHitFloor(1, 100, { bonus: true })).toBe(1)
+    expect(tutorialHitFloor(1, 100, { boss: true })).toBe(1)
+    expect(tutorialHitFloor(1, 100, null)).toBe(1)
+  })
+
+  it('the Guardroid, the crate golem and the Trooper\'s blows take two segments; the Trooper\'s bullets one', () => {
+    const one = Math.ceil(100 / HP_BAR_SEGS)
+    const two = Math.ceil(200 / HP_BAR_SEGS)
+    expect(tutorialHitFloor(1, 100, { kind: 'brute' })).toBe(two)
+    expect(tutorialHitFloor(1, 100, { kind: 'golem' }, 'aoe')).toBe(two)
+    expect(tutorialHitFloor(1, 100, { kind: 'trooper' }, 'melee')).toBe(two)
+    expect(tutorialHitFloor(1, 100, { kind: 'trooper' }, 'shot')).toBe(one)
+    expect(tutorialHitFloor(1, 100, { kind: 'hardhat' })).toBe(one)
   })
 })
 

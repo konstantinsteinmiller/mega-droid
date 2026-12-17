@@ -1,5 +1,5 @@
 import { CatmullRomCurve3, TubeGeometry, Vector3, type BufferGeometry } from 'three'
-import { cap, dome, lathe, paint, paintBy, rbox, rcone, rcyl, rock, sph, stripUv, torus, xform, type V3 } from './kit'
+import { asPlain, cap, dome, lathe, paint, paintBy, rbox, rcone, rcyl, rock, sph, stripUv, torus, xform, type V3 } from './kit'
 import type { SectorId } from '../world/themes'
 
 /**
@@ -607,7 +607,9 @@ const cache = new Map<DecorKind, DecorParts>()
 export const decorParts = (kind: DecorKind): DecorParts => {
   let p = cache.get(kind)
   if (!p) {
-    p = DECOR[kind].build()
+    // Plain templates: a clone copies arrays, it does not rebuild a sphere (`asPlain`).
+    const b = DECOR[kind].build()
+    p = { toon: b.toon.map(asPlain), glow: b.glow.map(asPlain) }
     cache.set(kind, p)
   }
   return { toon: p.toon.map(g => g.clone()), glow: p.glow.map(g => g.clone()) }

@@ -282,8 +282,7 @@ export default {
     'elite': 'Jaag op de elitevijand: {target}',
     'supply': 'Voorraadkisten: {n}/{total}',
     'purge': 'Machines vernietigd: {n}/{total}',
-    'climb': 'Beklim de toren, versla {boss}',
-    'stage': 'Bereik de arena, versla {boss}'
+    'climb': 'Beklim de toren, versla {boss}'
   },
   'mission': {
     'bossDown': '{boss} vernietigd!',
@@ -331,7 +330,7 @@ export default {
   'walk': {
     'spyCam': 'Spionagecamera neergehaald! {n}/{of}',
     'visorUnlocked': 'Vex-rode vizierlak ontgrendeld!',
-    'pupFreed': 'Je hebt een schroothondje bevrijd!',
+    'keysToWalk': 'Druk om te lopen',
     'yip': 'Waf!',
     'finishLessonOn': 'Rond de les over {weapon} af',
     'finishTutorial': 'Rond eerst de tutorial af',
@@ -1068,6 +1067,7 @@ export default {
     'trap': 'Val vooruit. Let op de timing!',
     'plate': 'Drukplaat. Op je tenen!',
     'nextDoor': 'Ze zitten hiernaast!',
+    'goOn': 'Laten we verdergaan!',
     'objective': 'Klaar! Zoek nu de uitgang.',
     'exit': 'Onze lift is er!',
     'levelUp': 'Level omhoog! Je straalt.',
@@ -1084,6 +1084,10 @@ export default {
     'checklist': 'Tutorials',
     'screen': {
       'block': 'Perfecte blok',
+      'charge': 'Geladen schot',
+      'slide': 'Glijdend ontwijken',
+      'kick': 'Klimmen met muursprong',
+      'weapon': 'Gekopieerd wapen',
     },
     'name': {
       'weapon': 'Wapenles',

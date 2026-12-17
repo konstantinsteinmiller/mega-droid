@@ -575,6 +575,24 @@ export const syncPokiAdVolume = (volume: number): void => {
 // ─── Analytics / errors / chrome ────────────────────────────────────────────
 
 const MEASURE_FORBIDDEN = /[/^]/
+/** The characters the SDK lets through in a measure value (poki-sdk.js, Dec 2026). */
+const MEASURE_CHARS = /^[A-Za-z0-9 \-_:.+|]*$/
+
+/**
+ * Why the SDK would drop this measure row, or null when it takes it. The SDK
+ * refuses (console.error, counted on P4D's Errors page) a row with an empty
+ * category or what, a character outside `A-Z a-z 0-9 space - _ : . + |`, or
+ * MORE THAN TWO runs of digits across the three values joined: 2.5.1 sent
+ * `lesson | r0-done-0-5s` (three runs) and not one lesson or dwell row arrived
+ * (534 errors in one day's playtests).
+ */
+export const measureProblem = (category: string, what: string, action: string): string | null => {
+  if (!category || !what) return 'category and what are required'
+  const vals = [category, what, action]
+  if (vals.some((v) => MEASURE_FORBIDDEN.test(v) || !MEASURE_CHARS.test(v))) return 'a character the SDK refuses'
+  if (vals.join(' ').split(/\d+|\{n\}/i).length - 1 > 2) return 'more than 2 numbers'
+  return null
+}
 
 /**
  * Progression + interaction funnels, e.g.
@@ -591,8 +609,9 @@ const MEASURE_FORBIDDEN = /[/^]/
 export const pokiMeasure = (category: string, what: string, action: string): void => {
   const sdk = getSdk()
   if (!sdk) return
-  if ([category, what, action].some((v) => MEASURE_FORBIDDEN.test(v))) {
-    warn('measure() args cannot contain "/" or "^" —', category, what, action)
+  const problem = measureProblem(category, what, action)
+  if (problem) {
+    warn(`measure() row refused (${problem}) —`, category, what, action)
     return
   }
   try { sdk.measure(category, what, action) } catch (e) { warn('measure threw', e) }

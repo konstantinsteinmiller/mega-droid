@@ -98,6 +98,8 @@ export const hud = shallowReactive({
   blockHeld: false,
   /** The control coach's glyphs on screen (see `sim/coach.ts`). */
   hints: [] as HintView[],
+  /** The keys card: a desktop player who has only moved the mouse (`Coach.keysAlarm`). */
+  keysAlarm: false,
   /** The scene lesson on screen, if any (see `sim/lessons.ts`). */
   lesson: null as LessonView | null,
   /** The hand in use: keycaps show on prompts only for mouse + keys. */

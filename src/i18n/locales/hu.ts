@@ -282,8 +282,7 @@ export default {
     'elite': 'Vadászd le az elitet: {target}',
     'supply': 'Utánpótlásládák: {n}/{total}',
     'purge': 'Megsemmisített gépek: {n}/{total}',
-    'climb': 'Mássz fel a toronyba, győzd le: {boss}',
-    'stage': 'Érd el az arénát, győzd le: {boss}'
+    'climb': 'Mássz fel a toronyba, győzd le: {boss}'
   },
   'mission': {
     'bossDown': '{boss} megsemmisítve!',
@@ -331,7 +330,7 @@ export default {
   'walk': {
     'spyCam': 'Kémkamera lelőve! {n}/{of}',
     'visorUnlocked': 'Vex-vörös sisakrostély-festés feloldva!',
-    'pupFreed': 'Kiszabadítottál egy fémkutyakölyköt!',
+    'keysToWalk': 'Nyomd meg a járáshoz',
     'yip': 'Vau!',
     'finishLessonOn': 'Fejezd be a leckét: {weapon}',
     'finishTutorial': 'Előbb fejezd be az oktatást',
@@ -1087,6 +1086,7 @@ export default {
     'trap': 'Csapda előttünk. Figyelj az időzítésre!',
     'plate': 'Nyomólap. Lábujjhegyen!',
     'nextDoor': 'A szomszéd teremben vannak!',
+    'goOn': 'Menjünk tovább!',
     'objective': 'Kész! Most keresd meg a kijáratot.',
     'exit': 'Itt a fuvarunk!',
     'levelUp': 'Szintlépés! Ragyogsz.',
@@ -1103,6 +1103,10 @@ export default {
     'checklist': 'Oktatások',
     'screen': {
       'block': 'Tökéletes védés',
+      'charge': 'Feltöltött lövés',
+      'slide': 'Kitérés csúszással',
+      'kick': 'Falrúgásos mászás',
+      'weapon': 'Lemásolt fegyver',
     },
     'name': {
       'weapon': 'Fegyverlecke',

@@ -31,7 +31,7 @@ vi.mock('@/game/world/textures', async (orig) => {
 import { Scene } from 'three'
 import { createEnemy, updateEnemy, parryWindow, PARRY_WINDOW, PARRY_TOUCH_MUL } from '@/game/sim/enemies'
 import { createBoss, startBossIntro, updateBoss } from '@/game/sim/bosses'
-import { CombatSystem, blockCut, shotBlockable, BLOCK_CUT, AOE_BLOCK_CUT, type CombatHost } from '@/game/sim/combat'
+import { CombatSystem, blockCut, shotBlockable, BLOCK_CUT, AOE_BLOCK_CUT, SHELL_BLOCK_CUT, type CombatHost } from '@/game/sim/combat'
 import { Mission, type MissionSetup } from '@/game/sim/mission'
 import { baseStats } from '@/game/sim/stats'
 import { createInput, consumeEdges, type Input } from '@/game/engine/input'
@@ -57,6 +57,13 @@ describe('the rule', () => {
     expect(blockCut({ blockable: false }, false)).toBe(0)
     // #188 A Core Master's charged blast: the named exception, no cut at all
     expect(blockCut({ blockable: false, blast: true }, true)).toBe(0)
+  })
+
+  // The owner, 2026-12-15: the Wall Cannons' shells seemed unblockable.
+  it('75% off a machine\'s lobbed shell (it drops from above: any facing), never a trap\'s', () => {
+    expect(SHELL_BLOCK_CUT).toBe(0.75)
+    expect(blockCut({ blockable: shotBlockable('shell'), lob: true }, true)).toBe(SHELL_BLOCK_CUT)
+    expect(blockCut({ blockable: false, lob: true }, false)).toBe(0)
   })
 
   it('every shot that flies at Flux is blockable; only a lobbed shell is not', () => {
@@ -288,5 +295,77 @@ describe('a Polar Drone\'s orb volley', () => {
     expect(hits[1]! - hits[0]!).toBeLessThan(0.05) // together: one press must take both
     // The glint opens the window ahead of the touch, not of his middle.
     expect(hits[0]! - glint).toBeGreaterThan(PARRY_WINDOW - 0.05)
+  })
+})
+
+// The owner, 2026-12-15: "Blue rotor drones never attack, they are used as
+// shoot dummies across the whole game" — the Armour Drone in the tutorial's
+// drone room swooped at Flux, and so did the post-boss room's training
+// drones. A red one still does; a green one only repairs.
+describe('a blue Rotor Drone never attacks', () => {
+  const run = (e: Enemy): Attack[] => {
+    const seen: Attack[] = []
+    for (const dist of RANGES) {
+      e.x = 60
+      e.z = 30
+      e.awake = true
+      e.state = 'engage'
+      e.cd = 0
+      const { w, out } = recorder(e, dist)
+      for (let i = 0; i < 10 / DT && e.state !== 'dead'; i++) {
+        w.time += DT
+        updateEnemy(w, e, DT)
+        expect(e.state, `${e.nameKey ?? e.kind}`).not.toBe('tele')
+      }
+      seen.push(...out)
+    }
+    return seen
+  }
+
+  it('the Armour Drone (armored)', () => {
+    const e = createEnemy('heli', 3, 60, 30, 0, { armored: true })
+    expect(e.harmless).toBe(true)
+    expect(run(e)).toEqual([])
+  })
+
+  it('a training drone (TRAINING_DRONE blue, harmless)', async () => {
+    const { TRAINING_DRONE } = await import('@/game/models/props')
+    const e = createEnemy('heli', 3, 60, 30, 0, { colors: TRAINING_DRONE, harmless: true })
+    expect(run(e)).toEqual([])
+  })
+
+  it('a green Repair Drone', () => {
+    expect(run(createEnemy('heli', 3, 60, 30, 0, { repair: true }))).toEqual([])
+  })
+
+  it('…but a red one does', () => {
+    const e = createEnemy('heli', 3, 60, 30, 0, { theme: THEMES.scrapyard })
+    expect(e.harmless).toBeFalsy()
+    const seen: Attack[] = []
+    for (const dist of RANGES) {
+      const r = createEnemy('heli', 3, 60, 30, 0, { theme: THEMES.scrapyard })
+      r.awake = true
+      r.state = 'engage'
+      r.cd = 0
+      const { w, out } = recorder(r, dist)
+      for (let i = 0; i < 10 / DT; i++) { w.time += DT; updateEnemy(w, r, DT); (w.combat as { iframes: number }).iframes = 0 }
+      seen.push(...out)
+    }
+    expect(seen.length).toBeGreaterThan(0)
+  })
+
+  it('every training-blue drone the game spawns is made harmless', async () => {
+    const { readFileSync, readdirSync } = await import('node:fs')
+    const { join } = await import('node:path')
+    const walk = (d: string): string[] => readdirSync(d, { withFileTypes: true }).flatMap(f => f.isDirectory() ? walk(join(d, f.name)) : f.name.endsWith('.ts') ? [join(d, f.name)] : [])
+    let n = 0
+    for (const f of walk('src/game/sim')) {
+      for (const line of readFileSync(f, 'utf8').split('\n')) {
+        if (!/createEnemy\(/.test(line) || !/TRAINING_DRONE/.test(line)) continue
+        n++
+        expect(line, f).toMatch(/harmless: true/)
+      }
+    }
+    expect(n).toBeGreaterThanOrEqual(4)
   })
 })

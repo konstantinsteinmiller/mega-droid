@@ -73,7 +73,7 @@ const checkPending = computed(() => celebrationPending('objective'))
 
 /** The objectives that name the sector's boss ("Defeat {boss}"; a climb's
  *  rematch at the foot of the tower and a platform stage's arena too). */
-const BOSS_OBJECTIVES = ['objective.boss', 'objective.tutorial', 'objective.climb', 'objective.stage']
+const BOSS_OBJECTIVES = ['objective.boss', 'objective.tutorial', 'objective.climb']
 /** Whose objective this is: the sector's Core Master (the Scrapper in the
  *  Scrapyard, on the tutorial and its replays alike). */
 const bossId = computed<BossId | null>(() => {

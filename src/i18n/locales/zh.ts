@@ -282,8 +282,7 @@ export default {
     'elite': '猎杀精英{target}',
     'supply': '补给箱：{n}/{total}',
     'purge': '已摧毁机械：{n}/{total}',
-    'climb': '攀上高塔，击败{boss}',
-    'stage': '抵达竞技场，击败{boss}'
+    'climb': '攀上高塔，击败{boss}'
   },
   'mission': {
     'bossDown': '{boss}已被摧毁！',
@@ -331,7 +330,7 @@ export default {
   'walk': {
     'spyCam': '间谍摄像头已击落！{n}/{of}',
     'visorUnlocked': '已解锁维克斯红面罩涂装！',
-    'pupFreed': '你救出了一只废铁小狗！',
+    'keysToWalk': '按键行走',
     'yip': '汪！',
     'finishLessonOn': '完成{weapon}的课程',
     'finishTutorial': '请先完成教程',
@@ -1068,6 +1067,7 @@ export default {
     'trap': '前方陷阱，注意时机！',
     'plate': '压力板，踮起脚尖！',
     'nextDoor': '它们在隔壁房间！',
+    'goOn': '我们继续走吧！',
     'objective': '完成！去找出口吧。',
     'exit': '接我们的来了！',
     'levelUp': '升级啦！你在闪闪发光。',
@@ -1084,6 +1084,10 @@ export default {
     'checklist': '教程',
     'screen': {
       'block': '完美格挡',
+      'charge': '蓄力弹',
+      'slide': '滑铲闪避',
+      'kick': '踢墙攀爬',
+      'weapon': '复制武器',
     },
     'name': {
       'weapon': '武器课',

@@ -4,7 +4,7 @@ import { CELL, WALL_H, Cell, Ramp, pitKindOf, type MapData, type Door, type Terr
 import type { Theme } from './themes'
 import { levelAtlas } from './textures'
 import { toonVCMap, toonVC, glowVC, outlineMat } from '../models/toon'
-import { rcyl, rcone, cap, rbox, xform, paint, paintBy, merge, sph, torus, stripUv } from '../models/kit'
+import { rcyl, rcone, cap, rbox, xform, paint, paintBy, merge, sph, torus, stripUv, asPlain } from '../models/kit'
 import { mulberry32 } from './rng'
 import { noSlice, type Slice } from '../engine/slicer'
 import {
@@ -74,7 +74,7 @@ export const buildClimbLevel = async (
   const piece = (key: string, make: () => BufferGeometry): BufferGeometry => {
     let g = templates.get(key)
     if (!g) {
-      g = make()
+      g = asPlain(make())
       templates.set(key, g)
     }
     return g.clone()
@@ -561,6 +561,7 @@ export const buildClimbLevel = async (
       const h = hi - lo + 0.25
       decor[o]!.push(xform(piece(`pil${Math.round(h * 4)}`, () => paint(rcyl(0.3, h, 0.12, 14), theme.pilaster)), [x, lo + h / 2, z]))
       decor[o]!.push(xform(piece('pilasterCap', () => paint(sph(0.34, 14, 8), theme.trim)), [x, hi + 0.25, z]))
+      await slice()
     }
     await slice()
 
@@ -578,6 +579,7 @@ export const buildClimbLevel = async (
       for (const g of parts.toon) decor[o]!.push(xform(g, [p.x, p.y, p.z], [0, p.yaw, 0]))
       for (const g of parts.glow) glows[o]!.push(xform(g, [p.x, p.y, p.z], [0, p.yaw, 0]))
       dressRuns[n] = { room: o, toon: [t0, vertsOf(decor[o]!) - t0], glow: [g0, vertsOf(glows[o]!) - g0] }
+      await slice()
     }
     await slice()
 
@@ -592,6 +594,7 @@ export const buildClimbLevel = async (
       decor[o]!.push(xform(paint(torus(p.r * 0.97, 0.1, 6, 14), theme.trim), [p.x, y + 2.7, p.z], [Math.PI / 2, 0, 0]))
       decor[o]!.push(xform(paint(rbox(p.r * 2.3, 0.3, p.r * 2.3, 0.1, 4, 2), theme.trim), [p.x, y + 0.12, p.z]))
       glows[o]!.push(xform(paint(sph(p.r * 0.45, 14, 8), theme.accent), [p.x, y + 3.25, p.z]))
+      await slice()
     }
 
     // ── Ladders: two lit rails and rungs on the cliff face ──

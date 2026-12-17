@@ -125,7 +125,7 @@ export class SkyShoot {
     this.downs = 0
     for (let k = 0; k < SKY_DRONES; k++) {
       const [x, z, y] = slot(this.spec, k, this.base, this.t)
-      const e = createEnemy('heli', h.level, x, z, this.spec.room, { colors: TRAINING_DRONE })
+      const e = createEnemy('heli', h.level, x, z, this.spec.room, { colors: TRAINING_DRONE, harmless: true })
       e.sky = true
       e.hold = true
       e.floor = this.spec.y

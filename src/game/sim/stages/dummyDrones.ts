@@ -27,7 +27,7 @@ export class DummyDrones implements StageFeature {
     this.spawned = true
     const host = this.host
     for (const d of this.t.dummyDrones ?? []) {
-      const e = createEnemy('heli', host.enemyLevel, d.x, d.z, d.room, { colors: TRAINING_DRONE })
+      const e = createEnemy('heli', host.enemyLevel, d.x, d.z, d.room, { colors: TRAINING_DRONE, harmless: true })
       e.hold = true
       e.fixture = true
       e.hp = e.maxHp = 1

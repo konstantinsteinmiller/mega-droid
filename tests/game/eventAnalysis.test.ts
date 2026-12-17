@@ -83,10 +83,10 @@ describe('the new playtest rows', () => {
     log.lessonGate(1, false, 7)
     log.lessonGate(2, true, 15.2)
     log.lessonGate(-1, true, 16)
-    expect(rows('lesson')).toEqual(['r1-done-5-10s', 'r2-waived-15-20s', 'gel-waived-15-20s'])
+    expect(rows('lesson')).toEqual(['r1-done-u10s', 'r2-waived-u20s', 'gel-waived-u20s'])
     // (2.1.3 Section 5) The same row under a category of its own per door.
-    expect(rows('lesson-r1')).toEqual(['done-5-10s'])
-    expect(rows('lesson-gel')).toEqual(['waived-15-20s'])
+    expect(rows('lesson-r1')).toEqual(['done-u10s'])
+    expect(rows('lesson-gel')).toEqual(['waived-u20s'])
     syncGameplayLifecycle(false)
   })
 
@@ -95,7 +95,7 @@ describe('the new playtest rows', () => {
     log.lessonGate(3, false, 4)
     expect(rows('lesson')).toEqual([])
     syncGameplayLifecycle(true)
-    expect(rows('lesson')).toEqual(['r3-done-0-5s'])
+    expect(rows('lesson')).toEqual(['r3-done-u5s'])
     syncGameplayLifecycle(false)
   })
 
@@ -171,8 +171,12 @@ describe('the opening', () => {
     }
   })
 
-  it('runs in the first ten seconds: the ship, then the ambush, then the crash', () => {
+  it('runs in the first ten seconds: the ship at once, its drop, then the crash', () => {
+    // The owner, 2026-12-15: no empty room after the landing; #223: the ship
+    // is there at once and drops the ambush, which is down within 3 s.
+    expect(SHIP_AT).toBeLessThan(0.5)
     expect(SHIP_AT).toBeLessThan(AMBUSH_AT)
+    expect(AMBUSH_AT).toBeLessThan(3)
     expect(AMBUSH_AT).toBeLessThan(CRASH_AT)
     expect(CRASH_AT).toBeLessThan(10)
   })

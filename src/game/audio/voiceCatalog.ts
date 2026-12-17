@@ -286,6 +286,10 @@ const ATLAS_LIVE: VoiceLine[] = [
     when: ['The tutorial room Flux stands in is empty: the machines are in the next room', 'Der Raum ist leer: die Maschinen sind im nächsten Raum'],
     direction: ['Upbeat and helpful, pointing the way on.', 'Munter und hilfsbereit, zeigt den Weg weiter.']
   }),
+  live('atlas.goOn', 'atlas', 'missionWarn', {
+    when: ['The tutorial room is done and Flux has stood about for a while with nothing in sight: the chevrons light up the way on', 'Der Raum ist geschafft und Flux steht eine Weile herum, nichts in Sicht: die Pfeile zeigen den Weg weiter'],
+    direction: ['Upbeat and encouraging, a friendly push forward.', 'Munter und aufmunternd, ein freundlicher Schubs nach vorn.']
+  }),
   live('atlas.exit', 'atlas', 'missionWarn', {
     when: ['The exit drone arrives', 'Die Abholdrohne kommt an'],
     direction: ['Cheerful.', 'Fröhlich.']

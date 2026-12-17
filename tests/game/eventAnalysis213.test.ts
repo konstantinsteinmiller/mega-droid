@@ -32,7 +32,8 @@ import type { Enemy, World } from '@/game/sim/world'
 import { trainingFrameParts } from '@/game/models/props'
 import { blockScreenParts } from '@/game/fx/blockScreen'
 import { cargoPodParts } from '@/game/models/cargoPod'
-import { scrapPupParts } from '@/game/models/scrapPup'
+import { scrapPupParts, TRACK, TRACK_LOOP, trackAt } from '@/game/models/scrapPup'
+import { xform } from '@/game/models/kit'
 import { coplanarOverlaps } from './coplanar'
 
 const noop = (): void => {}
@@ -242,5 +243,26 @@ describe('the new models: no two parts in one plane', () => {
   it('the scrap pup', () => {
     const p = scrapPupParts()
     expect(coplanarOverlaps([...p.body, ...p.bodyGlow, ...p.head, ...p.headGlow, ...p.tail, ...p.tailGlow])).toBe(0)
+  })
+  it('the scrap pup\'s tank chassis: hull, body, sprockets and road wheels where they are built', () => {
+    const p = scrapPupParts()
+    const placed = ([-1, 1] as const).flatMap((s, i) => [
+      ...[TRACK.z, -TRACK.z].flatMap(z => p.sprocket[i]!.map(g => xform(g.clone(), [s * TRACK.x, TRACK.y, z]))),
+      ...[TRACK.wheel.z, -TRACK.wheel.z].flatMap(z => p.wheel[i]!.map(g => xform(g.clone(), [s * TRACK.x, TRACK.wheel.y, z])))
+    ])
+    expect(coplanarOverlaps([...p.body, ...p.chassis, ...p.chassisGlow, ...placed])).toBe(0)
+  })
+  it('the scrap pup\'s chain: a closed loop, its links one gap apart, never under the floor', () => {
+    const at = { y: 0, z: 0, a: 0 }
+    const gap = TRACK_LOOP / TRACK.links
+    let prev: { y: number; z: number } | null = null
+    for (let k = 0; k <= TRACK.links; k++) {
+      trackAt(k * gap + 0.013, at)
+      expect(at.y - TRACK.link.h / 2).toBeGreaterThanOrEqual(-1e-9)
+      if (prev) expect(Math.hypot(at.y - prev.y, at.z - prev.z)).toBeLessThanOrEqual(gap + 1e-9)
+      prev = { y: at.y, z: at.z }
+    }
+    trackAt(0.013, at)
+    expect(Math.hypot(at.y - prev!.y, at.z - prev!.z)).toBeLessThan(1e-9)
   })
 })

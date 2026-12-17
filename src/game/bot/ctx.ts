@@ -58,7 +58,9 @@ export class Ctx {
   foes(opts: { awake?: boolean; room?: number; sameFloor?: boolean } = {}): Enemy[] {
     const p = this.p
     return this.m.enemies
-      .filter(e => e.state !== 'dead' && !e.offstage && !e.buried && !e.dormant &&
+      // A spy cam is no fight (it never blocks a door); since it flies at
+      // 2.5 m it is inside the same-floor band and the bot chased one.
+      .filter(e => e.state !== 'dead' && !e.offstage && !e.buried && !e.dormant && !e.spyCam &&
         (opts.awake === undefined || e.awake === opts.awake) &&
         (opts.room === undefined || e.room === opts.room) &&
         (!opts.sameFloor || Math.abs((e.floor ?? 0) + e.y - p.y) < 2.5))

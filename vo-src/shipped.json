@@ -87,6 +87,10 @@
     "engine": "elevenlabs",
     "at": "2026-10-03"
   },
+  "de/atlas_goOn": {
+    "engine": "elevenlabs",
+    "at": "2026-12-15"
+  },
   "de/atlas_guardDown": {
     "engine": "elevenlabs",
     "at": "2026-10-03"
@@ -1358,6 +1362,10 @@
   "en/atlas_fortress_bays": {
     "engine": "elevenlabs",
     "at": "2026-10-03"
+  },
+  "en/atlas_goOn": {
+    "engine": "elevenlabs",
+    "at": "2026-12-15"
   },
   "en/atlas_guardDown": {
     "engine": "elevenlabs",
@@ -2799,6 +2807,10 @@
     "engine": "chatterbox",
     "at": "2026-10-06"
   },
+  "es/atlas_goOn": {
+    "engine": "chatterbox",
+    "at": "2026-12-15"
+  },
   "es/atlas_guardDown": {
     "engine": "chatterbox",
     "at": "2026-10-06"
@@ -4071,6 +4083,10 @@
     "engine": "chatterbox",
     "at": "2026-10-08"
   },
+  "fr/atlas_goOn": {
+    "engine": "chatterbox",
+    "at": "2026-12-15"
+  },
   "fr/atlas_guardDown": {
     "engine": "chatterbox",
     "at": "2026-10-08"
@@ -5342,6 +5358,10 @@
   "zh/atlas_fortress_bays": {
     "engine": "chatterbox",
     "at": "2026-10-06"
+  },
+  "zh/atlas_goOn": {
+    "engine": "chatterbox",
+    "at": "2026-12-15"
   },
   "zh/atlas_guardDown": {
     "engine": "chatterbox",

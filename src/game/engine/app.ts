@@ -29,6 +29,9 @@ export interface GameMode {
    *  frame time (camera look, UI-side animation). */
   render(alpha: number, dt: number): void
   resize?(w: number, h: number): void
+  /** The loop stops (true: a pause, a modal, an ad, a hidden tab) or runs
+   *  again (false). Told before the last frame drawn while stopped. */
+  held?(on: boolean): void
   /** Called once when the mode becomes the live one (`setMode`). Modes can be
    *  built in the background, so start-of-mode effects belong here. */
   enter?(): void
@@ -121,11 +124,13 @@ class GameApp {
     if (run && this.raf === 0) {
       this.last = performance.now()
       this.acc = 0
+      this.mode?.held?.(false)
       this.raf = requestAnimationFrame(this.frame)
     } else if (!run && this.raf !== 0) {
       cancelAnimationFrame(this.raf)
       this.raf = 0
       // Draw one last frame so a paused screen is not stale mid-transition.
+      this.mode?.held?.(true)
       this.mode?.render(0, 0)
     }
   }

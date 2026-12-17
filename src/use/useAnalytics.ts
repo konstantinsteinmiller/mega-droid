@@ -53,9 +53,21 @@ export type AnalyticsEvent =
   | 'down'
   | 'session_end'
   // Event-Analysis 2.3.1 (`game/playtestLog.ts`)
-  | 'tutorial_scout'
+  | 'tutorial_nudge'
+  | 'move_alarm'
   | 'spy_cam'
   | 'slide_shield'
+  | 'intro_start'
+  | 'intro_end'
+  | 'tutorial_room'
+  | 'mission_room'
+  | 'lesson_gate'
+  | 'gate_shown'
+  | 'gate_pressed'
+  | 'defeat_choice'
+  | 'boss_guard'
+  | 'tutorial_sweep'
+  | 'break'
 
 export type AnalyticsValue = string | number | boolean
 export type AnalyticsProps = Record<string, AnalyticsValue | undefined>

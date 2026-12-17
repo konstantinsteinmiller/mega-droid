@@ -282,8 +282,7 @@ export default {
     'elite': 'تعقّب النخبة: {target}',
     'supply': 'صناديق الإمداد: {n}/{total}',
     'purge': 'الآلات المدمّرة: {n}/{total}',
-    'climb': 'تسلّق البرج واهزم {boss}',
-    'stage': 'اصل إلى الحلبة واهزم {boss}'
+    'climb': 'تسلّق البرج واهزم {boss}'
   },
   'mission': {
     'bossDown': 'تم تدمير {boss}!',
@@ -331,7 +330,7 @@ export default {
   'walk': {
     'spyCam': 'أُسقطت كاميرا تجسس! {n}/{of}',
     'visorUnlocked': 'تم فتح طلاء الخوذة الأحمر من فيكس!',
-    'pupFreed': 'لقد حرّرت جروًا من الخردة!',
+    'keysToWalk': 'اضغط للمشي',
     'yip': 'هاو!',
     'finishLessonOn': 'أكمل درس {weapon}',
     'finishTutorial': 'أكمل التدريب أولًا',
@@ -1068,6 +1067,7 @@ export default {
     'trap': 'فخ أمامك. انتبه للتوقيت!',
     'plate': 'لوح ضغط. على أطراف أصابعك!',
     'nextDoor': 'إنهم في الغرفة المجاورة!',
+    'goOn': 'هيا نتابع!',
     'objective': 'تم! الآن جد المخرج.',
     'exit': 'وصلت مركبتنا!',
     'levelUp': 'مستوى جديد! أنت تتألق.',
@@ -1084,6 +1084,10 @@ export default {
     'checklist': 'التدريبات',
     'screen': {
       'block': 'دفاع مثالي',
+      'charge': 'الطلقة المشحونة',
+      'slide': 'انزلاق للمراوغة',
+      'kick': 'تسلّق بركلة الجدار',
+      'weapon': 'السلاح المنسوخ',
     },
     'name': {
       'weapon': 'درس السلاح',

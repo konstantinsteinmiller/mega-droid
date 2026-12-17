@@ -68,6 +68,23 @@ const FIRE_IDLE = 7
 const MISSED_BLOCKS = 3
 /** The "?" button shows the core set for up to this long. */
 const HELP_HOLD = 25
+/**
+ * The movement alarm (Poki playtests 2026-12-16: 11 of 20 short sessions left
+ * in the first two rooms, most having never walked; two desktop players never
+ * pressed a key). A player who has not touched the stick or WASD this long
+ * after getting control sees the move glyph — and on touch the stick itself —
+ * flare and grow, for MOVE_ALARM_FOR seconds or until the first step.
+ */
+export const MOVE_ALARM_AFTER = 5
+export const MOVE_ALARM_FOR = 10
+/**
+ * The keys card (playtest 2.5.1, 2026-12-16: three desktop players turned the
+ * view with the mouse and never pressed a key; two left in 12 s). On a desktop,
+ * the mouse moved but no key pressed this long after getting control: the
+ * movement keys, big in the middle of the screen, in the player's own layout
+ * letters (`hud.keysAlarm`), until the first key goes down.
+ */
+export const KEYS_ALARM_AFTER = 4
 /** The Repair Tank glyph comes in below this much health (a tank carried). */
 const TANK_AT = 0.5
 /** During a lesson only what keeps the player alive may compete with it. */
@@ -102,11 +119,20 @@ export interface HintView {
   done: boolean
   /** A lesson waits on it: drawn bigger and pulsing (the shield lesson). */
   urgent?: boolean
+  /** The movement alarm is on (`MOVE_ALARM_AFTER`): the move glyph flares. */
+  alarm?: boolean
 }
 
 /** What the mission tells the coach every step. */
+/** The keys card is up (pure, tests): a desktop, no key pressed yet, the
+ *  mouse has turned the view, he has not moved, KEYS_ALARM_AFTER s in. */
+export const keysAlarmOn = (family: InputFamily, keyed: boolean, mouseLooked: boolean, moved: boolean, since: number): boolean =>
+  family === 'mouse' && !keyed && mouseLooked && !moved && since >= KEYS_ALARM_AFTER
+
 export interface CoachContext {
   time: number
+  /** A key has gone down since the mission's input was made (`Input.keyed`). */
+  keyed?: boolean
   family: InputFamily
   playing: boolean
   combat: boolean
@@ -184,6 +210,16 @@ export class Coach {
   private moveAcc = 0
   private quiet = false
   private blockLesson = false
+  /** Coach time when the player first had control (-1: not yet). */
+  private controlAt = -1
+  /** The stick or WASD has moved Flux at least once this mission. */
+  stepped = false
+  /** The movement alarm, as of the last update. */
+  moveAlarm = false
+  /** The keys card (`KEYS_ALARM_AFTER`), as of the last update. */
+  keysAlarm = false
+  /** The mouse has turned the view since control. */
+  private mouseLooked = false
 
   constructor() {
     for (const id of Object.keys(HINTS) as HintId[]) {
@@ -259,6 +295,7 @@ export class Coach {
 
   /** Camera turned by `rad` (drag or keys): every 35° counts as one use. */
   looked(rad: number): void {
+    if (rad !== 0 && this.family === 'mouse') this.mouseLooked = true
     this.lastLook = this.now
     this.lookAcc += Math.abs(rad)
     while (this.lookAcc >= 0.6) {
@@ -269,6 +306,10 @@ export class Coach {
 
   /** Walked `m` metres under the player's own control: every 2.5 m is a use. */
   moved(m: number): void {
+    if (m > 0) {
+      this.stepped = true
+      this.moveAlarm = false
+    }
     this.lastMove = this.now
     this.moveAcc += m
     while (this.moveAcc >= 2.5) {
@@ -320,8 +361,17 @@ export class Coach {
       for (const s of Object.values(this.st)) { s.count = 0; s.shown = false; s.doneAt = -1 }
     }
     this.quiet = !!c.quiet
-    if (!c.playing) return
+    if (!c.playing) {
+      this.moveAlarm = false
+      this.keysAlarm = false
+      return
+    }
     const t = c.time
+    if (this.controlAt < 0) this.controlAt = t
+    const since = t - this.controlAt
+    this.keysAlarm = keysAlarmOn(c.family, !!c.keyed, this.mouseLooked, this.stepped || !!c.carried, since)
+    this.moveAlarm = !this.stepped && !c.carried && since >= MOVE_ALARM_AFTER && since < MOVE_ALARM_AFTER + MOVE_ALARM_FOR &&
+      this.teaches('move') && !this.mastered('move')
     const want = (id: HintId, on: boolean): void => {
       if (on && this.open(id)) this.st[id].wantedUntil = t + LINGER
     }
@@ -423,7 +473,8 @@ export class Coach {
       }
       const goal = s.recall > 0 && this.mastered(id) ? Math.max(1, s.count + s.recall) : HINTS[id].goal
       const urgent = id === 'block' && this.blockLesson && s.doneAt < 0
-      return { id, family: this.family, count: Math.min(s.count, goal), goal, flash: s.flash, done: s.doneAt >= 0, urgent }
+      const alarm = id === 'move' && this.moveAlarm && s.doneAt < 0
+      return { id, family: this.family, count: Math.min(s.count, goal), goal, flash: s.flash, done: s.doneAt >= 0, urgent, alarm }
     })
   }
 }

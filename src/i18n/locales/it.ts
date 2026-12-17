@@ -282,8 +282,7 @@ export default {
     'elite': "Caccia il {target} d'élite",
     'supply': 'Casse rifornimenti: {n}/{total}',
     'purge': 'Macchine distrutte: {n}/{total}',
-    'climb': 'Scala la torre, sconfiggi il {boss}',
-    'stage': 'Raggiungi l\'arena, sconfiggi il {boss}'
+    'climb': 'Scala la torre, sconfiggi il {boss}'
   },
   'mission': {
     'bossDown': '{boss} distrutto!',
@@ -331,7 +330,7 @@ export default {
   'walk': {
     'spyCam': 'Spia-cam abbattuta! {n}/{of}',
     'visorUnlocked': 'Vernice visore rosso Vex sbloccata!',
-    'pupFreed': 'Hai liberato un cucciolo di rottami!',
+    'keysToWalk': 'Premi per camminare',
     'yip': 'Bau!',
     'finishLessonOn': 'Completa la lezione su {weapon}',
     'finishTutorial': 'Prima finisci il tutorial',
@@ -1068,6 +1067,7 @@ export default {
     'trap': 'Trappola avanti. Occhio al tempismo!',
     'plate': 'Piastra a pressione. In punta di piedi!',
     'nextDoor': 'Sono nella stanza accanto!',
+    'goOn': 'Andiamo avanti!',
     'objective': "Fatto! Ora trova l'uscita.",
     'exit': 'Il nostro passaggio è qui!',
     'levelUp': 'Nuovo livello! Stai brillando.',
@@ -1084,6 +1084,10 @@ export default {
     'checklist': 'Tutorial',
     'screen': {
       'block': 'Blocco perfetto',
+      'charge': 'Colpo caricato',
+      'slide': 'Scivolata schivata',
+      'kick': 'Scalata con calcio al muro',
+      'weapon': 'Arma copiata',
     },
     'name': {
       'weapon': "Lezione sull'Arma",

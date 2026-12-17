@@ -847,7 +847,7 @@ export class LessonDirector {
     const dmg = h.weaponDamage(w.id)
     this.drones = row.map(([x, z]) => {
       // The training blue: harmless, there only to take the shots.
-      const e = createEnemy('heli', h.setup.enemyLevel, x, z, room.id, { colors: TRAINING_DRONE })
+      const e = createEnemy('heli', h.setup.enemyLevel, x, z, room.id, { colors: TRAINING_DRONE, harmless: true })
       e.hold = true
       e.hp = e.maxHp = Math.min(e.maxHp, Math.max(1, Math.floor(dmg * (e.def.armor ?? 1) * 0.9)))
       e.yaw = Math.atan2(p.x - x, p.z - z)
@@ -1065,12 +1065,6 @@ export class LessonDirector {
   /** The crate lesson's crate while that lesson runs (the walkthrough's goal). */
   get crateAt(): { readonly x: number; readonly z: number } | null {
     return this.live === 'crate' ? this.crate : null
-  }
-
-  /** The crate lesson's crate once it has one, broken or not (the scrap pup's
-   *  cage, `sim/tutorialLife.ts`). */
-  get lessonCrate(): Crate | null {
-    return this.crate
   }
 
   /** The crate lesson's room (tests). */

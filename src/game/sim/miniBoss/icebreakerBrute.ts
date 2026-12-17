@@ -5,7 +5,7 @@ import { PLAYER_R } from '../constants'
 import { firstInReach, ANYWHERE } from '../attackReach'
 import type { MiniBossBehaviour, MiniBossSpec } from './types'
 import { buildIcebreakerBrute, poseIcebreakerBrute, newBrutePose, ICEBREAKER_COLORS, ICEBREAKER_SCALE, type BrutePose } from '../../models/miniBoss/icebreakerBrute'
-import { rcone, rock, paint, staticProp } from '../../models/kit'
+import { rcone, stone, paint, staticProp } from '../../models/kit'
 import { toonVC, glowVC } from '../../models/toon'
 import { faceTo, moveBody, distToPlayer, keepInRoom, inRoom, teleRing, near, ease, angDiff, floorLayer, eyeAt, sprung, type PoseVel } from './kit'
 import { pushHud } from '../../state/hud'
@@ -111,7 +111,7 @@ const makeSpike = (): Object3D => {
   return staticProp([body], [tip], toonVC(), glowVC(), 0.02)
 }
 
-const makeRock = (): Object3D => staticProp([paint(rock(0.5 * ICEBREAKER_SCALE, 7), ICEBREAKER_COLORS.ice)], [], toonVC(), glowVC(), 0.02)
+const makeRock = (): Object3D => staticProp([paint(stone(0.5 * ICEBREAKER_SCALE, 7), ICEBREAKER_COLORS.ice)], [], toonVC(), glowVC(), 0.02)
 
 /** How far each move reaches when it starts (m; `sim/attackReach.ts`, #180). */
 export const BRUTE_REACH: Record<Attack, number> = {

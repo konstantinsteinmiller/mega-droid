@@ -139,6 +139,27 @@ const precompile = async (
   }
 }
 
+/**
+ * Pay each shader program's FIRST USE behind the loader. On its first draw
+ * three.js reads the program's logs and uniforms back from the GPU: blocking
+ * round trips that wait for the link and for the GPU's queue. A program the
+ * precompile made for something first seen once play starts (the spy cams,
+ * the guide pup, an enemy's variant) paid that on the first live frame: four
+ * of them were a 0.3 s freeze (the browser check, 2026-12-16). One program
+ * per slice, so the loader keeps painting.
+ */
+const settlePrograms = async (slice: Slice): Promise<void> => {
+  try {
+    const progs = getRenderer().info.programs as unknown as Array<{ getUniforms(): unknown }> | null
+    for (const p of progs ?? []) {
+      p.getUniforms()
+      await slice()
+    }
+  } catch (e) {
+    console.warn('[boot] program settle failed (first draws will settle them)', e)
+  }
+}
+
 registerModeFactories(
   async (quest, snapshot, onProgress) => {
     const { Mission, setupFromQuest } = await loadMission()
@@ -150,6 +171,7 @@ registerModeFactories(
     try {
       await m.warmUp(createSlicer(12), (f) => onProgress?.(0.92 + f * 0.08))
     } catch (e) { console.warn('[boot] warm-up render failed', e) }
+    await settlePrograms(createSlicer(12))
     onProgress?.(1)
     return m
   },

@@ -1,7 +1,7 @@
 import { Color, Euler, Quaternion } from 'three'
 import {
   RigBuilder, sph, ell, cap, torus, rcyl, rcone, dome, paintBy, xform, type Rig, pose, nudge, scaleBone,
-  rbox, rboxSplit, rock
+  rbox, rboxSplit, stone
 } from './kit'
 import { PAL } from './palette'
 import {
@@ -1254,7 +1254,7 @@ export const buildGolem = (c: EnemyColors = BASE_COLORS.golem): Rig => {
     b.part(`shoulder${t}`, rbox(0.25, 0.09, 0.25, 0.35), c.main, { p: [0, -0.13, 0] })
     b.part(`elbow${t}`, cap(0.115, 0.08), c.metal, { p: [0, -0.1, 0] })
     b.part(`elbow${t}`, torus(0.125, 0.035, 6, 14), c.accent, { p: [0, -0.17, 0], r: [Math.PI / 2, 0, 0] })
-    b.part(`elbow${t}`, rock(0.23, t === 'L' ? 11 : 12), c.metal, { p: [0, -0.34, 0.03] })
+    b.part(`elbow${t}`, stone(0.23, t === 'L' ? 11 : 12), c.metal, { p: [0, -0.34, 0.03] })
     b.part(`hip${t}`, sph(0.13, 12, 8), c.accent)
     b.part(`hip${t}`, cap(0.12, 0.1), c.metal, { p: [0, -0.15, 0] })
     b.part(`knee${t}`, cap(0.115, 0.06), c.metal, { p: [0, -0.09, 0] })
@@ -1262,8 +1262,8 @@ export const buildGolem = (c: EnemyColors = BASE_COLORS.golem): Rig => {
     // A plank-shod stone foot; its sole is GOLEM_LEG below the hip
     b.part(`knee${t}`, rbox(0.3, 0.14, 0.42, 0.4), c.deep, { p: [0, -(GOLEM_LEG - 0.3) + 0.07, 0.06] })
   })
-  b.part('rockR', rock(0.19, 3), c.metal)
-  b.part('boulder', rock(0.36, 7), c.metal)
+  b.part('rockR', stone(0.19, 3), c.metal)
+  b.part('boulder', stone(0.36, 7), c.metal)
   // `height` places the telegraph ring: over the boulder it heaves (≈2.46 m), not in it
   const rig = b.build({ outline: 0.028, height: 2.1 })
   // Born asleep: limbs in, lid and jaw shut

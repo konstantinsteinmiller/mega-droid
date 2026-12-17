@@ -8,7 +8,7 @@ as extra direction). Hash is the file's content hash: a re-recorded file goes ba
 
 ## English (en)
 
-360 files: 0 approved, 360 not yet approved, 0 rejected.
+361 files: 0 approved, 361 not yet approved, 0 rejected.
 
 | Key | Status | Hash | Note | History |
 | --- | --- | --- | --- | --- |
@@ -34,6 +34,7 @@ as extra direction). Hash is the file's content hash: a re-recorded file goes ba
 | `atlas.debrief.toLab` | not yet approved | 4ec7fd7a3c |  |  |
 | `atlas.exit` | not yet approved | f925545151 |  |  |
 | `atlas.fortress.bays` | not yet approved | 64b21f63a0 |  |  |
+| `atlas.goOn` | not yet approved | 156683743b |  |  |
 | `atlas.guardDown` | not yet approved | cd879588c0 |  |  |
 | `atlas.help.block` | not yet approved | 0fad09a4a8 |  |  |
 | `atlas.help.blockMiss` | not yet approved | 8d3363a0b8 |  |  |
@@ -375,7 +376,7 @@ as extra direction). Hash is the file's content hash: a re-recorded file goes ba
 
 ## German (de)
 
-318 files: 0 approved, 318 not yet approved, 0 rejected.
+319 files: 0 approved, 319 not yet approved, 0 rejected.
 
 | Key | Status | Hash | Note | History |
 | --- | --- | --- | --- | --- |
@@ -401,6 +402,7 @@ as extra direction). Hash is the file's content hash: a re-recorded file goes ba
 | `atlas.debrief.toLab` | not yet approved | 7b4d2692b5 |  |  |
 | `atlas.exit` | not yet approved | 40301856f2 |  |  |
 | `atlas.fortress.bays` | not yet approved | 80dd0f926f |  |  |
+| `atlas.goOn` | not yet approved | 4a9f314b20 |  |  |
 | `atlas.guardDown` | not yet approved | bc6473432c |  |  |
 | `atlas.help.block` | not yet approved | 8dfb555550 |  |  |
 | `atlas.help.blockMiss` | not yet approved | 0f91b863c0 |  |  |

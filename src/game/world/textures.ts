@@ -18,6 +18,7 @@ import { TEXTURE_FILES } from '../assets/overrides'
 let atlasTex: Texture | null = null
 let glowTex: Texture | null = null
 let ringTex: Texture | null = null
+let flareTex: Texture | null = null
 
 const make = (w: number, h: number, draw: (g: CanvasRenderingContext2D) => void): Texture => {
   const c = document.createElement('canvas')
@@ -178,6 +179,52 @@ export const glowTexture = (): Texture => {
   })
   glowTex.wrapS = glowTex.wrapT = ClampToEdgeWrapping
   return glowTex
+}
+
+/**
+ * A camera lens's flare (the tutorial's spy cams, 2026-12-15): a hot core, a
+ * soft halo, a faint ring, a long horizontal streak and a thin four-point
+ * star. White, for an additive sprite tinted by its material.
+ */
+export const flareTexture = (): Texture => {
+  if (flareTex) return flareTex
+  const S = 128
+  const C = S / 2
+  flareTex = make(S, S, (g) => {
+    g.clearRect(0, 0, S, S)
+    const halo = g.createRadialGradient(C, C, 0, C, C, C)
+    halo.addColorStop(0, 'rgba(255,255,255,1)')
+    halo.addColorStop(0.08, 'rgba(255,255,255,0.95)')
+    halo.addColorStop(0.22, 'rgba(255,255,255,0.4)')
+    halo.addColorStop(0.55, 'rgba(255,255,255,0.08)')
+    halo.addColorStop(1, 'rgba(255,255,255,0)')
+    g.fillStyle = halo
+    g.fillRect(0, 0, S, S)
+    // A faint ring, as a real lens throws one.
+    g.beginPath()
+    g.arc(C, C, S * 0.33, 0, Math.PI * 2)
+    g.lineWidth = 2.5
+    g.strokeStyle = 'rgba(255,255,255,0.22)'
+    g.stroke()
+    // The streak (wide) and the star's upright (short).
+    const bar = (w: number, h: number, a: number) => {
+      const s = g.createLinearGradient(C - w / 2, 0, C + w / 2, 0)
+      s.addColorStop(0, 'rgba(255,255,255,0)')
+      s.addColorStop(0.5, `rgba(255,255,255,${a})`)
+      s.addColorStop(1, 'rgba(255,255,255,0)')
+      g.fillStyle = s
+      g.fillRect(C - w / 2, C - h / 2, w, h)
+    }
+    bar(S, 3, 0.9)
+    g.save()
+    g.translate(C, C)
+    g.rotate(Math.PI / 2)
+    g.translate(-C, -C)
+    bar(S * 0.55, 2, 0.6)
+    g.restore()
+  })
+  flareTex.wrapS = flareTex.wrapT = ClampToEdgeWrapping
+  return flareTex
 }
 
 /** Thin ring (telegraph rings, shockwaves). White, additive. */

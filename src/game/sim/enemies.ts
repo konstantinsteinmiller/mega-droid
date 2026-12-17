@@ -393,9 +393,9 @@ export const BURST_SINK = 3.2
  * ─── The Armour Drone and the Repair Drone (Event-Analysis 2.1.3 follow-up) ──
  *
  * Two more Rotor Drones (`kind: 'heli'` underneath, like the Burst Drone):
- * the blue Armour Drone fights like the red one, but its plating TINKs a
- * quick shot off (the charge room's blue lesson, in a fight); any charged shot
- * gets through. The green Repair Drone never attacks: it keeps away from
+ * the blue Armour Drone never attacks (2026-12-15: blue is the game's
+ * shooting dummy, `harmless`), and its plating TINKs a quick shot off (the
+ * charge room's blue lesson); any charged shot gets through. The green Repair Drone never attacks: it keeps away from
  * Flux, and when a drone of its room falls it flies to the wreck and rebuilds
  * it, one every REPAIR_TIME s (`sim/repairDrones.ts`) — take it out first.
  * Never more than one in a room.
@@ -413,7 +413,7 @@ export const CHAMPION_HP = 1.5
 
 export const createEnemy = (
   kind: EnemyKind, level: number, x: number, z: number, room: number,
-  opts: { elite?: boolean; weak?: boolean; small?: boolean; champion?: boolean; element?: Element; theme?: Pick<Theme, 'crate' | 'crateTrim' | 'accent'>; echo?: BossId; colors?: EnemyColors; burst?: boolean; armored?: boolean; repair?: boolean } = {}
+  opts: { elite?: boolean; weak?: boolean; small?: boolean; champion?: boolean; element?: Element; theme?: Pick<Theme, 'crate' | 'crateTrim' | 'accent'>; echo?: BossId; colors?: EnemyColors; burst?: boolean; armored?: boolean; repair?: boolean; harmless?: boolean } = {}
 ): Enemy => {
   const golem = kind === 'golem'
   const burst = kind === 'heli' && !!opts.burst
@@ -473,6 +473,10 @@ export const createEnemy = (
     e.armored = true
     e.nameKey = 'enemy.armorHeli'
   }
+  // (Owner, 2026-12-15) A blue Rotor Drone never attacks, anywhere: blue is
+  // the game's shooting dummy (training drones, Armour Drones). A red one
+  // attacks; a green one only repairs.
+  if (armored || opts.harmless) e.harmless = true
   if (repair) {
     e.repair = true
     e.repairTo = null
@@ -480,6 +484,7 @@ export const createEnemy = (
     e.nameKey = 'enemy.repairHeli'
   }
   if (champion) e.champion = true
+  if (weak) e.weak = true
   if (echo) {
     e.echoOf = echo
     e.nameKey = `boss.${echo}`
@@ -1969,7 +1974,7 @@ const runArchetype = (w: World, e: Enemy, dt: number, d: number): void => {
         const ox = px + Math.cos(e.a) * r
         const oz = pz + Math.sin(e.a) * r
         seek(w, e, ox, oz, def.speed * 0.8, dt)
-        if (canAttack && d < 11) startTele(e, 'swoop', def.tele, false)
+        if (canAttack && d < 11 && !e.harmless) startTele(e, 'swoop', def.tele, false)
       } else if (e.state === 'tele') {
         e.y += (def.fly + 0.7 - e.y) * Math.min(1, dt * 4)
         faceTo(e, px, pz, 8, dt)

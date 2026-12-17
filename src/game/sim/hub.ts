@@ -661,8 +661,8 @@ export class HubMode implements GameMode {
       this.gaussAsleep = true
     }
     s.add(this.gauss.root)
-    // The scrap pup Flux freed in the tutorial (Event-Analysis 2.1.3,
-    // `sim/tutorialLife.ts`): it lives here now, in front of his capsule.
+    // The scrap pup that led Flux through the tutorial (Event-Analysis 2.1.3,
+    // #223, `sim/tutorialLife.ts`): it lives here now, in front of his capsule.
     if (profile.world.seen.includes('pup:rescued')) {
       this.pup = buildScrapPup()
       const l = Math.hypot(FLUX_CAP_AT.x, FLUX_CAP_AT.z) || 1

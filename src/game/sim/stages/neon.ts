@@ -1,7 +1,7 @@
 import { CELL, cellCenter, type NeonBridge, type NeonSwitch, type Terrain } from '../../world/levelGen'
 import { BUTTON_Y } from '../../world/stages/builder'
 import type { Plat } from '../../world/nav'
-import { buildBridge, buildSwitch, NEON_A, NEON_B, type BridgeMesh, type SwitchMesh } from '../../models/stageProps/neon'
+import { buildBridge, buildSwitch, NEON_A, NEON_B, NEON_TIME, type BridgeMesh, type SwitchMesh } from '../../models/stageProps/neon'
 import type { ClimbBody, ClimbHost } from '../climb'
 import type { Shot } from '../world'
 import { segNear } from '../secrets'
@@ -47,6 +47,30 @@ interface BridgeRt {
   lit: boolean
   x: number
   z: number
+  /** The power-on wave's progress (1 = done). */
+  wave: number
+}
+
+/** The power-on wave's run from the emitters to the middle (s). Only a
+ *  look: the deck is solid the moment it lights. */
+const WAVE_S = 0.3
+
+/** Which way bridge `d` crosses (the axis whose two ends meet roofs at its
+ *  height) and which of those ends do (−, +). */
+export const bridgeAxis = (d: NeonBridge, t: Terrain, mapW: number): { alongX: boolean; ends: [boolean, boolean] } => {
+  const roof = (i: number, j: number): boolean => {
+    if (i < 0 || j < 0 || i >= mapW) return false
+    const k = j * mapW + i
+    if (k >= t.floor.length || t.pit[k]) return false
+    return Math.abs(t.floor[k]! - d.y) < 0.6
+  }
+  const any = (n: number, f: (s: number) => boolean): boolean => { for (let s = 0; s < n; s++) if (f(s)) return true; return false }
+  const xm = any(d.d, s => roof(d.i - 1, d.j + s))
+  const xp = any(d.d, s => roof(d.i + d.w, d.j + s))
+  const zm = any(d.w, s => roof(d.i + s, d.j - 1))
+  const zp = any(d.w, s => roof(d.i + s, d.j + d.d))
+  const alongX = +xm + +xp >= +zm + +zp
+  return alongX ? { alongX, ends: [xm, xp] } : { alongX, ends: [zp, zm] }
 }
 
 interface SwitchRt {
@@ -83,12 +107,18 @@ export class NeonFeature implements StageFeature {
       const z0 = d.j * CELL
       const plat: Plat = { x0, z0, x1: x0 + d.w * CELL, z1: z0 + d.d * CELL, top: d.y, dx: 0, dz: 0 }
       nav.plats!.push(plat)
-      const mesh = buildBridge(d.w * CELL, d.d * CELL, d.group === 1 ? NEON_B : NEON_A)
+      // Built along local X; a bridge across Z is turned a quarter (local +X
+      // is then world −Z, so its ends are given +Z first).
+      const ax = bridgeAxis(d, t, host.map.w)
+      const len = (ax.alongX ? d.w : d.d) * CELL
+      const wid = (ax.alongX ? d.d : d.w) * CELL
+      const mesh = buildBridge(len, wid, d.group === 1 ? NEON_B : NEON_A, ax.ends)
       const x = x0 + (d.w * CELL) / 2
       const z = z0 + (d.d * CELL) / 2
       mesh.root.position.set(x, d.y, z)
+      if (!ax.alongX) mesh.root.rotation.y = Math.PI / 2
       host.propParent(x, z).add(mesh.root)
-      this.bridges.push({ def: d, plat, mesh, lit: true, x, z })
+      this.bridges.push({ def: d, plat, mesh, lit: true, x, z, wave: 1 })
       if (d.group !== undefined && !this.group.has(d.room)) this.group.set(d.room, 0)
     }
     for (const d of t.neonSwitches ?? []) {
@@ -118,7 +148,7 @@ export class NeonFeature implements StageFeature {
   update(dt: number, time: number, p: ClimbBody, playing: boolean): void {
     for (const s of this.switches) s.flash = Math.max(0, s.flash - dt)
     if (this.t.blackout) this.blackout(time, p)
-    this.apply(time)
+    this.apply(time, dt)
     for (const c of this.cues) c.update(p, playing)
   }
 
@@ -164,30 +194,51 @@ export class NeonFeature implements StageFeature {
   }
 
   /** Light and solidity of every bridge, and the switches' rings. */
-  private apply(time: number): void {
+  private apply(time: number, dt = 0): void {
+    NEON_TIME.value = time
     for (const b of this.bridges) {
       const d = b.def
       let lit: boolean
       let flicker = false
+      // Lit: the share of the light still to go; dark: how far it has charged.
+      let timer = 1
       if (d.group !== undefined) lit = (this.group.get(d.room) ?? 0) === d.group
       else if (d.pulse) {
         // Out with the blackout; it stutters through the warning's dips.
         lit = !(this.pulse?.out ?? false)
         flicker = !!this.pulse?.warning
+        const spec = this.t.blackout
+        if (spec && this.pulse) {
+          const c = this.pulse.u
+          const light = spec.period - spec.dark
+          timer = c < spec.warn ? (spec.warn - c) / light
+            : c < spec.warn + spec.dark ? (c - spec.warn) / spec.dark
+            : (spec.period - c + spec.warn) / light
+        }
       } else {
         lit = clockLit(d, time)
         flicker = clockFlicker(d, time)
+        const period = d.period ?? 4
+        const on = d.on ?? period / 2
+        const u = ((((time + (d.phase ?? 0)) % period) + period) % period)
+        timer = u < on ? (on - u) / on : (u - on) / (period - on)
       }
       if (lit !== b.lit) {
         b.lit = lit
         b.plat.top = lit ? d.y : -1e4
-        if (lit) this.host.fx.riseRing(b.x, d.y + 0.05, b.z, d.group === 1 ? NEON_B : NEON_A, 0.8, 10)
+        if (lit) {
+          b.wave = 0
+          this.host.fx.riseRing(b.x, d.y + 0.05, b.z, d.group === 1 ? NEON_B : NEON_A, 0.8, 10)
+        }
       }
-      const blink = flicker && Math.sin(time * 45) > 0
-      b.mesh.slab.opacity = lit ? (blink ? 0.12 : 0.55) : 0.04
-      b.mesh.rim.opacity = 1
-      b.mesh.rim.transparent = !lit
-      b.mesh.rim.color.set(d.group === 1 ? NEON_B : NEON_A).multiplyScalar(lit ? (blink ? 0.4 : 1) : 0.25)
+      b.wave = Math.min(1, b.wave + dt / WAVE_S)
+      const u = b.mesh.u
+      u.level.value = lit ? 1 : 0
+      u.timer.value = Math.max(0, Math.min(1, timer))
+      // The stutter, under three dips a second (no strobe).
+      u.glitch.value = flicker ? 0.55 + 0.45 * Math.sin(time * 17) : 0
+      u.wave.value = b.wave
+      b.mesh.lens.color.set(d.group === 1 ? NEON_B : NEON_A).multiplyScalar(lit ? (flicker && Math.sin(time * 17) > 0 ? 0.5 : 1.3) : 0.3)
       if (flicker && Math.sin(time * 45) > 0.97) this.host.sfx('uiClick', b.x, b.z)
     }
     for (const s of this.switches) {

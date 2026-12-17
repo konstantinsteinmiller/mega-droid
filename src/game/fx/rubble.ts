@@ -1,5 +1,5 @@
 import { Color, Group, Mesh, MeshToonMaterial, type BufferGeometry, type Object3D } from 'three'
-import { rock, rbox, paint, paintBy } from '../models/kit'
+import { stone, rbox, paint, paintBy } from '../models/kit'
 import { toonRamp, toonVC, outlineMat } from '../models/toon'
 import { isSolidAt, floorAt, type Nav } from '../world/nav'
 
@@ -37,7 +37,7 @@ const STONE_FRESH = new Color('#bdb6a8')
  *  vertex. */
 export const stoneGeo = (r: number, seed: number): BufferGeometry => {
   const c = new Color()
-  const g = rock(r, seed)
+  const g = stone(r, seed)
   const pos = g.attributes.position!
   let far = 0
   for (let i = 0; i < pos.count; i++) far = Math.max(far, Math.hypot(pos.getX(i), pos.getY(i) / 0.86, pos.getZ(i)))

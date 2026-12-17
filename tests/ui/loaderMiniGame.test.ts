@@ -86,6 +86,33 @@ describe('the loading mini-game', () => {
     expect(s.hp).toBe(g.hpOf(1, 0))
   })
 
+  // Owner, 2026-12-16: left alone, Flux plays by himself.
+  it('no press for AUTO s: Flux charges and fires charged shots on his own, and kills the machine', () => {
+    const m = g as Mini & { auto: (s: S, dt: number) => void }
+    const s = g.M(); s.drop = 0
+    const tick = (n: number) => { for (let i = 0; i < n; i++) { m.auto(s, 0.02); g.step(s, 0.02, 400) } }
+    tick(Math.floor(3 / 0.02) - 2)
+    expect(s.hold).toBe(-1)
+    expect(s.sh).toHaveLength(0)
+    // Charged, then fired: a shot in the air (or already home).
+    tick(30)
+    expect(s.sh.length > 0 || s.die > 0 || s.k > 0).toBe(true)
+    // And on: machine after machine.
+    tick(1000)
+    expect(s.k + s.lap * 6).toBeGreaterThan(2)
+  })
+
+  it('a press takes over from his own charge and starts the idle count over', () => {
+    const m = g as Mini & { auto: (s: S, dt: number) => void }
+    const s = g.M() as S & { idle?: number; who: unknown }
+    for (let i = 0; i < 200; i++) m.auto(s, 0.02)
+    expect(s.who).toBe('a')
+    // The run's own press handler is what clears it; its effect, as the state sees it:
+    s.idle = 0; s.hold = -1; s.who = null
+    for (let i = 0; i < Math.floor(3 / 0.02) - 2; i++) m.auto(s, 0.02)
+    expect(s.hold).toBe(-1)
+  })
+
   describe('run / stop', () => {
     let canvas: HTMLCanvasElement
     beforeEach(() => {

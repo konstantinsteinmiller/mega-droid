@@ -282,8 +282,7 @@ export default {
     'elite': 'Jäljitä eliitti-{target}',
     'supply': 'Tarvikearkut: {n}/{total}',
     'purge': 'Tuhottuja koneita: {n}/{total}',
-    'climb': 'Kiipeä torniin, kukista {boss}',
-    'stage': 'Pääse areenalle, kukista {boss}'
+    'climb': 'Kiipeä torniin, kukista {boss}'
   },
   'mission': {
     'bossDown': '{boss} tuhottu!',
@@ -331,7 +330,7 @@ export default {
   'walk': {
     'spyCam': 'Vakoilukamera ammuttu alas! {n}/{of}',
     'visorUnlocked': 'Vexin punainen visiirimaali avattu!',
-    'pupFreed': 'Vapautit romupennun!',
+    'keysToWalk': 'Paina kävelläksesi',
     'yip': 'Vuh!',
     'finishLessonOn': 'Suorita oppitunti: {weapon}',
     'finishTutorial': 'Suorita ensin opetus',
@@ -1087,6 +1086,7 @@ export default {
     'trap': 'Ansa edessä. Katso ajoitus!',
     'plate': 'Painelaatta. Varpaisillaan!',
     'nextDoor': 'Ne ovat viereisessä huoneessa!',
+    'goOn': 'Jatketaan matkaa!',
     'objective': 'Valmista! Etsi nyt uloskäynti.',
     'exit': 'Kyytimme on täällä!',
     'levelUp': 'Taso nousi! Sinä loistat.',
@@ -1103,6 +1103,10 @@ export default {
     'checklist': 'Opetukset',
     'screen': {
       'block': 'Täydellinen suojaus',
+      'charge': 'Ladattu laukaus',
+      'slide': 'Liukuväistö',
+      'kick': 'Seinäpotkukiipeily',
+      'weapon': 'Kopioitu ase',
     },
     'name': {
       'weapon': 'Aseoppitunti',

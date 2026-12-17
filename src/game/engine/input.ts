@@ -99,6 +99,9 @@ export interface Input {
   joyHomeR: number
   /** True once the player has provided any real input (onboarding, Poki gate). */
   touched: boolean
+  /** A key went down since the input was made (sticky): the coach's "no keys
+   *  yet" card (`Coach.keysAlarm`). */
+  keyed: boolean
   /** Last input device family, for control hints. */
   device: 'touch' | 'mouse'
   /** Desktop: the mouse is captured — movement looks, the left button fires. */
@@ -150,7 +153,7 @@ export const createInput = (): Input => ({
   interactQueued: false, fireKeyQueued: false, beamQueued: false, swipe: 0, pauseQueued: false, mapQueued: false, anyPressed: false,
   joyActive: false, joyOriginX: 0, joyOriginY: 0, joyX: 0, joyY: 0, joyHomeX: 0, joyHomeY: 0, joyHomeR: 0,
   // A phone never captures the mouse: there, a mouse is a finger.
-  touched: false, device: guessDevice(), locked: false, lockRefused: !lockSupported() || touchFirst()
+  touched: false, keyed: false, device: guessDevice(), locked: false, lockRefused: !lockSupported() || touchFirst()
 })
 
 /**
@@ -609,6 +612,7 @@ export const attachInput = (surface: HTMLElement, input: Input, opts: InputOptio
     const tag = (e.target as HTMLElement | null)?.tagName
     if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return
     input.touched = true
+    input.keyed = true
     if (!touchOnly) input.device = 'mouse'
     // Every real key teaches the layout its label (`keyLabels.ts`).
     if (!touchOnly) observeKey(e)

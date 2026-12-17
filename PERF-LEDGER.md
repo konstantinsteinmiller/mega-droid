@@ -441,3 +441,25 @@ waited for the first live frames. Also the beam-in Atlas, hidden at boot, had
 its own material copies that the precompile skipped. Fix: warm-up ends with a
 compile against the screen, and the precompile shows hidden viewmodel props.
 After: zero programs linked after the loader (`--progs` in perf-mission).
+
+## 2026-12-17 — Tutorial regression in 2.6.2: measured, not fixed
+
+The Poki Fit-test fps median is 35 / 36 (2.1.3: 46 / 44). Full data:
+`tutorial-level-perf-data.md`; report: `reports/event-analysis-2.6.2.html`.
+
+- **Rooms drawn:** the tutorial draws 7–10 of its 17 rooms at once (12 in the
+  arena). That is `roomSight`'s terrain lists, which entry 1 marked "not
+  re-measured on a throttled device".
+- **Weak tier:** 100–175 draws, against 47–70 in the 2026-12-04 entries.
+  8–29 fps at 4× CPU with triangles already at ~20 % of desktop, so the frame
+  is bound by draw submission.
+- **New per-frame costs:**
+  - Five lesson screens redraw and upload 1024×640 canvases at 24 Hz, with
+    mipmaps.
+  - The pup is 29 k triangles in 28 meshes (was 6.8 k in 8).
+  - The Scrapper cameo hangs on the scene root, outside the portals.
+  - Three programs compile mid-tutorial.
+- **Open hypotheses**, ranked, each to be A/B'd behind a `?perf=` arm:
+  1. Pure portals in the tutorial.
+  2. Baked screen atlases, a ≤ 4-draw pup, the cameo under its room.
+  3. A quality ladder for every device, targeting 55 fps.

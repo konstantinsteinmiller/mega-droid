@@ -302,8 +302,7 @@ export default {
     'elite': 'Hunt down the elite {target}',
     'supply': 'Supply chests: {n}/{total}',
     'purge': 'Machines destroyed: {n}/{total}',
-    'climb': 'Climb the tower, defeat {boss}',
-    'stage': 'Reach the arena, defeat {boss}'
+    'climb': 'Climb the tower, defeat {boss}'
   },
   'mission': {
     'bossDown': '{boss} destroyed!',
@@ -358,7 +357,7 @@ export default {
   'walk': {
     'spyCam': 'Spy cam down! {n}/{of}',
     'visorUnlocked': 'Vex-red visor paint unlocked!',
-    'pupFreed': 'You freed a scrap pup!',
+    'keysToWalk': 'Press to walk',
     'yip': 'Yip!',
     'finishLessonOn': 'Finish the lesson on {weapon}',
     'finishTutorial': 'Finish the Tutorial first',
@@ -1179,6 +1178,7 @@ export default {
     'trap': 'Trap ahead. Watch the timing!',
     'plate': 'Pressure plate. Tiptoe!',
     'nextDoor': 'They\'re next door!',
+    'goOn': 'Let\'s go on!',
     'objective': 'Done! Now find the exit.',
     'exit': "Our ride's here!",
     'levelUp': "Level up! You're shining.",
@@ -1195,6 +1195,10 @@ export default {
     'checklist': 'Tutorials',
     'screen': {
       'block': 'Perfect block',
+      'charge': 'Charged shot',
+      'slide': 'Slide dodge',
+      'kick': 'Wall-kick climb',
+      'weapon': 'Copied weapon',
     },
     'name': {
       'weapon': 'Weapon Lesson',

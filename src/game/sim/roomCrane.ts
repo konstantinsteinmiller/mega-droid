@@ -65,8 +65,9 @@ export class RoomCrane {
   private readonly idleLoad: Object3D | null
   /** The idle crate was shot down: the hook stays empty. */
   loadBroken = false
-  /** A new crate comes onto the hook CRANE_REFILL s after the last one left
-   *  (the tutorial's cranes: supplies keep coming). Off elsewhere. */
+  /** A new crate comes onto the hook CRANE_REFILL s after the last one left.
+   *  Off on every crane since 2026-12-15 (a crate popping onto an empty hook
+   *  read as bad design); kept for a level that shows where crates come from. */
   refills = false
   private refillT = -1
   private job: Delivery | null = null
@@ -224,9 +225,10 @@ export class RoomCrane {
    */
   deliver(obj: Object3D, x: number, z: number, groundY: number, height: number, onLand?: () => void): void {
     this.parked = false
-    // A refilling crane hands its own crate down (no second one on the hook
-    // after the delivery); any other only hides it while it carries.
-    if (this.refills) this.emptyHook()
+    // The crane hands its own crate down: the hook is empty after the
+    // delivery (2026-12-15: it used to hide its crate while it carried and
+    // show it again after — a crate out of nowhere).
+    this.emptyHook()
     if (this.idleLoad) this.idleLoad.visible = false
     this.job = {
       obj, x, z, groundY, height, onLand, t: 0, from: { u: this.crane.u, v: this.crane.v }, to: this.uv(x, z),

@@ -140,6 +140,11 @@ export type TargetEnemy = Pick<Enemy, 'id' | 'kind' | 'state' | 'x' | 'z' | 'hol
 /** The trail ends this far in front of the boss shutter (m): on the corridor
  *  side, clear of the panel and inside the interact reach. */
 export const BOSS_DOOR_STANDOFF = 1
+
+/** The objective card's line for a mission (`objective.<line>`). A story
+ *  stage (the Blaze Master on) says only whom to beat, as a boss mission
+ *  does: by then a player knows the boss waits in the arena. */
+export const objectiveLine = (template: QuestTemplate): string => (template === 'stage' ? 'boss' : template)
 /** Another candidate must be 15 % nearer than the current pick to take over
  *  (compared squared), so a near-tie cannot flip the trail as the player walks. */
 const TARGET_STICKY = 0.85 * 0.85

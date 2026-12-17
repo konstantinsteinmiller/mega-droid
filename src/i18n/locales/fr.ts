@@ -282,8 +282,7 @@ export default {
     'elite': "Traque le {target} d'élite",
     'supply': 'Coffres de ravitaillement : {n}/{total}',
     'purge': 'Machines détruites : {n}/{total}',
-    'climb': 'Gravis la tour, bats {boss}',
-    'stage': 'Atteins l\'arène, bats {boss}'
+    'climb': 'Gravis la tour, bats {boss}'
   },
   'mission': {
     'bossDown': '{boss} détruit !',
@@ -331,7 +330,7 @@ export default {
   'walk': {
     'spyCam': 'Caméra espion abattue ! {n}/{of}',
     'visorUnlocked': 'Peinture de visière rouge Vex débloquée !',
-    'pupFreed': 'Tu as libéré un chiot de ferraille !',
+    'keysToWalk': 'Appuie pour marcher',
     'yip': 'Ouaf !',
     'finishLessonOn': 'Termine la leçon sur {weapon}',
     'finishTutorial': "Termine d'abord le tutoriel",
@@ -1068,6 +1067,7 @@ export default {
     'trap': 'Piège devant. Attention au timing !',
     'plate': 'Plaque de pression. Sur la pointe des pieds !',
     'nextDoor': 'Ils sont à côté !',
+    'goOn': 'On continue !',
     'objective': 'Fini ! Trouve la sortie.',
     'exit': 'Notre navette est là !',
     'levelUp': 'Nouveau niveau ! Tu brilles.',
@@ -1084,6 +1084,10 @@ export default {
     'checklist': 'Tutoriels',
     'screen': {
       'block': 'Blocage parfait',
+      'charge': 'Tir chargé',
+      'slide': 'Glissade d\'esquive',
+      'kick': 'Escalade par rebond mural',
+      'weapon': 'Arme copiée',
     },
     'name': {
       'weapon': "Leçon d'arme",

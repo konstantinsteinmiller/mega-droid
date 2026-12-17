@@ -1,5 +1,5 @@
 import { Color } from 'three'
-import { RigBuilder, sph, ell, cap, torus, rcone, rbox, rock, pose, nudge, scaleBone, type Rig } from '../kit'
+import { RigBuilder, sph, ell, cap, torus, rcone, rbox, stone, pose, nudge, scaleBone, type Rig } from '../kit'
 
 /**
  * ─── The Lodestone Golem (the Magnet Works' challenge mini-boss) ─────────────
@@ -129,7 +129,7 @@ export const lodestoneGolemParts = (c = LODE_COLORS): RigBuilder => {
   b.part('visor', ell(0.44, 0.12, 0.07), c.visor, { p: [0, 0, 0.02], outline: false })
   b.part('visor', ell(0.34, 0.04, 0.05), c.eye, { p: [0, 0.005, 0.06], glow: true, outline: false })
   // The lodestone ore wedged in its top, a glowing seam through it.
-  b.part('body', rock(0.36, 5), c.ore, { p: [0, 0.6, -0.04] })
+  b.part('body', stone(0.36, 5), c.ore, { p: [0, 0.6, -0.04] })
   b.part('body', ell(0.06, 0.16, 0.3), c.core, { p: [0, 0.74, -0.04], r: [0, 0.4, 0.3], glow: true, outline: false })
   // Its core on its back (the weak spot), in a ringed socket.
   b.part('body', torus(0.21, 0.055, 8, 20), c.iron, { p: [0, 0.06, -0.53] })
@@ -161,7 +161,7 @@ export const lodestoneGolemParts = (c = LODE_COLORS): RigBuilder => {
 
   // ── The scrap cloud (each piece on its own bone) ──
   const scrap: Array<(k: number) => void> = [
-    (k) => b.part(`scrap${k}`, rock(0.17, 9), c.stone),
+    (k) => b.part(`scrap${k}`, stone(0.17, 9), c.stone),
     (k) => {
       b.part(`scrap${k}`, torus(0.15, 0.055, 6, 12), c.rust)
       b.part(`scrap${k}`, rcone(0.07, 0.07, 0.08, 0.02, 8), c.steel, { r: [Math.PI / 2, 0, 0] })

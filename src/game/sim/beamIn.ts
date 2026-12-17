@@ -49,6 +49,14 @@ const CHEST = 1.0
 /** Past this much of the dive the lens is at his head: the body is hidden, or
  *  the near plane would slice through it. */
 const BODY_UNTIL = 0.82
+/** …and whatever the dive's share, never while the lens is this near his
+ *  body's axis (m): a lens the walls had pulled in sat inside his helmet with
+ *  the body still drawn — a screen of dark navy and two orange eyes, held for
+ *  22 s when gameplay stopped mid-dive (playtest 2.5.1, 8a211a9d). */
+export const BODY_CLEAR = 0.75
+/** The lens at (cx, cz) is too near his body at (fx, fz) to draw it (pure). */
+export const lensInBody = (cx: number, cz: number, fx: number, fz: number): boolean =>
+  Math.hypot(cx - fx, cz - fz) < BODY_CLEAR
 
 export interface BeamInPose {
   /** Height over the plate (m). */

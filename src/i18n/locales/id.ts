@@ -282,8 +282,7 @@ export default {
     'elite': 'Buru {target} elit',
     'supply': 'Peti pasokan: {n}/{total}',
     'purge': 'Mesin dihancurkan: {n}/{total}',
-    'climb': 'Panjat menara, kalahkan {boss}',
-    'stage': 'Capai arena, kalahkan {boss}'
+    'climb': 'Panjat menara, kalahkan {boss}'
   },
   'mission': {
     'bossDown': '{boss} hancur!',
@@ -331,7 +330,7 @@ export default {
   'walk': {
     'spyCam': 'Kamera mata-mata jatuh! {n}/{of}',
     'visorUnlocked': 'Cat visor merah Vex terbuka!',
-    'pupFreed': 'Kamu membebaskan anak anjing rongsokan!',
+    'keysToWalk': 'Tekan untuk berjalan',
     'yip': 'Guk!',
     'finishLessonOn': 'Selesaikan pelajaran {weapon}',
     'finishTutorial': 'Selesaikan tutorial dulu',
@@ -1068,6 +1067,7 @@ export default {
     'trap': 'Jebakan di depan. Perhatikan waktunya!',
     'plate': 'Pelat tekan. Jinjit!',
     'nextDoor': 'Mereka di ruangan sebelah!',
+    'goOn': 'Ayo lanjut!',
     'objective': 'Beres! Sekarang cari pintu keluar.',
     'exit': 'Jemputan kita datang!',
     'levelUp': 'Naik level! Kamu bersinar.',
@@ -1084,6 +1084,10 @@ export default {
     'checklist': 'Tutorial',
     'screen': {
       'block': 'Blok sempurna',
+      'charge': 'Tembakan bermuatan',
+      'slide': 'Menghindar dengan meluncur',
+      'kick': 'Memanjat dengan tendangan dinding',
+      'weapon': 'Senjata salinan',
     },
     'name': {
       'weapon': 'Pelajaran Senjata',

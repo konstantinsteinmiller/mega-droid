@@ -53,6 +53,23 @@ describe('a room crane\'s hanging crate', () => {
     expect(c.loadAt()).toBeNull()
   })
 
+  // The owner, 2026-12-15: a supply crate popping back onto the hook out of
+  // nowhere read as bad design. Once a crane's crate is down, it stays down.
+  it('never puts a new crate on its hook: after a supply drop, after a delivery', () => {
+    const dropped = new RoomCrane(makeHost(), spot('crate'), THEMES.scrapyard)
+    let landed = false
+    expect(dropped.dropLoad(8, 6, 0, () => { landed = true })).toBe(true)
+    for (let k = 0; k < 60 * 60; k++) dropped.update(1 / 60, k / 60)
+    expect(landed).toBe(true)
+    expect(dropped.loadAt()).toBeNull()
+    expect(dropped.canDrop).toBe(false)
+    // A delivery (the crate lesson) hands the hook's own crate down: none left on it.
+    const delivering = new RoomCrane(makeHost(), spot('crate'), THEMES.scrapyard)
+    delivering.deliver(new Group(), 8, 6, 0, 1.15)
+    for (let k = 0; k < 60 * 60; k++) delivering.update(1 / 60, k / 60)
+    expect(delivering.loadAt()).toBeNull()
+  })
+
   it('a crane with nothing on its hook has nothing to hit', () => {
     const c = new RoomCrane(makeHost(), spot('none'), THEMES.scrapyard)
     expect(c.loadAt()).toBeNull()

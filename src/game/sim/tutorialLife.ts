@@ -1,14 +1,17 @@
-import { CircleGeometry, ConeGeometry, Group, Mesh, MeshBasicMaterial, MeshLambertMaterial, SphereGeometry, type Scene } from 'three'
+import { AdditiveBlending, CircleGeometry, Color, ConeGeometry, Group, Mesh, MeshBasicMaterial, MeshLambertMaterial, SphereGeometry, Sprite, SpriteMaterial, type Scene } from 'three'
 import type { Particles } from '../fx/particles'
 import { CELL, WALL_H, corridorMouth, type MapData } from '../world/levelGen'
+import { flareTexture } from '../world/textures'
 import type { Nav } from '../world/nav'
 import { floorAt, hasLineOfSight, isSolidAt } from '../world/nav'
 import { staticProp } from '../models/kit'
 import { toonVC, glowVC } from '../models/toon'
 import { cargoPodParts, POD_SMOKE } from '../models/cargoPod'
 import { buildScrapPup, posePup, type PupRig } from '../models/scrapPup'
+import { buildGuideRoute, guideAt, guideProgress, guideTarget, GUIDE_BACK, GUIDE_GREET_AHEAD, GUIDE_GREET_SIT, GUIDE_LEAP_H, GUIDE_ON_WAY, type GuideRoute } from './pupGuide'
 import { createEnemy, wake } from './enemies'
-import type { Enemy, World } from './world'
+import type { Enemy, World, PickupKind } from './world'
+import { ScrapperCameo } from './scrapperCameo'
 import type { Crate } from './objectives'
 import type { AtlasLine } from './atlas'
 import { roomAt } from './lessons'
@@ -23,13 +26,15 @@ import type { EnemyColors } from '../models/enemies'
  *
  *   STALKER  The Scrapper is out there and knows Flux is coming. Rooms 1–4:
  *            distant thuds and falling dust, then a bulge punched into the
- *            salvage bay's wall, then claws through the Shield hall's wall
- *            (Atlas: "It knows we're here.", `warn.stalk`), then its shadow sweeping over
+ *            salvage bay's wall, then (#224) the Scrapper itself in the Shield
+ *            hall, smashing crates by the way out; it turns, looks at Flux,
+ *            scratches its head (Atlas: "It knows we're here.", `warn.stalk`)
+ *            and leaps away over the wall (`sim/scrapperCameo.ts`), then its shadow sweeping over
  *            the Crossing hall with a roar.
- *   WAVES    A lesson's door opening lets a reward out: two or three small red
- *            drones from a vent beside it, one shot each, "DOUBLE!" /
- *            "TRIPLE!" stamped on a quick chain and a fountain of bolts when
- *            the last one falls.
+ *   WAVES    The charge room's door opening lets a reward out: one small red
+ *            drone from a vent beside it, one shot, a fountain of bolts when
+ *            it falls (`WAVE_SIZES`; quick kills of any machines stamp
+ *            "DOUBLE!" / "TRIPLE!").
  *   SPYCAMS  Dr. Vex watches: one tiny spy-cam drone in each of the first five
  *            rooms, perched high, darting away from the crosshair. Each shot
  *            down bursts into bolts; all five (over any number of runs) unlock
@@ -37,10 +42,12 @@ import type { EnemyColors } from '../models/enemies'
  *   POD      Vex's ship drops a burning cargo pod through the salvage bay's
  *            wall in the first seconds: a smoke column and a red beacon seen
  *            from the first rooms, and the flame capsule inside it.
- *   PUP      A scrap pup is shut in the salvage bay's lesson crate: its eyes
- *            peer out, it yips, the crate rattles. The charge that breaks the
- *            crate frees it: it follows Flux, yips at crates, secrets and spy
- *            cams, spins when a machine falls, and lives in the lab after.
+ *   PUP      (#223) A scrap pup waits behind the start pad's door. The ambush
+ *            down and the door open, it runs out to a spot in front of Flux,
+ *            sits a moment, and leads the walk room to room, waiting by every
+ *            shut door, up to the cliff hall, where it leaps the pit and waits
+ *            (`sim/pupGuide.ts`). It yips at crates, secrets and spy cams,
+ *            spins when a machine falls, and lives in the lab after.
  *
  * The mission feeds it (`LifeHost`); everything it owns it builds and disposes.
  */
@@ -57,14 +64,15 @@ export interface LifeHost {
   shake(amount: number): void
   say(line: AtlasLine): void
   addEnemy(e: Enemy): void
-  spawnPickup(kind: 'bolt', value: number, x: number, y: number, z: number): void
+  spawnPickup(kind: PickupKind, value: number, x: number, y: number, z: number): void
   stamp(key: string, x: number, y: number, z: number): void
   toast(key: string, params?: Record<string, string | number>, color?: string): void
   /** The world the machines act in (a drone woken at once). */
   world: World
   crates(): readonly Crate[]
-  /** The salvage bay's lesson crate, once the lesson has one (the pup's cage). */
-  lessonCrate(): Crate | null
+  /** Is door `id` (a map door's id) open far enough to pass? The pup waits
+   *  by a shut one (absent: every door is open). */
+  doorOpen?(id: number): boolean
   /** A profile flag (`profile.world.seen`): read, and set (saved). */
   seen(key: string): boolean
   mark(key: string): void
@@ -74,9 +82,7 @@ export interface LifeHost {
    *  spy cam there perches under it, never in it. */
   craneLow?(room: number): number | null
   /** The playtest rows (`game/playtestLog.ts`), kept out of this module so it
-   *  loads without a window: a scout came out in `room`; a spy cam was caught
-   *  (`n` of five this save). */
-  onScout?(room: number): void
+   *  loads without a window: a spy cam was caught (`n` of five this save). */
   onCamCaught?(n: number): void
 }
 
@@ -84,14 +90,21 @@ export interface LifeHost {
 
 /** The stalker's beats by path index (the room Flux walks into). */
 export const STALK_ROOMS = [1, 2, 3, 4] as const
+/** The landed pod's solid circles in its own frame (x, z, r; m): the hull
+ *  with its splayed fins, and the thrown lid. Flux (0.62 m) stops at the
+ *  hull's mouth about 0.6 m from the capsule, inside its pick-up reach. */
+export const POD_SOLID: ReadonlyArray<readonly [number, number, number]> = [[0, 0.5, 1.2], [1.45, 1.15, 0.6]]
 /** The pod falls this long after landing (s: the ship crosses at 1.2). */
 export const POD_DROP_AT = 3.2
 export const POD_FALL = 1.8
 /** Smoke puffs a second over the pod, and their life (s). */
 const SMOKE_RATE = 7
-/** A reward wave: drones per door (the first two doors: 2, then 3), how far in
- *  from the door's mouth and to its side they burst out (m). */
-export const WAVE_SIZES = [2, 3, 3] as const
+/** A reward wave: drones by the walk's room (path index) whose lesson door
+ *  lets them out, how far in from the door's mouth and to its side they burst
+ *  out (m). (Owner, 2026-12-16: three in every room was repetitive, a reason
+ *  to quit) The start pad's three come from Vex's ship; the charge room lets
+ *  ONE out; no other room has a wave. */
+export const WAVE_SIZES: Readonly<Record<number, number>> = { 1: 1 }
 const WAVE_IN = 2.2
 const WAVE_SIDE = 1.4
 /** The bolt fountain: pickups, each worth this. */
@@ -100,7 +113,9 @@ const FOUNTAIN_V = 2
 /** Spy cams: rooms (path indices), how high they perch (m), how close to the
  *  crosshair (rad) and how near (m) before one darts, its speed (m/s). */
 export const CAM_ROOMS = [0, 1, 2, 3, 4] as const
-const CAM_Y = WALL_H - 0.9
+/** (Owner, 2026-12-15: "hardly spotted by any player") A cam flies low, a
+ *  metre over his eye line, not up under the wall tops (it was WALL_H - 0.9). */
+export const CAM_Y = 2.5
 /** Under a crane, a cam keeps this far below its hanging load (m): the cam's
  *  rotor and body, and a margin. */
 export const CAM_UNDER_CRANE = 0.95
@@ -117,43 +132,89 @@ const CAM_SPEED = 9
  *  looked at could not be caught. */
 export const CAM_DARTS = 2
 export const CAM_DAZED = 3
-/** A cam's red lamp blinks this often (s). */
-export const CAM_BLINK = 1.1
+/** A cam's red lens flare pulses this slowly (s a beat). */
+export const CAM_BLINK = 2.4
+/**
+ * (Owner, 2026-12-15) Where the player cannot miss it: every CAM_SHOW_EVERY s
+ * (the first CAM_SHOW_FIRST s after the cams arrive) a cam Flux is near
+ * leaves its perch for the way on — into the corridor out of its room, or,
+ * where there is none, over the door ledge — and hangs there CAM_SHOW_STAY s,
+ * right where he is going (`camShowSpot`).
+ */
+export const CAM_SHOW_STAY = 5
+export const CAM_SHOW_EVERY = 12
+export const CAM_SHOW_FIRST = 3
+const CAM_SHOW_NEAR = 32
+/** How far in from the room's door wall it hangs over the ledge (m), how
+ *  high (over the lintel), and how fast it climbs and sinks (m/s). */
+const CAM_LEDGE_IN = 1.0
+export const CAM_LEDGE_Y = WALL_H + 0.1
+const CAM_CLIMB = 2.5
 /** A caught cam's bolt piñata. */
 const PINATA_N = 8
 const PINATA_V = 3
 export const SPY_COLORS: EnemyColors = { main: '#1c1a26', deep: '#08060e', accent: '#c8243a', eye: '#ff3048', metal: '#4a1e2a' }
-/** The pup: how far behind and beside Flux it trots (m), its top speed, how
- *  far it may lag before it beams to him, and its sniffing range. */
-const PUP_BEHIND = 1.7
-const PUP_SIDE = 0.9
-const PUP_SPEED = 6.5
-const PUP_LEASH = 9
+/** Where the pup greets him (owner, 2026-12-15, and #223): GUIDE_GREET_AHEAD m
+ *  in front of Flux and PUP_SIDE m to one side, in his view; closer in
+ *  (PUP_NEAR) where the room has no space. On his LEFT first: on the right
+ *  the buster's arm hid it (the browser check, 2026-12-15). */
+export const PUP_AHEAD = GUIDE_GREET_AHEAD
+export const PUP_SIDE = 1.4
+const PUP_NEAR = 2.4
+/** Its top speed (m/s), and the slowest trot. */
+const PUP_SPEED = 7.5
+const PUP_TROT = 2
+/** Its nose's reach (m), for crates and secrets, and for spy cams. */
 const PUP_SNIFF = 7
 const PUP_CAM_SNIFF = 13
 const PUP_YIP_GAP = 2.6
+/** The leading pup: a straight run to a point is over within this (m). */
+const PUP_THERE = 0.25
+/** Fell this far behind Flux along the way (the hidden way skipped rooms):
+ *  it beams in ahead of him. */
+const PUP_LOST = 25
 
-/** (Event-Analysis 2.3.1) Dead air: this long (s) in one room of the walk
- *  with no machine awake near Flux and no kill, and one of Vex's scouts — a
- *  small red one-shot drone — bursts out of a vent in front of him. Never in
- *  the first SCOUT_FROM s, at most SCOUT_MAX a run, SCOUT_GAP apart. A bonus:
- *  no door or lesson waits on it. The Fit test lost 11–19 % in each of the
- *  first four rooms, about a minute each, and least where something fought. */
-export const SCOUT_QUIET = 14
-export const SCOUT_FROM = 10
-export const SCOUT_MAX = 4
-export const SCOUT_GAP = 25
-/** A machine awake this near (m) is no dead air. */
-const SCOUT_BUSY_R = 20
-/** It comes out this far in front of Flux (m), tried from the first. */
-const SCOUT_AHEAD = [6, 4.5, 8, 3.5] as const
-/** …and this far either side of his line (rad). */
-const SCOUT_FAN = [0, 0.45, -0.45, 0.9, -0.9] as const
-
-/** Dead air (pure, tests): seconds of quiet now, from the last value, whether
+/** (2026-12-15: the dead-air scouts are gone — the owner: lead the player on
+ *  instead; the mission's idle nudge counts the quiet, `IDLE_NUDGE`.)
+ *  Dead air (pure, tests): seconds of quiet now, from the last value, whether
  *  anything is going on, and whether Flux changed rooms. */
 export const quietAfter = (quiet: number, dt: number, busy: boolean, newRoom: boolean): number =>
   busy || newRoom ? 0 : quiet + dt
+
+/**
+ * Where the pup trots (pure, tests): PUP_AHEAD m in front of Flux, PUP_SIDE m
+ * to the side it keeps to (`side`: 1 his right, -1 his left) — in his view.
+ * Its own side first, then the other, then the same closer in; `open` says
+ * whether a spot is free floor he can see. Returns the spot and its side.
+ */
+export const pupSpot = (
+  p: { x: number; z: number; yaw: number }, side: number, open: (x: number, z: number) => boolean
+): { x: number; z: number; side: number } => {
+  const fx = -Math.sin(p.yaw)
+  const fz = -Math.cos(p.yaw)
+  const s0 = side < 0 ? -1 : 1
+  const at = (ahead: number, s: number) => ({ x: p.x + fx * ahead - fz * s * PUP_SIDE, z: p.z + fz * ahead + fx * s * PUP_SIDE, side: s })
+  for (const ahead of [PUP_AHEAD, PUP_NEAR]) {
+    for (const s of [s0, -s0]) {
+      const c = at(ahead, s)
+      if (open(c.x, c.z)) return c
+    }
+  }
+  return at(PUP_NEAR * 0.6, s0)
+}
+
+/** The flare's texture; none where there is no 2-D canvas (headless). */
+const lensTexture = (): ReturnType<typeof flareTexture> | null => {
+  try {
+    return typeof document === 'undefined' ? null : flareTexture()
+  } catch {
+    return null
+  }
+}
+
+/** A spy cam's lens flare: red, additive, seen through the haze (no fog). */
+const flareMaterial = (): SpriteMaterial =>
+  new SpriteMaterial({ map: lensTexture(), color: new Color('#ff3a52'), transparent: true, blending: AdditiveBlending, depthWrite: false, toneMapped: false, fog: false })
 
 /** The profile flags. */
 export const PUP_KEY = 'pup:rescued'
@@ -170,19 +231,130 @@ export const KILL_CHAIN_GAP = 2.4
 const CHAIN_BURST_N = 4
 const CHAIN_BURST_V = 2
 
-/** The perch a cam darts to: of the room's high corners, the one farthest
- *  from the line Flux looks along. */
+/** (Owner, 2026-12-14) A cam perches this far in from the walls (m): at
+ *  0.9 m it hugged the wall, dark on a dark wall, and a playtester never saw
+ *  it. */
+export const CAM_INSET = 1.6
+/** …only in the half of its room toward the way out (`aheadPerches`), and it
+ *  darts only to a perch at least this far in front of Flux (m): a cam that
+ *  fled behind him, to the wall he came in by, was never looked at again —
+ *  he walked on to the door (a playtest video, 2026-12-14). */
+export const CAM_AHEAD_MIN = 1.5
+
+/** A cam's perches in a room (x0, z0, x1, z1 in m): the corners and wall
+ *  middles, CAM_INSET in from the walls, of the half of the room ahead of a
+ *  player who comes in at (`ex`, `ez`) and walks along (`ux`, `uz`) to the
+ *  way out — at least three. Pure (tests). */
+export const aheadPerches = (x0: number, z0: number, x1: number, z1: number, ex: number, ez: number, ux: number, uz: number): Array<[number, number]> => {
+  const xs = [x0 + CAM_INSET, (x0 + x1) / 2, x1 - CAM_INSET]
+  const zs = [z0 + CAM_INSET, (z0 + z1) / 2, z1 - CAM_INSET]
+  const all: Array<{ p: [number, number]; d: number }> = []
+  for (let a = 0; a < 3; a++) {
+    for (let b = 0; b < 3; b++) {
+      if (a === 1 && b === 1) continue
+      const p: [number, number] = [xs[a]!, zs[b]!]
+      all.push({ p, d: (p[0] - ex) * ux + (p[1] - ez) * uz })
+    }
+  }
+  all.sort((m, n) => n.d - m.d)
+  const top = all[0]!.d
+  const far = all.filter(c => c.d >= top * 0.5)
+  return (far.length >= 3 ? far : all.slice(0, 3)).map(c => c.p)
+}
+
+/** Where the walk leaves the `k`-th room of `path`: the mouth, on the room's
+ *  wall, of the corridor to the next room (null: the last room). */
+export const wayOut = (map: MapData, path: readonly number[], k: number): [number, number] | null => {
+  const room = path[k]
+  const next = path[k + 1]
+  if (room === undefined || next === undefined) return null
+  const d = map.doors.find(o => (o.from === room && o.to === next) || (o.to === room && o.from === next))
+  if (!d) return null
+  if (d.from !== room) return [(d.i + 0.5) * CELL, (d.j + 0.5) * CELL]
+  const m = corridorMouth(map, d)
+  return [m.x, m.z]
+}
+
+/**
+ * #224: where the Scrapper comes down past the Shield hall's wall (pure,
+ * tests): of room `next`'s floor cells (a cell in from its walls), the one
+ * nearest the aim (`ax`, `az`) that cannot be seen from `eye` (just inside
+ * the hall's way out), so it lands, and goes, behind the walls. Its middle if
+ * none is hidden.
+ */
+export const hiddenLanding = (map: MapData, nav: Nav, next: number, eye: readonly [number, number], ax: number, az: number): [number, number] => {
+  const n = map.rooms[next]!
+  let best: [number, number] = [(n.x0 + n.w / 2) * CELL, (n.z0 + n.h / 2) * CELL]
+  let bd = Infinity
+  for (let i = n.x0 + 1; i < n.x0 + n.w - 1; i++) {
+    for (let j = n.z0 + 1; j < n.z0 + n.h - 1; j++) {
+      const x = (i + 0.5) * CELL
+      const z = (j + 0.5) * CELL
+      if (roomAt(map, x, z) !== next || isSolidAt(nav, x, z) || hasLineOfSight(nav, eye[0], eye[1], x, z)) continue
+      const d = (x - ax) ** 2 + (z - az) ** 2
+      if (d < bd) {
+        bd = d
+        best = [x, z]
+      }
+    }
+  }
+  return best
+}
+
+/**
+ * Where a cam shows itself on the way on (pure, tests): of the walk's room
+ * `k`, its way to the next room. A corridor leaving the room (the start pad's):
+ * a way into it — half its length, at most 1.5 cells — at the cam's height.
+ * Else the door in the room's own wall: over its ledge, CAM_LEDGE_IN in from
+ * the wall, over the lintel. Null at the walk's end.
+ */
+export const camShowSpot = (map: MapData, path: readonly number[], k: number): { x: number; z: number; y: number; corridor: boolean } | null => {
+  const room = path[k]
+  const next = path[k + 1]
+  if (room === undefined || next === undefined) return null
+  const d = map.doors.find(o => (o.from === room && o.to === next) || (o.to === room && o.from === next))
+  if (!d) return null
+  const ax = d.axis === 'x' ? 1 : 0
+  const az = d.axis === 'z' ? 1 : 0
+  if (d.from === room) {
+    const m = corridorMouth(map, d)
+    const dx = (d.i + 0.5) * CELL - m.x
+    const dz = (d.j + 0.5) * CELL - m.z
+    const L = Math.hypot(dx, dz)
+    if (L >= CELL) {
+      const go = Math.min(L * 0.5, CELL * 1.5)
+      return { x: m.x + (dx / L) * go, z: m.z + (dz / L) * go, y: CAM_Y, corridor: true }
+    }
+  }
+  // The door frame (`levelMesh.doorFramePos`), then in toward this room: the
+  // room the corridor leaves is behind the frame (-dir), the one it enters in
+  // front of it (+dir).
+  const fx = (d.i + 0.5) * CELL + ax * d.dir * CELL / 2
+  const fz = (d.j + 0.5) * CELL + az * d.dir * CELL / 2
+  const s = d.to === room ? d.dir : -d.dir
+  return { x: fx + ax * s * CAM_LEDGE_IN, z: fz + az * s * CAM_LEDGE_IN, y: CAM_LEDGE_Y, corridor: false }
+}
+
+/** A cam's leash grown to reach its show spot (pure, tests): a corridor
+ *  visit lies outside its room's rectangle. */
+export const camLeash = (l: readonly [number, number, number, number], x: number, z: number): [number, number, number, number] =>
+  [Math.min(l[0], x - 0.5), Math.min(l[1], z - 0.5), Math.max(l[2], x + 0.5), Math.max(l[3], z + 0.5)]
+
+/** The perch a cam darts to: of the perches in front of Flux (CAM_AHEAD_MIN
+ *  along his look), the one farthest off the line he looks along — never
+ *  one behind him. `at` (it stays, a fair target) when there is none. */
 export const nextPerch = (perches: ReadonlyArray<readonly [number, number]>, at: number, px: number, pz: number, fx: number, fz: number): number => {
   let best = at
-  let bestD = -1
+  let bestA = -1
   for (let k = 0; k < perches.length; k++) {
     if (k === at) continue
     const [x, z] = perches[k]!
     const dx = x - px
     const dz = z - pz
     const along = dx * fx + dz * fz
-    const off = Math.abs(dx * fz - dz * fx) - Math.min(0, along)
-    if (off > bestD) { bestD = off; best = k }
+    if (along < CAM_AHEAD_MIN) continue
+    const off = Math.abs(Math.atan2(dx * fz - dz * fx, along))
+    if (off > bestA) { bestA = off; best = k }
   }
   return best
 }
@@ -204,7 +376,17 @@ export const firstPerch = (perches: ReadonlyArray<readonly [number, number]>, ex
   return best
 }
 
-interface Cam { k: number; e: Enemy; perches: Array<[number, number]>; at: number; to: number; caught: boolean; blink: number; darts: number; dazed: number }
+interface Cam {
+  k: number; e: Enemy; perches: Array<[number, number]>; at: number; to: number; caught: boolean; blink: number; darts: number; dazed: number
+  /** Its perch height; where it shows itself (`camShowSpot`), the clock to
+   *  its next visit there and the time left on it (> 0: going or there). */
+  y: number
+  show: { x: number; z: number; y: number } | null
+  showT: number
+  stay: number
+  /** Its red lens flare. */
+  flare: Sprite | null
+}
 interface Wave { left: Enemy[] }
 
 export class TutorialLife {
@@ -215,20 +397,15 @@ export class TutorialLife {
   private stalked = new Set<number>()
   private beat: { kind: number; t: number; x: number; z: number; nx: number; nz: number } | null = null
   private bulge: Mesh | null = null
-  private claws: Group | null = null
-  private hole: Mesh | null = null
+  private cameo: ScrapperCameo | null = null
   private shadow: Mesh | null = null
   // Waves
   private waves: Wave[] = []
-  private waveN = 0
+  /** The walk's rooms (path indices) whose wave is out. */
+  private readonly waved = new Set<number>()
   /** The kill chain (`KILL_CHAIN_GAP`): its length and its last kill's time. */
   private chain = 0
   private chainAt = -99
-  // Scouts (dead air)
-  private quiet = 0
-  private quietRoom = -2
-  private scouts = 0
-  private scoutAt = -99
   // Spy cams
   private cams: Cam[] = []
   private camsSpawned = false
@@ -236,17 +413,29 @@ export class TutorialLife {
   private pod: Group | null = null
   private beacon: Mesh | null = null
   private podState: 'wait' | 'fall' | 'down' = 'wait'
+  /** The pod's solid circles in the nav (on once it is down). */
+  private podProps: Array<{ x: number; z: number; r: number; active: boolean }> = []
   private smokeAcc = 0
   private podFrom = { x: 0, y: 0, z: 0 }
-  // Pup
+  // Pup (#223: the guide)
   private pup: PupRig | null = null
-  private pupFree = false
-  private cage: Group | null = null
-  private cageCrate: Crate | null = null
+  private readonly route: GuideRoute | null
+  /** 'behind' its door, 'out' to its greeting spot, 'sit' there, 'join' the
+   *  way, 'lead' along it. */
+  private pupMode: 'behind' | 'out' | 'sit' | 'join' | 'lead' = 'behind'
   private pupX = 0
   private pupZ = 0
+  private pupY = 0
   private pupYaw = 0
   private pupSpeed = 0
+  /** Its place on the way (m along), and Flux's. */
+  private pupS = 0
+  private playerS = -1
+  /** Straight-run waypoints (the greeting, the join), and how long it has sat. */
+  private runTo: Array<[number, number]> = []
+  private sitT = 0
+  private sitting = 0
+  private readonly at = { x: 0, z: 0, leap: -1 }
   private spinT = 0
   private yipT = 0
   private tilt = 0
@@ -255,6 +444,23 @@ export class TutorialLife {
   constructor(private readonly h: LifeHost, path: number[], resumed: boolean) {
     this.path = path
     this.buildPod(resumed)
+    this.route = buildGuideRoute(h.map, path)
+    if (this.route) this.buildPup(resumed)
+    this.buildCameo()
+    this.warmFlare()
+  }
+
+  /** The cams spawn on the first live frame, and their flare's program (an
+   *  unfogged sprite) is the only one in the sector nothing else uses: it
+   *  linked as play began, a ~1 s freeze (the browser check, 2026-12-16).
+   *  A hidden twin from the start: the loader's precompile shows hidden
+   *  props for its compile call, so the program links behind the loader. */
+  private warmFlare(): void {
+    const m = flareMaterial()
+    const s = new Sprite(m)
+    s.visible = false
+    this.h.scene.add(s)
+    this.own.push({ dispose: () => { s.removeFromParent(); m.dispose() } })
   }
 
   /** The ids of the machines this owns (none of the walkthrough's to count). */
@@ -275,18 +481,22 @@ export class TutorialLife {
       this.stalked.add(k)
       this.startBeat(k, here)
     }
-    this.stepScout(dt, here, k)
+    // The Scrapper stands by its crates until Flux walks in; past its hall
+    // (a checkpoint farther on) it is not waiting any more.
+    if (this.cameo && !this.cameo.started && k > 3) this.cameo.dispose()
+    if (this.cameo && !this.cameo.started) this.cameo.update(dt, this.h.player.x, this.h.player.z)
     this.stepBeat(dt)
     this.stepCams(dt)
-    this.stepCage(dt)
     this.stepPup(dt)
   }
 
   /** A walkthrough door opened: a lesson's lets a reward wave out. */
   onGatePassed(room: number, steps: readonly string[], door: number): void {
     if (!steps.some(s => s === 'charge' || s === 'crate' || s === 'slide' || s === 'chest')) return
-    if (this.waveN >= WAVE_SIZES.length) return
-    const n = WAVE_SIZES[this.waveN++]!
+    const k = this.path.indexOf(room)
+    const n = WAVE_SIZES[k] ?? 0
+    if (n <= 0 || this.waved.has(k)) return
+    this.waved.add(k)
     const d = this.h.map.doors[door]
     if (!d) return
     const m = corridorMouth(this.h.map, d)
@@ -321,12 +531,11 @@ export class TutorialLife {
   /** A machine fell (`Mission.onEnemyKilled`). */
   onKill(e: Enemy): void {
     // The pup spins for every fall it sees.
-    if (this.pupFree && Math.hypot(e.x - this.pupX, e.z - this.pupZ) < 16) this.spinT = 0.55
+    if (this.pup && Math.hypot(e.x - this.pupX, e.z - this.pupZ) < 16) this.spinT = 0.55
     const cam = this.cams.find(c => c.e === e)
     if (cam && !cam.caught) this.catchCam(cam)
     // The chain: any machine (a spy cam is a catch, not a kill).
     if (!e.spyCam) {
-      this.quiet = 0
       const now = this.t
       this.chain = now - this.chainAt <= KILL_CHAIN_GAP ? this.chain + 1 : 1
       this.chainAt = now
@@ -350,9 +559,10 @@ export class TutorialLife {
     for (const o of this.own) o.dispose()
     this.pup?.dispose()
     this.pod?.removeFromParent()
-    this.cage?.removeFromParent()
-    for (const m of [this.bulge, this.hole, this.shadow]) m?.removeFromParent()
-    this.claws?.removeFromParent()
+    const props = this.h.nav.props
+    for (const p of this.podProps) { const i = props.indexOf(p); if (i >= 0) props.splice(i, 1) }
+    for (const m of [this.bulge, this.shadow]) m?.removeFromParent()
+    this.cameo?.dispose()
   }
 
   // ─── STALKER ──────────────────────────────────────────────────────────────
@@ -365,7 +575,7 @@ export class TutorialLife {
     const z = r.z0 * CELL
     this.beat = { kind: k, t: 0, x, z, nx: 0, nz: 1 }
     if (k === 2) this.buildBulge(x, z)
-    if (k === 3) this.buildClaws(x, z)
+    if (k === 3) this.cameo?.start()
     if (k === 4) this.buildShadow(r.x0 * CELL, r.z0 * CELL, (r.x0 + r.w) * CELL, (r.z0 + r.h) * CELL)
   }
 
@@ -407,25 +617,10 @@ export class TutorialLife {
         break
       }
       case 3: {
-        // Claws stab through the wall, rake, pull back: a hole is left.
-        const c = this.claws
-        if (c) {
-          const out = t < 0.8 ? 0 : t < 0.95 ? (t - 0.8) / 0.15 : t < 1.9 ? 1 : Math.max(0, 1 - (t - 1.9) / 0.4)
-          c.visible = out > 0
-          c.position.z = b.z - 0.9 + out * 1.2
-          c.rotation.z = t > 0.95 && t < 1.9 ? Math.sin((t - 0.95) * 9) * 0.12 : 0
-        }
-        if (at(0.3)) { this.h.sfx('stomp', b.x, b.z); this.h.shake(0.2) }
-        if (at(0.8)) {
-          this.h.sfx('hitHeavy', b.x, b.z)
-          this.h.sfx('explode', b.x, b.z)
-          this.h.shake(0.55)
-          if (this.hole) this.hole.visible = true
-          this.h.fx.sparks(b.x, 2.2, b.z + 0.3, '#ffd27a', 24, 8, 0.2)
-          this.dust(b.x, b.z + 0.8, 22)
-        }
-        if (at(1.2)) this.h.say('warn.stalk')
-        if (t > 2.4) this.beat = null
+        // #224: the Scrapper itself, by the way out (`ScrapperCameo`).
+        const c = this.cameo
+        if (c) c.update(dt, p.x, p.z)
+        if (!c || c.done) this.beat = null
         break
       }
       case 4: {
@@ -469,30 +664,26 @@ export class TutorialLife {
     this.bulge = m
   }
 
-  private buildClaws(x: number, z: number): void {
-    const g = new Group()
-    const mat = new MeshLambertMaterial({ color: '#c9cfda' })
-    this.own.push(mat)
-    for (let k = 0; k < 3; k++) {
-      const c = new Mesh(new ConeGeometry(0.11, 1.3, 6), mat)
-      this.own.push(c.geometry)
-      c.rotation.x = Math.PI / 2
-      c.position.set((k - 1) * 0.36, 0.1 * Math.abs(k - 1), 0)
-      g.add(c)
-    }
-    g.position.set(x - 1.5, 2.2, z - 0.9)
-    g.visible = false
-    this.h.scene.add(g)
-    this.claws = g
-    // The hole left: a dark disc a hand off the wall's face.
-    const hm = new MeshBasicMaterial({ color: '#0b0d14', polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })
-    this.own.push(hm)
-    const hole = new Mesh(new CircleGeometry(0.75, 9), hm)
-    this.own.push(hole.geometry)
-    hole.position.set(x - 1.5, 2.2, z + 0.04)
-    hole.visible = false
-    this.h.scene.add(hole)
-    this.hole = hole
+  /** #224: the Scrapper by the Shield hall's way out (`ScrapperCameo`),
+   *  there from the start; it comes down in the next room's floor nearest its
+   *  aim that cannot be seen from the hall's way out. */
+  private buildCameo(): void {
+    const map = this.h.map
+    const nav = this.h.nav
+    const room = this.path[3]
+    const next = this.path[4]
+    const r = room === undefined ? undefined : map.rooms[room]
+    const exit = wayOut(map, this.path, 3)
+    if (!r || !exit || next === undefined) return
+    const cx = (r.x0 + r.w / 2) * CELL
+    const cz = (r.z0 + r.h / 2) * CELL
+    // Into the room from the way out, along the wall's normal.
+    const dx = cx - exit[0]
+    const dz = cz - exit[1]
+    const [nx, nz] = Math.abs(dx) > Math.abs(dz) ? [Math.sign(dx), 0] : [0, Math.sign(dz)]
+    const eye: [number, number] = [exit[0] + nx * CELL, exit[1] + nz * CELL]
+    const land = (ax: number, az: number) => hiddenLanding(map, nav, next, eye, ax, az)
+    this.cameo = new ScrapperCameo(this.h, exit, nx, nz, cx, cz, land, (x, z) => isSolidAt(nav, x, z), WALL_H)
   }
 
   private buildShadow(x0: number, z0: number, x1: number, z1: number): void {
@@ -506,53 +697,6 @@ export class TutorialLife {
     m.visible = false
     this.h.scene.add(m)
     this.shadow = m
-  }
-
-  // ─── SCOUTS ───────────────────────────────────────────────────────────────
-
-  /** Dead air on the walk: a scout once it has lasted SCOUT_QUIET. */
-  private stepScout(dt: number, here: number, k: number): void {
-    const newRoom = here !== this.quietRoom
-    this.quietRoom = here
-    const p = this.h.player
-    const busy = k < 0 || this.h.enemies.some(e => e.awake && e.state !== 'dead' && !e.spyCam && !e.fixture && !e.sky && !e.offstage &&
-      Math.hypot(e.x - p.x, e.z - p.z) < SCOUT_BUSY_R)
-    this.quiet = quietAfter(this.quiet, dt, busy, newRoom)
-    if (this.quiet < SCOUT_QUIET || this.scouts >= SCOUT_MAX || this.t < SCOUT_FROM || this.t - this.scoutAt < SCOUT_GAP) return
-    const spot = this.scoutSpot(here)
-    if (!spot) { this.quiet = SCOUT_QUIET - 2; return }
-    this.quiet = 0
-    this.scouts++
-    this.scoutAt = this.t
-    const [vx, vz] = spot
-    const fy = Math.max(0, floorAt(this.h.nav, vx, vz))
-    for (let n = 0; n < 8; n++) this.h.fx.emit({ x: vx, y: fy + 2.4, z: vz, vx: (Math.random() - 0.5) * 3, vy: Math.random() * 2, vz: (Math.random() - 0.5) * 3, color: '#8a8f9e', size: 0.6, sizeEnd: 1.4, life: 0.8 })
-    this.h.fx.sparks(vx, fy + 2.4, vz, '#ff5a4a', 12, 6, 0.16)
-    const e = createEnemy('heli', this.h.enemyLevel, vx, vz, here, { weak: true, colors: AMBUSH_COLORS })
-    e.hp = e.maxHp = 1
-    e.bonus = true
-    e.floor = fy
-    e.leash = [vx - 9, vz - 9, vx + 9, vz + 9]
-    this.h.addEnemy(e)
-    wake(this.h.world, e)
-    this.h.sfx('droneArrive', vx, vz)
-    this.h.onScout?.(here)
-  }
-
-  /** A free spot in `room` in front of Flux, in his sight (null: none). */
-  private scoutSpot(room: number): [number, number] | null {
-    const p = this.h.player
-    for (const d of SCOUT_AHEAD) {
-      for (const a of SCOUT_FAN) {
-        const yaw = p.yaw + a
-        const x = p.x - Math.sin(yaw) * d
-        const z = p.z - Math.cos(yaw) * d
-        if (roomAt(this.h.map, x, z) !== room || isSolidAt(this.h.nav, x, z)) continue
-        if (!hasLineOfSight(this.h.nav, p.x, p.z, x, z)) continue
-        return [x, z]
-      }
-    }
-    return null
   }
 
   // ─── WAVES ────────────────────────────────────────────────────────────────
@@ -574,13 +718,7 @@ export class TutorialLife {
       const room = this.path[k]
       const r = room !== undefined ? this.h.map.rooms[room] : undefined
       if (!r) continue
-      const inset = 0.9
-      const x0 = r.x0 * CELL + inset
-      const z0 = r.z0 * CELL + inset
-      const x1 = (r.x0 + r.w) * CELL - inset
-      const z1 = (r.z0 + r.h) * CELL - inset
-      const perches: Array<[number, number]> = [[x0, z0], [x1, z0], [x1, z1], [x0, z1]]
-      // It starts in the corner nearest his line of sight as he comes in:
+      // It starts at the perch nearest his line of sight as he comes in:
       // from the room's door looking in, or (the start pad) from where he
       // lands, the way he faces.
       const d = this.h.map.doors[r.door]
@@ -592,6 +730,13 @@ export class TutorialLife {
       const ix = d ? cx - ex : -Math.sin(s.yaw)
       const iz = d ? cz - ez : -Math.cos(s.yaw)
       const il = Math.hypot(ix, iz) || 1
+      // Its perches: the half of the room toward the way out (the door on to
+      // the next room of the walk), so it is ahead of him all the way there.
+      const out = wayOut(this.h.map, this.path, k)
+      const ox = out ? out[0] - ex : ix
+      const oz = out ? out[1] - ez : iz
+      const ol = Math.hypot(ox, oz) || 1
+      const perches = aheadPerches(r.x0 * CELL, r.z0 * CELL, (r.x0 + r.w) * CELL, (r.z0 + r.h) * CELL, ex, ez, ox / ol, oz / ol)
       const at = firstPerch(perches, ex, ez, ix / il, iz / il)
       const [px, pz] = perches[at]!
       const e = createEnemy('heli', this.h.enemyLevel, px, pz, room!, { weak: true, small: false, colors: SPY_COLORS })
@@ -601,13 +746,49 @@ export class TutorialLife {
       e.spyCam = true
       e.nameKey = 'enemy.spyCam'
       // Under a crane's hanging crate, never through it (a playtest ask).
-      const y = camPerchY(this.h.craneLow?.(room!))
+      const low = this.h.craneLow?.(room!)
+      const y = camPerchY(low)
       e.floor = y - e.def.fly
-      e.hover = [y, y]
       e.leash = [r.x0 * CELL, r.z0 * CELL, (r.x0 + r.w) * CELL, (r.z0 + r.h) * CELL]
       this.h.addEnemy(e)
-      this.cams.push({ k, e, perches, at, to: at, caught: false, blink: k * 0.37, darts: 0, dazed: 0 })
+      // Its visits to the way on: never up into a crane's load either.
+      const sp = camShowSpot(this.h.map, this.path, k)
+      const show = sp ? { x: sp.x, z: sp.z, y: sp.corridor ? y : Math.min(sp.y, low == null ? sp.y : low - CAM_UNDER_CRANE) } : null
+      // Its leash (the room) reaches out to that spot: the start pad's cam
+      // hung at the room's edge, held there by its leash, never in the
+      // corridor (the browser check, 2026-12-15).
+      if (show && e.leash) e.leash = camLeash(e.leash, show.x, show.z)
+      this.cams.push({ k, e, perches, at, to: at, caught: false, blink: k * 0.37, darts: 0, dazed: 0, y, show, showT: CAM_SHOW_FIRST + k * 0.8, stay: 0, flare: this.camFlare() })
     }
+  }
+
+  /** A cam's lens flare: a red additive sprite over its lens, pulsing slowly
+   *  (`poseFlare`), seen across a room and through the haze (no canvas, no
+   *  texture: headless). */
+  private camFlare(): Sprite | null {
+    const m = flareMaterial()
+    const s = new Sprite(m)
+    s.renderOrder = 6
+    this.h.scene.add(s)
+    this.own.push({ dispose: () => { s.removeFromParent(); m.dispose() } })
+    return s
+  }
+
+  /** The flare on the lens (the cam faces Flux): a slow red breath, CAM_BLINK
+   *  s a beat; a quick stutter while it hangs dazed. */
+  private poseFlare(c: Cam): void {
+    const f = c.flare
+    if (!f) return
+    const e = c.e
+    if (c.caught || e.state === 'dead') { f.visible = false; return }
+    f.visible = true
+    const fy = Math.sin(e.yaw)
+    const fz = Math.cos(e.yaw)
+    f.position.set(e.x + fy * 0.46, (e.floor ?? 0) + e.y + 0.04, e.z + fz * 0.46)
+    const beat = 0.5 - 0.5 * Math.cos((this.t + c.k * 0.37) * Math.PI * 2 / CAM_BLINK)
+    const k = c.dazed > 0 ? (Math.floor(this.t * 14) & 1 ? 0.2 : 0.7) : beat
+    f.scale.setScalar(0.75 + 1.05 * k)
+    ;(f.material as SpriteMaterial).opacity = 0.3 + 0.7 * k
   }
 
   private stepCams(dt: number): void {
@@ -616,16 +797,16 @@ export class TutorialLife {
     const fz = -Math.cos(p.yaw)
     for (const c of this.cams) {
       const e = c.e
-      if (c.caught || e.state === 'dead') continue
+      if (c.caught || e.state === 'dead') { this.poseFlare(c); continue }
       // Its lens on him.
       e.yaw = Math.atan2(p.x - e.x, p.z - e.z)
-      // A red lamp blinking on top: a dark cam high in a corner, easy to miss.
-      c.blink -= dt
-      if (c.blink <= 0) {
-        c.blink += CAM_BLINK
-        this.h.fx.emit({ x: e.x, y: (e.floor ?? 0) + e.y + 0.3, z: e.z, vx: 0, vy: 0, vz: 0, color: '#ff3048', size: 0.7, sizeEnd: 0.15, life: 0.4 })
-      }
-      const [tx, tz] = c.perches[c.to]!
+      this.poseFlare(c)
+      const going = c.stay > 0 && !!c.show
+      const [tx, tz] = going ? [c.show!.x, c.show!.z] : c.perches[c.to]!
+      // Up or down to the height it is going to (a perch, a ledge).
+      const wantF = (going ? c.show!.y : c.y) - e.def.fly
+      const f0 = e.floor ?? wantF
+      e.floor = f0 + Math.max(-CAM_CLIMB * dt, Math.min(CAM_CLIMB * dt, wantF - f0))
       const dx = tx - e.x
       const dz = tz - e.z
       const d = Math.hypot(dx, dz)
@@ -635,7 +816,11 @@ export class TutorialLife {
         e.z += (dz / d) * s
         continue
       }
-      c.at = c.to
+      if (going) {
+        // Hanging on the way on: then home to its perch.
+        c.stay -= dt
+        if (c.stay <= 0) { c.stay = 0; c.showT = CAM_SHOW_EVERY }
+      } else c.at = c.to
       // Tired out: it hangs where it is, dazed and sparking, a fair target.
       if (c.dazed > 0) {
         const was = c.dazed
@@ -649,15 +834,29 @@ export class TutorialLife {
         this.h.sfx('fumble', e.x, e.z)
         continue
       }
-      // Looked at, near and in sight: it darts to the corner farthest off his aim.
       const ex = e.x - p.x
       const ez = e.z - p.z
       const dist = Math.hypot(ex, ez)
+      // Now and then, with Flux about, off to show itself on the way on.
+      if (!going && c.show) {
+        if (dist < CAM_SHOW_NEAR) c.showT -= dt
+        if (c.showT <= 0) {
+          c.stay = CAM_SHOW_STAY
+          this.h.sfx('droneHumHi', e.x, e.z)
+          continue
+        }
+      }
+      // Looked at, near and in sight: it darts to the corner farthest off his aim.
       if (dist > CAM_FLEE_NEAR || dist < 0.5) continue
       const cos = (ex * fx + ez * fz) / dist
       if (cos < Math.cos(CAM_FLEE_ANGLE)) continue
       if (!hasLineOfSight(this.h.nav, p.x, p.z, e.x, e.z)) continue
-      c.to = nextPerch(c.perches, c.at, p.x, p.z, fx, fz)
+      const to = nextPerch(c.perches, going ? -1 : c.at, p.x, p.z, fx, fz)
+      // Nowhere ahead of him to go: it holds still, a fair target.
+      if (to < 0 || (!going && to === c.at)) continue
+      c.to = to
+      c.stay = 0
+      c.showT = CAM_SHOW_EVERY
       c.darts++
       this.h.sfx('droneHumHi', e.x, e.z)
     }
@@ -699,6 +898,13 @@ export class TutorialLife {
     g.rotation.y = spec.yaw
     this.h.scene.add(g)
     this.pod = g
+    // (Owner, 2026-12-16: Flux walked right into the hull) Solid once it has
+    // landed: the hull with its fins, and the lid on the floor beside it. The
+    // capsule in its mouth stays in reach (`POD_SOLID`).
+    const cs = Math.cos(spec.yaw)
+    const sn = Math.sin(spec.yaw)
+    this.podProps = POD_SOLID.map(([lx, lz, r]) => ({ x: spec.x + lx * cs + lz * sn, z: spec.z - lx * sn + lz * cs, r, active: resumed }))
+    for (const p of this.podProps) this.h.nav.props.push(p)
     if (resumed) this.podState = 'down'
     else {
       g.visible = false
@@ -727,6 +933,7 @@ export class TutorialLife {
       this.h.fx.emit({ x, y: y + 1.4, z, vx: 0, vy: 0.8, vz: 0, color: '#3a3d46', size: 1.4, sizeEnd: 3.5, life: 2.4 })
       if (u >= 1) {
         this.podState = 'down'
+        for (const p of this.podProps) p.active = true
         g.position.set(spec.x, 0, spec.z)
         g.rotation.set(0, spec.yaw, 0)
         this.h.fx.flash(spec.x, 1.5, spec.z, '#ffb050', 8, 0.35)
@@ -751,121 +958,196 @@ export class TutorialLife {
     }
   }
 
-  // ─── PUP ──────────────────────────────────────────────────────────────────
+  // ─── PUP (#223: the guide) ─────────────────────────────────────────────
 
-  /** The cage: the lesson crate's barred sides with the pup's eyes peering out. */
-  private stepCage(dt: number): void {
-    // (A pup rescued on an earlier run waits in the crate again: every run frees it.)
-    if (this.pupFree) return
-    const c = this.h.lessonCrate()
-    if (!c) return
-    if (!this.cage) this.buildCage(c)
-    if (c.broken) {
-      this.freePup(c)
-      return
-    }
-    // A yip and a rattle now and then while Flux is near.
-    this.yipT -= dt
-    const p = this.h.player
-    const near = Math.hypot(p.x - c.x, p.z - c.z) < 12
-    if (near && this.yipT <= 0) {
-      this.yipT = 2.2 + Math.random() * 1.5
-      this.h.sfx('pipChirp', c.x, c.z)
-      this.h.stamp('walk.yip', c.x, c.y + 1.5, c.z)
-      this.spinT = 0.4
-    }
-    const r = Math.max(0, this.spinT) * 0.25
-    this.spinT -= dt
-    c.mesh.root.rotation.z = Math.sin(this.t * 40) * r
-    if (this.cage) this.cage.rotation.z = c.mesh.root.rotation.z
+  /** The way's point at `s` m along (`this.at`). */
+  private wayAt(s: number): { x: number; z: number; leap: number } {
+    return guideAt(this.route!, s, this.at)
   }
 
-  private buildCage(c: Crate): void {
-    this.cageCrate = c
-    const g = new Group()
-    const bar = new MeshLambertMaterial({ color: '#9aa3b5' })
-    const eye = new MeshBasicMaterial({ color: '#7ff4ff', toneMapped: false })
-    this.own.push(bar, eye)
-    // Bars a hand off both side faces (the crate's are at ±0.575 m), its eyes
-    // between, sunk into the face (never one plane with it).
-    for (const sx of [-1, 1]) {
-      for (let k = 0; k < 4; k++) {
-        const b = new Mesh(new SphereGeometry(1, 6, 4), bar)
-        b.scale.set(0.03, 0.4, 0.03)
-        b.position.set(sx * 0.66, 0.6, -0.33 + k * 0.22)
-        this.own.push(b.geometry)
-        g.add(b)
-      }
-      for (const ez of [-0.09, 0.09]) {
-        const e = new Mesh(new SphereGeometry(0.045, 8, 6), eye)
-        e.position.set(sx * 0.585, 0.72, ez)
-        this.own.push(e.geometry)
-        g.add(e)
-      }
-    }
-    g.position.set(c.x, c.y, c.z)
-    this.h.scene.add(g)
-    this.cage = g
+  private doorOpen(id: number): boolean {
+    return this.h.doorOpen?.(id) ?? true
   }
 
-  private freePup(c: Crate): void {
-    this.cage?.removeFromParent()
-    this.cage = null
-    this.pupFree = true
+  /** Built behind the start pad's door, facing it (a resume: on the way, ahead of him). */
+  private buildPup(resumed: boolean): void {
+    const r = this.route!
     this.pup = buildScrapPup()
-    this.pupX = c.x
-    this.pupZ = c.z
-    this.pup.root.position.set(c.x, c.y, c.z)
     this.h.scene.add(this.pup.root)
-    this.spinT = 0.8
-    this.h.fx.riseRing(c.x, c.y + 0.1, c.z, '#7ff4ff', 0.8, 16)
-    this.h.sfx('pipChirp', c.x, c.z)
-    this.h.toast('walk.pupFreed', {}, '#ffd84a')
-    if (!this.h.seen(PUP_KEY)) this.h.mark(PUP_KEY)
+    this.pupS = r.startS
+    const a = this.wayAt(r.startS)
+    const b = this.wayAt(r.startS - 1)
+    this.pupX = a.x
+    this.pupZ = a.z
+    this.pupYaw = Math.atan2(b.x - a.x, b.z - a.z)
+    this.sitting = 1
+    if (resumed) {
+      this.pupMode = 'lead'
+      this.playerS = -1
+    }
+    this.place(0)
   }
 
   private stepPup(dt: number): void {
-    const r = this.pup
-    if (!r) return
+    const r = this.route
+    if (!this.pup || !r) return
     const p = this.h.player
-    const fx = -Math.sin(p.yaw)
-    const fz = -Math.cos(p.yaw)
-    // Behind him and a little to his right.
-    const tx = p.x - fx * PUP_BEHIND + -fz * PUP_SIDE
-    const tz = p.z - fz * PUP_BEHIND + fx * PUP_SIDE
-    let dx = tx - this.pupX
-    let dz = tz - this.pupZ
-    let d = Math.hypot(dx, dz)
-    const far = Math.hypot(p.x - this.pupX, p.z - this.pupZ)
-    if (far > PUP_LEASH || !hasLineOfSight(this.h.nav, p.x, p.z, this.pupX, this.pupZ) && far > 4) {
-      // Lost behind a wall or left behind: it beams to him.
-      this.pupX = tx
-      this.pupZ = tz
-      this.h.fx.riseRing(tx, Math.max(0, floorAt(this.h.nav, tx, tz)) + 0.1, tz, '#7ff4ff', 0.5, 10)
-      dx = dz = d = 0
+    // Where Flux is along the way: near his last place (the rows of the level
+    // run back and forth), or anywhere once he turns up far from it (#220's
+    // hidden way comes out in the cliff hall).
+    const first = this.playerS < 0
+    let pr = guideProgress(r, p.x, p.z, first ? 0 : this.playerS, first ? Infinity : 30)
+    if (pr.d > GUIDE_ON_WAY) {
+      const far = guideProgress(r, p.x, p.z, 0, Infinity)
+      if (far.d < 3) pr = far
     }
-    const want = d > 0.3 ? Math.min(PUP_SPEED, d * 3) : 0
-    this.pupSpeed += (want - this.pupSpeed) * Math.min(1, dt * 6)
-    if (d > 0.01) {
-      this.pupX += (dx / d) * this.pupSpeed * dt
-      this.pupZ += (dz / d) * this.pupSpeed * dt
+    const onWay = pr.d <= GUIDE_ON_WAY
+    if (onWay || first) this.playerS = pr.s
+    let moving = false
+    let tx = this.pupX
+    let tz = this.pupZ
+    switch (this.pupMode) {
+      case 'behind':
+        // The ambush down, the door opens: out it runs, to a spot in his view.
+        if (this.doorOpen(r.firstDoor)) {
+          const way = this.wayAt(r.pts[0]!.s)
+          const nav = this.h.nav
+          const room = this.path[0]!
+          const open = (x: number, z: number): boolean =>
+            !isSolidAt(nav, x, z) && hasLineOfSight(nav, p.x, p.z, x, z) && roomAt(this.h.map, x, z) === room
+          const spot = pupSpot(p, -1, open)
+          // Back along the corridor to the pad's side of the door, then to the spot.
+          this.runTo = [[way.x, way.z], [spot.x, spot.z]]
+          this.pupMode = 'out'
+          this.h.sfx('pipChirp', this.pupX, this.pupZ)
+          if (!this.h.seen(PUP_KEY)) this.h.mark(PUP_KEY)
+        }
+        break
+      case 'out':
+      case 'join': {
+        const w = this.runTo[0]
+        if (!w) {
+          if (this.pupMode === 'out') {
+            this.pupMode = 'sit'
+            this.sitT = 0
+            this.spinT = 0.8
+            this.h.fx.riseRing(this.pupX, this.pupY + 0.1, this.pupZ, '#7ff4ff', 0.8, 16)
+            this.h.stamp('walk.yip', this.pupX, this.pupY + 0.9, this.pupZ)
+          } else {
+            this.pupMode = 'lead'
+            this.pupS = r.pts[0]!.s
+          }
+          break
+        }
+        moving = this.runToward(w[0], w[1], dt)
+        tx = w[0]
+        tz = w[1]
+        if (!moving) this.runTo.shift()
+        break
+      }
+      case 'sit':
+        // Its greeting: in his view a moment, then it leads (#223: "sits down
+        // there for 1 second and then starts leading").
+        if ((this.sitT += dt) >= GUIDE_GREET_SIT) {
+          const w = this.wayAt(r.pts[0]!.s)
+          this.runTo = [[w.x, w.z]]
+          this.pupMode = 'join'
+        }
+        break
+      case 'lead': {
+        if (this.playerS < 0) this.playerS = 0
+        // A resume, or the hidden way: it beams in ahead of him.
+        if (first || (onWay && this.playerS - this.pupS > PUP_LOST)) {
+          const s = guideTarget(r, this.playerS, this.playerS, (d) => this.doorOpen(d))
+          this.pupS = Math.max(0, s)
+          const a = this.wayAt(this.pupS)
+          this.pupX = a.x
+          this.pupZ = a.z
+          if (!first) this.h.fx.riseRing(a.x, Math.max(0, floorAt(this.h.nav, a.x, a.z)) + 0.1, a.z, '#7ff4ff', 0.5, 10)
+        }
+        const target = guideTarget(r, this.playerS, this.pupS, (d) => this.doorOpen(d))
+        // On ahead to the target; back only when he has fallen well behind it.
+        const ahead = target - this.pupS
+        if (ahead > 0.15 || ahead < -GUIDE_BACK) {
+          const want = Math.min(PUP_SPEED, Math.max(PUP_TROT, Math.abs(ahead) * 2.5))
+          this.pupSpeed += (want - this.pupSpeed) * Math.min(1, dt * 6)
+          const step = Math.min(Math.abs(ahead), this.pupSpeed * dt) * Math.sign(ahead)
+          const from = this.wayAt(this.pupS)
+          const fx0 = from.x
+          const fz0 = from.z
+          this.pupS += step
+          const a = this.wayAt(this.pupS)
+          this.pupX = a.x
+          this.pupZ = a.z
+          tx = a.x + (a.x - fx0) * 10
+          tz = a.z + (a.z - fz0) * 10
+          moving = Math.abs(step) > 1e-4
+        } else {
+          this.pupSpeed += (0 - this.pupSpeed) * Math.min(1, dt * 8)
+        }
+        break
+      }
     }
-    // It faces where it goes, else what caught its nose, else Flux.
+    if (!moving && this.pupMode !== 'out' && this.pupMode !== 'join') this.pupSpeed += (0 - this.pupSpeed) * Math.min(1, dt * 8)
+    // It sits where it waits (behind its door, its greeting, a shut door).
+    this.sitting += ((moving ? 0 : 1) - this.sitting) * Math.min(1, dt * 6)
+    // It faces where it goes; waiting, what caught its nose, else Flux.
     let lx = p.x
     let lz = p.z
-    const sniff = this.sniff()
-    if (sniff) { lx = sniff[0]; lz = sniff[1] }
-    const face = this.pupSpeed > 0.5 ? Math.atan2(dx, dz) : Math.atan2(lx - this.pupX, lz - this.pupZ)
+    if (this.pupMode === 'behind') {
+      const b = this.wayAt(r.startS - 1)
+      lx = b.x
+      lz = b.z
+    } else {
+      const sniff = moving ? null : this.sniff()
+      if (sniff) { lx = sniff[0]; lz = sniff[1] }
+      this.tilt += ((sniff ? 1 : 0) - this.tilt) * Math.min(1, dt * 4)
+    }
+    const face = moving ? Math.atan2(tx - this.pupX, tz - this.pupZ) : Math.atan2(lx - this.pupX, lz - this.pupZ)
     let dy = face - this.pupYaw
     while (dy > Math.PI) dy -= Math.PI * 2
     while (dy < -Math.PI) dy += Math.PI * 2
     this.pupYaw += dy * Math.min(1, dt * 8)
-    this.tilt += ((sniff ? 1 : 0) - this.tilt) * Math.min(1, dt * 4)
     this.spinT -= dt
-    const y = Math.max(0, floorAt(this.h.nav, this.pupX, this.pupZ))
+    this.place(dt)
+  }
+
+  /** A straight run toward (x, z) this step; false once it is there. */
+  private runToward(x: number, z: number, dt: number): boolean {
+    const dx = x - this.pupX
+    const dz = z - this.pupZ
+    const d = Math.hypot(dx, dz)
+    if (d < PUP_THERE) return false
+    const want = Math.min(PUP_SPEED, Math.max(PUP_TROT * 1.5, d * 3))
+    this.pupSpeed += (want - this.pupSpeed) * Math.min(1, dt * 6)
+    const k = Math.min(d, this.pupSpeed * dt) / d
+    this.pupX += dx * k
+    this.pupZ += dz * k
+    return true
+  }
+
+  /** The rig where the pup is: on the floor, or on the cliff's leap arc. */
+  private place(dt: number): void {
+    const r = this.pup!
+    const nav = this.h.nav
+    let y = Math.max(0, floorAt(nav, this.pupX, this.pupZ))
+    if (this.pupMode === 'lead' && this.route) {
+      const a = this.wayAt(this.pupS)
+      if (a.leap >= 0) {
+        // Over the pit: an arc from lip to lip (the floor under it is the pit's).
+        const q = this.route.pts.find(o => o.leap)!
+        const i = this.route.pts.indexOf(q)
+        const b = this.route.pts[i + 1]!
+        const y0 = Math.max(0, floorAt(nav, q.x, q.z))
+        const y1 = Math.max(0, floorAt(nav, b.x, b.z))
+        y = y0 + (y1 - y0) * a.leap + Math.sin(a.leap * Math.PI) * GUIDE_LEAP_H
+      }
+    }
+    this.pupY = y
     r.root.position.set(this.pupX, y, this.pupZ)
     r.root.rotation.y = this.pupYaw
-    posePup(r, this.t, this.pupSpeed, this.spinT > 0 ? 1 - this.spinT / 0.55 : 0, this.tilt)
+    posePup(r, this.t, this.pupSpeed, this.spinT > 0 ? 1 - this.spinT / 0.55 : 0, this.tilt, this.sitting)
+    void dt
   }
 
   /** Something worth a yip near the pup: an intact crate, a secret's panel, a

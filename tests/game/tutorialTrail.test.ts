@@ -158,6 +158,11 @@ describe('the trail in the tutorial walkthrough', () => {
     r.s.goal = { x: 12, z: 16, kind: 'drone' }
     r.step()
     expect(r.last()).toEqual({ enabled: true, target: { x: 12, z: 16 } })
+    // …and the way into its room, from outside it (a playtest video,
+    // 2026-12-14: the start pad cleared, its door open, no chevrons).
+    r.s.goal = { x: 28, z: 13, kind: 'room' }
+    r.step()
+    expect(r.last()).toEqual({ enabled: true, target: { x: 28, z: 13 } })
     // A goal that is not the lesson's subject waits for the lesson.
     r.s.goal = { x: 20, z: 40, kind: 'door' }
     r.step()

@@ -4,6 +4,7 @@ import { afterBoss, fightBoss } from './boss'
 import { hud } from '../../state/hud'
 import { CELL, cellCenter } from '../../world/levelGen'
 import { floorAt } from '../../world/nav'
+import { roomAt } from '../../sim/lessons'
 
 /**
  * ─── Wake-Up Call: the tutorial, then the Scrapper ───────────────────────────
@@ -106,10 +107,18 @@ export function* tutorialRoute(c: Ctx): Task {
       }
       case 'machine': {
         // (A held drone is the cliff hall's: its own step, `crossCliff`.)
-        const e = c.foes().find(x => !x.hold && Math.hypot(x.x - g.x, x.z - g.z) < 3) ?? c.foes().find(x => !x.hold)
+        // Else the goal room's own machines, then one in sight: the bot chased
+        // a far, unseen bonus drone (and a Hardhat rooms off) for 40 s while
+        // the goal's golem walked about (playthroughs, 2026-12-15).
+        const gr = roomAt(m.map, g.x, g.z)
+        const e = c.foes().find(x => !x.hold && Math.hypot(x.x - g.x, x.z - g.z) < 3) ??
+          c.foes({ room: gr }).find(x => !x.hold && !x.bonus) ??
+          c.foes().find(x => !x.hold && !x.bonus && c.sees(x))
         if (!e) {
           const cliff = m.map.terrain?.drawbridges?.[0]
           if (cliff && Math.hypot(cliff.drone.x - g.x, cliff.drone.z - g.z) < 3) yield* c.goto(cellCenter(cliff.i - 1), cliff.drone.z, { tol: 0.8 })
+          // None in sight: on toward the goal, where its machine is.
+          else if (c.dist(g.x, g.z) > 5) yield* c.goto(g.x, g.z, { tol: 4 })
           else yield* c.wait(0.2)
           break
         }

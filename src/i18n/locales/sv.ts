@@ -282,8 +282,7 @@ export default {
     'elite': 'Jaga elit-{target}',
     'supply': 'Förrådskistor: {n}/{total}',
     'purge': 'Förstörda maskiner: {n}/{total}',
-    'climb': 'Klättra upp i tornet, besegra {boss}',
-    'stage': 'Nå arenan, besegra {boss}'
+    'climb': 'Klättra upp i tornet, besegra {boss}'
   },
   'mission': {
     'bossDown': '{boss} förstörd!',
@@ -331,7 +330,7 @@ export default {
   'walk': {
     'spyCam': 'Spionkamera nedskjuten! {n}/{of}',
     'visorUnlocked': 'Vex-röd visirfärg upplåst!',
-    'pupFreed': 'Du befriade en skrotvalp!',
+    'keysToWalk': 'Tryck för att gå',
     'yip': 'Voff!',
     'finishLessonOn': 'Klara lektionen om {weapon}',
     'finishTutorial': 'Klara övningen först',
@@ -1087,6 +1086,7 @@ export default {
     'trap': 'Fälla framför. Tajma rätt!',
     'plate': 'Tryckplatta. Tassa försiktigt!',
     'nextDoor': 'De är i rummet bredvid!',
+    'goOn': 'Vi går vidare!',
     'objective': 'Klart! Hitta nu utgången.',
     'exit': 'Skjutsen är här!',
     'levelUp': 'Ny nivå! Du strålar.',
@@ -1103,6 +1103,10 @@ export default {
     'checklist': 'Övningar',
     'screen': {
       'block': 'Perfekt block',
+      'charge': 'Laddat skott',
+      'slide': 'Glid undan',
+      'kick': 'Väggsparksklättring',
+      'weapon': 'Kopierat vapen',
     },
     'name': {
       'weapon': 'Vapenlektion',

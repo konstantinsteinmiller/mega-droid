@@ -282,8 +282,7 @@ export default {
     'elite': 'Jag den Elite-Gegner: {target}',
     'supply': 'Vorratskisten: {n}/{total}',
     'purge': 'Maschinen zerstört: {n}/{total}',
-    'climb': 'Erklimme den Turm, besiege {boss}',
-    'stage': 'Erreiche die Arena, besiege {boss}'
+    'climb': 'Erklimme den Turm, besiege {boss}'
   },
   'mission': {
     'bossDown': '{boss} zerstört!',
@@ -331,7 +330,7 @@ export default {
   'walk': {
     'spyCam': 'Spionkamera erledigt! {n}/{of}',
     'visorUnlocked': 'Vex-rote Visierlackierung freigeschaltet!',
-    'pupFreed': 'Du hast einen Schrottwelpen befreit!',
+    'keysToWalk': 'Drücken zum Laufen',
     'yip': 'Wuff!',
     'finishLessonOn': 'Schließ die Lektion zu {weapon} ab',
     'finishTutorial': 'Erst das Tutorial abschließen',
@@ -1068,6 +1067,7 @@ export default {
     'trap': 'Falle voraus. Achte aufs Timing!',
     'plate': 'Druckplatte. Auf Zehenspitzen!',
     'nextDoor': 'Die sind nebenan!',
+    'goOn': 'Weiter geht\'s!',
     'objective': 'Erledigt! Jetzt ab zum Ausgang.',
     'exit': 'Unser Taxi ist da!',
     'levelUp': 'Level-Up! Du strahlst ja richtig.',
@@ -1084,6 +1084,10 @@ export default {
     'checklist': 'Tutorials',
     'screen': {
       'block': 'Perfektes Blocken',
+      'charge': 'Ladeschuss',
+      'slide': 'Ausweichen per Rutschen',
+      'kick': 'Wandsprung nach oben',
+      'weapon': 'Kopierte Waffe',
     },
     'name': {
       'weapon': 'Waffen-Lektion',

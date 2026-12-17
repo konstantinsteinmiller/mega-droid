@@ -282,8 +282,7 @@ export default {
     'elite': 'Vystopuj elitního nepřítele: {target}',
     'supply': 'Bedny se zásobami: {n}/{total}',
     'purge': 'Zničené stroje: {n}/{total}',
-    'climb': 'Vyšplhej na věž a poraz bosse: {boss}',
-    'stage': 'Dostaň se do arény a poraz bosse: {boss}'
+    'climb': 'Vyšplhej na věž a poraz bosse: {boss}'
   },
   'mission': {
     'bossDown': '{boss} zničen!',
@@ -331,7 +330,7 @@ export default {
   'walk': {
     'spyCam': 'Špionážní kamera sestřelena! {n}/{of}',
     'visorUnlocked': 'Odemčen nátěr hledí ve Vexově červené!',
-    'pupFreed': 'Osvobodil jsi šrotové štěňátko!',
+    'keysToWalk': 'Stiskni pro chůzi',
     'yip': 'Haf!',
     'finishLessonOn': 'Dokonči lekci: {weapon}',
     'finishTutorial': 'Nejdřív dokonči tutoriál',
@@ -1087,6 +1086,7 @@ export default {
     'trap': 'Past před námi. Pozor na načasování!',
     'plate': 'Nášlapná deska. Po špičkách!',
     'nextDoor': 'Jsou ve vedlejší místnosti!',
+    'goOn': 'Jdeme dál!',
     'objective': 'Hotovo! Teď najdi východ.',
     'exit': 'Odvoz je tady!',
     'levelUp': 'Nová úroveň! Jen záříš.',
@@ -1103,6 +1103,10 @@ export default {
     'checklist': 'Tutoriály',
     'screen': {
       'block': 'Perfektní blok',
+      'charge': 'Nabitý výstřel',
+      'slide': 'Úhyb skluzem',
+      'kick': 'Výstup odrazem od zdi',
+      'weapon': 'Zkopírovaná zbraň',
     },
     'name': {
       'weapon': 'Lekce zbraně',

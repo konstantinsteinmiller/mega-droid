@@ -282,8 +282,7 @@ export default {
     'elite': 'Săn lùng {target} tinh anh',
     'supply': 'Rương tiếp tế: {n}/{total}',
     'purge': 'Máy đã phá hủy: {n}/{total}',
-    'climb': 'Leo tháp, đánh bại {boss}',
-    'stage': 'Đến đấu trường, đánh bại {boss}'
+    'climb': 'Leo tháp, đánh bại {boss}'
   },
   'mission': {
     'bossDown': '{boss} đã bị tiêu diệt!',
@@ -331,7 +330,7 @@ export default {
   'walk': {
     'spyCam': 'Đã hạ camera do thám! {n}/{of}',
     'visorUnlocked': 'Đã mở khóa sơn kính mũ đỏ Vex!',
-    'pupFreed': 'Bạn đã giải cứu một chú cún phế liệu!',
+    'keysToWalk': 'Nhấn để đi',
     'yip': 'Gâu!',
     'finishLessonOn': 'Hoàn thành bài học về {weapon}',
     'finishTutorial': 'Hãy hoàn thành hướng dẫn trước',
@@ -1068,6 +1067,7 @@ export default {
     'trap': 'Bẫy phía trước. Canh thời điểm!',
     'plate': 'Tấm áp lực. Nhón chân!',
     'nextDoor': 'Chúng ở phòng bên cạnh!',
+    'goOn': 'Đi tiếp thôi!',
     'objective': 'Xong! Giờ tìm lối ra.',
     'exit': 'Xe đón tới rồi!',
     'levelUp': 'Lên cấp! Cậu đang tỏa sáng.',
@@ -1084,6 +1084,10 @@ export default {
     'checklist': 'Hướng Dẫn',
     'screen': {
       'block': 'Chặn hoàn hảo',
+      'charge': 'Phát tụ lực',
+      'slide': 'Trượt né',
+      'kick': 'Leo tường bằng cú đá',
+      'weapon': 'Vũ khí sao chép',
     },
     'name': {
       'weapon': 'Bài Học Vũ Khí',

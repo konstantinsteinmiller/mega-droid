@@ -282,8 +282,7 @@ export default {
     'elite': 'Wytrop elitarnego wroga: {target}',
     'supply': 'Skrzynie z zaopatrzeniem: {n}/{total}',
     'purge': 'Zniszczone maszyny: {n}/{total}',
-    'climb': 'Wespnij się na wieżę i pokonaj bossa: {boss}',
-    'stage': 'Dotrzyj na arenę i pokonaj bossa: {boss}'
+    'climb': 'Wespnij się na wieżę i pokonaj bossa: {boss}'
   },
   'mission': {
     'bossDown': '{boss} zniszczony!',
@@ -331,7 +330,7 @@ export default {
   'walk': {
     'spyCam': 'Kamera szpiegowska zestrzelona! {n}/{of}',
     'visorUnlocked': 'Odblokowano malowanie wizjera w czerwieni Vexa!',
-    'pupFreed': 'Uwolniłeś złomowego szczeniaka!',
+    'keysToWalk': 'Naciśnij, aby chodzić',
     'yip': 'Hau!',
     'finishLessonOn': 'Ukończ lekcję: {weapon}',
     'finishTutorial': 'Najpierw ukończ samouczek',
@@ -1068,6 +1067,7 @@ export default {
     'trap': 'Pułapka przed nami. Uważaj na timing!',
     'plate': 'Płyta naciskowa. Na paluszkach!',
     'nextDoor': 'Są za drzwiami obok!',
+    'goOn': 'Idziemy dalej!',
     'objective': 'Gotowe! Teraz znajdź wyjście.',
     'exit': 'Transport już jest!',
     'levelUp': 'Nowy poziom! Aż błyszczysz.',
@@ -1084,6 +1084,10 @@ export default {
     'checklist': 'Samouczki',
     'screen': {
       'block': 'Idealny blok',
+      'charge': 'Strzał naładowany',
+      'slide': 'Unik ślizgiem',
+      'kick': 'Wspinaczka z odbicia od ściany',
+      'weapon': 'Skopiowana broń',
     },
     'name': {
       'weapon': 'Lekcja broni',

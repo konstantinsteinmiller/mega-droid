@@ -19,6 +19,7 @@ import { SECTOR_BY_ID } from '@/game/data/regions'
 import { flow } from '@/game/flow'
 import { bossPortrait } from '@/game/models/portrait'
 import ObjectiveTracker from '@/components/hud/ObjectiveTracker.vue'
+import { objectiveLine } from '@/game/sim/objectives'
 
 // The tracker reads the current quest off the flow and asks the portrait
 // module for a picture; both are reduced to what it touches.
@@ -36,7 +37,7 @@ const tracker = () => mount(ObjectiveTracker, { global: { plugins: [i18n()] } })
 
 const objectiveFor = (q: Quest) => {
   flow.quest = q
-  hud.objectiveKey = `objective.${q.template}`
+  hud.objectiveKey = `objective.${objectiveLine(q.template)}`
   hud.objectiveParams = { n: 0, total: q.count, target: q.target ? `enemyPlural.${q.target}` : '' }
   hud.objectiveDone = false
 }
@@ -58,11 +59,13 @@ describe('the objective names the sector\'s boss', () => {
     expect(tracker().get('.obj-text').text()).toBe('Defeat Scrapper')
   })
 
-  it('every sector\'s story mission names its own master', () => {
+  it('every sector\'s story mission names its own master, and only that (no "reach the arena")', () => {
     objectiveFor(storyQuest(SECTOR_BY_ID.blaze, 5, 0))
-    expect(tracker().get('.obj-text').text()).toBe('Reach the arena, defeat Blaze Master')
+    expect(tracker().get('.obj-text').text()).toBe('Defeat Blaze Master')
+    objectiveFor(storyQuest(SECTOR_BY_ID.neon, 5, 0))
+    expect(tracker().get('.obj-text').text()).toBe('Defeat Neon Master')
     objectiveFor(storyQuest(SECTOR_BY_ID.fortress, 5, 0))
-    expect(tracker().get('.obj-text').text()).toBe('Reach the arena, defeat Dr. Vex Mk-I')
+    expect(tracker().get('.obj-text').text()).toBe('Defeat Dr. Vex Mk-I')
   })
 
   it('the tutorial says it the same way', () => {

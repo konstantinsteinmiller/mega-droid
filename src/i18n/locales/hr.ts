@@ -282,8 +282,7 @@ export default {
     'elite': 'Ulovi elitnog neprijatelja: {target}',
     'supply': 'Sanduci sa zalihama: {n}/{total}',
     'purge': 'Uništeni strojevi: {n}/{total}',
-    'climb': 'Popni se na toranj i pobijedi bossa: {boss}',
-    'stage': 'Dođi do arene i pobijedi bossa: {boss}'
+    'climb': 'Popni se na toranj i pobijedi bossa: {boss}'
   },
   'mission': {
     'bossDown': '{boss} uništen!',
@@ -331,7 +330,7 @@ export default {
   'walk': {
     'spyCam': 'Špijunska kamera oborena! {n}/{of}',
     'visorUnlocked': 'Otključana boja vizira u Vexovoj crvenoj!',
-    'pupFreed': 'Oslobodio si psića od otpada!',
+    'keysToWalk': 'Pritisni za hodanje',
     'yip': 'Vau!',
     'finishLessonOn': 'Završi lekciju: {weapon}',
     'finishTutorial': 'Najprije završi vodič',
@@ -1087,6 +1086,7 @@ export default {
     'trap': 'Zamka ispred. Pazi na tajming!',
     'plate': 'Ploča na pritisak. Na prstima!',
     'nextDoor': 'U susjednoj su sobi!',
+    'goOn': 'Idemo dalje!',
     'objective': 'Gotovo! Sad pronađi izlaz.',
     'exit': 'Prijevoz je stigao!',
     'levelUp': 'Nova razina! Sav sjajiš.',
@@ -1103,6 +1103,10 @@ export default {
     'checklist': 'Vodiči',
     'screen': {
       'block': 'Savršeni blok',
+      'charge': 'Nabijeni hitac',
+      'slide': 'Izmicanje klizanjem',
+      'kick': 'Penjanje odrazom od zida',
+      'weapon': 'Kopirano oružje',
     },
     'name': {
       'weapon': 'Lekcija oružja',

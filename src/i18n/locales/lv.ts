@@ -282,8 +282,7 @@ export default {
     'elite': 'Izseko elites ienaidnieku: {target}',
     'supply': 'Krājumu lādes: {n}/{total}',
     'purge': 'Iznīcinātas mašīnas: {n}/{total}',
-    'climb': 'Uzkāp tornī un uzveic bosu: {boss}',
-    'stage': 'Sasniedz arēnu un uzveic bosu: {boss}'
+    'climb': 'Uzkāp tornī un uzveic bosu: {boss}'
   },
   'mission': {
     'bossDown': '{boss} iznīcināts!',
@@ -331,7 +330,7 @@ export default {
   'walk': {
     'spyCam': 'Spiegu kamera notriekta! {n}/{of}',
     'visorUnlocked': 'Atbloķēta Veksa sarkanā vizieru krāsa!',
-    'pupFreed': 'Tu atbrīvoji metāllūžņu kucēnu!',
+    'keysToWalk': 'Spied, lai ietu',
     'yip': 'Vau!',
     'finishLessonOn': 'Pabeidz nodarbību: {weapon}',
     'finishTutorial': 'Vispirms pabeidz apmācību',
@@ -1087,6 +1086,7 @@ export default {
     'trap': 'Priekšā slazds. Seko laikam!',
     'plate': 'Spiediena plāksne. Uz pirkstgaliem!',
     'nextDoor': 'Viņi ir blakus telpā!',
+    'goOn': 'Ejam tālāk!',
     'objective': 'Gatavs! Tagad atrodi izeju.',
     'exit': 'Mūsu transports ir klāt!',
     'levelUp': 'Jauns līmenis! Tu mirdzi.',
@@ -1103,6 +1103,10 @@ export default {
     'checklist': 'Apmācības',
     'screen': {
       'block': 'Ideāls bloks',
+      'charge': 'Uzlādēts šāviens',
+      'slide': 'Izvairīšanās slīdot',
+      'kick': 'Kāpšana ar atsitienu no sienas',
+      'weapon': 'Nokopēts ierocis',
     },
     'name': {
       'weapon': 'Ieroča nodarbība',

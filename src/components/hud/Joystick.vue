@@ -8,7 +8,7 @@
     //- old faint ring went unnoticed and players tapped the world to walk).
     //- A press anywhere on the left brings it under the thumb; let go, it
     //- glides home.
-    div.joy-base(ref="base" v-show="resting" :class="{ demo: demoMove }")
+    div.joy-base(ref="base" v-show="resting" :class="{ demo: demoMove, alarm: moveAlarm }")
       div.joy-knob(ref="knob")
 </template>
 
@@ -72,12 +72,14 @@ onMounted(() => {
       b.classList.toggle('live', shown)
     }
     if (!shown) {
-      // At rest: home, the knob centred.
-      b.style.transform = `translate(${input.joyHomeX}px, ${input.joyHomeY}px)`
+      // At rest: home, the knob centred. The `translate` property, not
+      // `transform`: the movement alarm grows the stick with `scale`, which
+      // would scale a `transform` translation too and throw it off its spot.
+      b.style.translate = `${input.joyHomeX}px ${input.joyHomeY}px`
       k.style.transform = ''
       return
     }
-    b.style.transform = `translate(${input.joyOriginX}px, ${input.joyOriginY}px)`
+    b.style.translate = `${input.joyOriginX}px ${input.joyOriginY}px`
     const m = Math.min(1, Math.hypot(input.joyX, input.joyY))
     const a = Math.atan2(input.joyY, input.joyX)
     k.style.transform = `translate(${Math.cos(a) * m * 100}%, ${Math.sin(a) * m * 100}%)`
@@ -93,9 +95,47 @@ onUnmounted(() => {
 })
 /** A lesson hologram walks (the gap's): the stick's resting ring lights gold. */
 const demoMove = computed(() => hud.holoAct === 'move' && hud.holoDown)
+/** Nobody has walked yet (`coach.ts`, the movement alarm): the stick flares. */
+const moveAlarm = computed(() => hud.hints.some(h => h.id === 'move' && h.alarm))
 </script>
 
 <style scoped lang="sass">
+// The movement alarm: the resting stick at full strength, jumping a third
+// bigger in a gold aura every 1.1 s (in step with the move glyph over it).
+// `scale` grows it in place: the ticker places it with `translate`, which
+// applies after the scale.
+.joy-base.alarm
+  opacity: 1 !important
+  border-color: #ffd84a
+  animation: joy-alarm 1.1s cubic-bezier(0.2, 1.5, 0.4, 1) infinite
+  &::after
+    content: ''
+    position: absolute
+    inset: -12px
+    border-radius: 50%
+    border: 5px solid #ffd84a
+    box-shadow: 0 0 30px 8px rgba(255, 196, 60, 0.85)
+    animation: joy-alarm-aura 1.1s ease-out infinite
+    pointer-events: none
+@keyframes joy-alarm
+  0%, 45%, 100%
+    scale: 1
+    box-shadow: 0 0 14px rgba(255, 216, 74, 0.6), inset 0 0 12px rgba(255, 216, 74, 0.4)
+  16%
+    scale: 1.32
+    box-shadow: 0 0 0 6px #ffd84a, 0 0 44px 14px rgba(255, 170, 40, 0.95), inset 0 0 22px rgba(255, 216, 74, 0.8)
+@keyframes joy-alarm-aura
+  0%
+    transform: scale(0.8)
+    opacity: 1
+  55%, 100%
+    transform: scale(1.45)
+    opacity: 0
+@media (prefers-reduced-motion: reduce)
+  .joy-base.alarm, .joy-base.alarm::after
+    animation: none
+  .joy-base.alarm
+    box-shadow: 0 0 0 6px #ffd84a, 0 0 40px 12px rgba(255, 170, 40, 0.9)
 .joy-base.demo
   box-shadow: 0 0 0 4px #ffd84a, 0 0 20px rgba(255, 216, 74, 0.9)
   opacity: 1 !important
@@ -127,8 +167,8 @@ const demoMove = computed(() => hud.holoAct === 'move' && hud.holoDown)
   box-shadow: 0 0 18px rgba(80, 200, 255, 0.25), inset 0 0 12px rgba(80, 200, 255, 0.25)
   // Half transparent at rest; solid under the thumb. Home again with a glide.
   opacity: 0.5
-  transition: opacity 0.12s, transform 0.18s ease-out
-  will-change: transform
+  transition: opacity 0.12s, translate 0.18s ease-out
+  will-change: translate
   &.live
     opacity: 0.95
     transition: opacity 0.12s

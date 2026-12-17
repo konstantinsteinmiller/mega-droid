@@ -282,8 +282,7 @@ export default {
     'elite': 'Caça o {target} de elite',
     'supply': 'Baús de mantimentos: {n}/{total}',
     'purge': 'Máquinas destruídas: {n}/{total}',
-    'climb': 'Sobe a torre e derrota o {boss}',
-    'stage': 'Chega à arena e derrota o {boss}'
+    'climb': 'Sobe a torre e derrota o {boss}'
   },
   'mission': {
     'bossDown': '{boss} destruído!',
@@ -331,7 +330,7 @@ export default {
   'walk': {
     'spyCam': 'Câmara espiã abatida! {n}/{of}',
     'visorUnlocked': 'Pintura de viseira vermelho Vex desbloqueada!',
-    'pupFreed': 'Libertaste um cachorro de sucata!',
+    'keysToWalk': 'Prime para andar',
     'yip': 'Ão!',
     'finishLessonOn': 'Termina a lição de {weapon}',
     'finishTutorial': 'Termina primeiro o tutorial',
@@ -1087,6 +1086,7 @@ export default {
     'trap': 'Armadilha à frente. Atenção ao tempo!',
     'plate': 'Placa de pressão. Pé ante pé!',
     'nextDoor': 'Estão na sala ao lado!',
+    'goOn': 'Vamos em frente!',
     'objective': 'Feito! Agora procura a saída.',
     'exit': 'A nossa boleia chegou!',
     'levelUp': 'Subiste de nível! Estás a brilhar.',
@@ -1103,6 +1103,10 @@ export default {
     'checklist': 'Tutoriais',
     'screen': {
       'block': 'Bloqueio perfeito',
+      'charge': 'Tiro carregado',
+      'slide': 'Deslize para esquivar',
+      'kick': 'Escalada com pontapé na parede',
+      'weapon': 'Arma copiada',
     },
     'name': {
       'weapon': 'Lição de Arma',

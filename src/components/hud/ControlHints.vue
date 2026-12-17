@@ -5,15 +5,27 @@
       div.capture(v-if="hud.pointerFree" role="img" :aria-label="t('tips.capture')")
         span.capture-ring
         InputGlyph(kind="mouse" button="left" :click="true" :no-key="true")
+    //- Desktop, the mouse turned the view but no key pressed (coach.ts,
+    //- KEYS_ALARM_AFTER): the movement keys, big, in the player's own letters.
+    Transition(name="keys")
+      div.keys-alarm(v-if="hud.keysAlarm && !hud.pointerFree" role="img" :aria-label="t('tips.moveKeys', keyAriaParams(t, 'tips.spaceKey'))")
+        div.keys-row
+          KeyCap(code="KeyW")
+        div.keys-row
+          KeyCap(code="KeyA")
+          KeyCap(code="KeyS")
+          KeyCap(code="KeyD")
+        div.keys-label {{ t('walk.keysToWalk') }}
     TransitionGroup(name="hint" tag="div" class="spots")
       div.hint(
         v-for="h in spots"
         :key="`${h.id}-${h.family}`"
-        :class="[h.id, h.family, { ok: approving[h.id], done: h.done }]"
+        :class="[h.id, h.family, { ok: approving[h.id], done: h.done, alarm: h.alarm }]"
         role="img"
         :aria-label="ariaOf(h)"
       )
         div.glyph-box
+          span.alarm-aura(v-if="h.alarm")
           InputGlyph(v-bind="glyph(h)")
           span.approve(v-if="approving[h.id]" :key="h.flash")
           GameIcon.act(v-if="ACTION[h.id]" :name="ACTION[h.id]")
@@ -47,6 +59,7 @@ import { useI18n } from 'vue-i18n'
 import { hud } from '@/game/state/hud'
 import type { HintId, HintView, InputFamily } from '@/game/sim/coach'
 import InputGlyph from './InputGlyph.vue'
+import KeyCap from './KeyCap.vue'
 import GameIcon from '@/components/icons/GameIcon.vue'
 import { keyAriaParams } from './keyAria'
 import { stage, coachHushed } from './hudLayout'
@@ -155,6 +168,41 @@ watch(() => hud.hints, (hints) => {
 </script>
 
 <style scoped lang="sass">
+// The keys card: W over A S D, big, in the middle of the view, breathing.
+.keys-alarm
+  position: absolute
+  left: 50%
+  top: 50%
+  transform: translate(-50%, -50%)
+  display: flex
+  flex-direction: column
+  align-items: center
+  gap: 0.12em
+  font-size: clamp(56px, 11vh, 104px)
+  pointer-events: none
+  filter: drop-shadow(0 0 18px rgba(0, 0, 0, 0.75))
+  animation: keys-breathe 1.2s ease-in-out infinite
+.keys-row
+  display: flex
+  gap: 0.12em
+.keys-label
+  margin-top: 0.12em
+  font-family: var(--font-ui)
+  font-weight: 700
+  font-size: 0.34em
+  color: var(--ui-cyan-hi)
+  text-align: center
+  text-shadow: 0 2px 6px rgba(0, 0, 0, 0.85)
+  white-space: nowrap
+@keyframes keys-breathe
+  0%, 100%
+    transform: translate(-50%, -50%) scale(1)
+  50%
+    transform: translate(-50%, -50%) scale(1.06)
+.keys-enter-active, .keys-leave-active
+  transition: opacity 0.25s ease
+.keys-enter-from, .keys-leave-to
+  opacity: 0
 .coach
   position: absolute
   inset: 0
@@ -314,6 +362,42 @@ watch(() => hud.hints, (hints) => {
   to
     transform: scale(1.3)
     opacity: 0
+// The movement alarm (`coach.ts`, MOVE_ALARM_AFTER): nobody has walked yet.
+// A short, hard bloom every 1.1 s — the glyph jumps a third bigger in a gold
+// aura and settles — so it is caught even from the corner of the eye. Uses
+// `scale`, which stacks on the enter/approve `transform`s and the touch
+// glyph's centring `translate`.
+.hint.alarm
+  z-index: 2
+  .glyph-box
+    animation: alarm-grow 1.1s cubic-bezier(0.2, 1.5, 0.4, 1) infinite
+.alarm-aura
+  position: absolute
+  // A circle on any glyph box (the touch ∞ is wide), centred on it.
+  left: 50%
+  top: 50%
+  width: 140%
+  aspect-ratio: 1
+  translate: -50% -50%
+  border-radius: 50%
+  background: radial-gradient(circle, rgba(255, 216, 74, 0.75) 0%, rgba(255, 170, 40, 0.4) 45%, rgba(255, 170, 40, 0) 70%)
+  box-shadow: 0 0 0 5px #ffd84a, 0 0 34px 10px rgba(255, 196, 60, 0.85)
+  animation: alarm-aura 1.1s ease-out infinite
+  z-index: -1
+@keyframes alarm-grow
+  0%, 45%, 100%
+    scale: 1
+    filter: drop-shadow(0 0 6px rgba(255, 216, 74, 0.7))
+  16%
+    scale: 1.34
+    filter: drop-shadow(0 0 16px #ffd84a) drop-shadow(0 0 34px rgba(255, 170, 40, 0.95))
+@keyframes alarm-aura
+  0%
+    transform: scale(0.6)
+    opacity: 1
+  55%, 100%
+    transform: scale(1.35)
+    opacity: 0
 @keyframes urgent-bob
   0%, 100%
     transform: scale(1)
@@ -421,6 +505,9 @@ watch(() => hud.hints, (hints) => {
     opacity: 0
     border-color: #7ff4ff
 @media (prefers-reduced-motion: reduce)
-  .ok .glyph-box, .approve, .floor, .parry-ring, .check, .capture-ring, .urgent-halo, .card.urgent .glyph-box
+  .ok .glyph-box, .approve, .floor, .parry-ring, .check, .capture-ring, .urgent-halo, .card.urgent .glyph-box, .hint.alarm .glyph-box, .alarm-aura, .keys-alarm
     animation: none
+  // Still unmissable without motion: a steady gold glow.
+  .hint.alarm .glyph-box
+    filter: drop-shadow(0 0 16px #ffd84a) drop-shadow(0 0 30px rgba(255, 170, 40, 0.9))
 </style>

@@ -8,9 +8,12 @@
    hat, hornet rotor, mole driller, guardroid, crate golem, loop. index.html's splash and the in-app
    loaders (LoaderMiniGame.vue) share it through window.mdMini; the state
    lives there, so a hand-over continues the fight (and a held charge). run(canvas)
-   returns stop(); it also stops itself once the canvas leaves the page. */
+   returns stop(); it also stops itself once the canvas leaves the page.
+   Left alone (no press for AUTO s, owner 2026-12-16) Flux plays by himself:
+   he charges, fires the charged shot at the machine, and charges again; any
+   press takes over at once and starts the AUTO s over (`auto`). */
 (function (w) {
-  var HP = [3, 5, 6, 7, 8, 12], N = HP.length, CH = 0.45, FX = 30, PI = Math.PI, T2 = PI * 2, V = 210, VC = V * 1.5
+  var HP = [3, 5, 6, 7, 8, 12], N = HP.length, CH = 0.45, AUTO = 3, FX = 30, PI = Math.PI, T2 = PI * 2, V = 210, VC = V * 1.5
   var calm = w.matchMedia && w.matchMedia('(prefers-reduced-motion: reduce)').matches
   var hpOf = function (k, lap) { return Math.round(HP[k] * (1 + lap * 0.6)) }
   /* who: what holds the charge (a pointerId, or 'k' for a key), null = none */
@@ -22,6 +25,14 @@
       var a = -PI / 2 + (Math.random() - 0.5) * (big ? 2.4 : 1.6), v = (big ? 70 : 40) + Math.random() * (big ? 70 : 30)
       S.pt.push({ x: x, y: y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, r: Math.random() * T2, vr: (Math.random() - 0.5) * 14, l: 1, b: big ? (i % 3 ? 1 : 2) : 0 })
     }
+  }
+  /* Flux on his own after AUTO s with no press: a charge ('a' holds it), released
+     at full charge when the machine is there to be hit. */
+  var auto = function (S, dt) {
+    /* a player's hold pauses the count: a long charge is not "left alone" */
+    if (S.who && S.who !== 'a' || (S.idle = (S.idle || 0) + dt) < AUTO) return
+    if (S.hold < 0) S.hold = S.t, S.who = 'a'
+    else if (S.t - S.hold > CH && !S.die && !S.drop) fire(S, 1), S.hold = -1, S.who = null
   }
   /* Advance dt seconds; W = the field's width (the machine stands at W - 34). */
   var step = function (S, dt, W) {
@@ -319,7 +330,9 @@
         var bw = Math.round(cw * dpr), bh = Math.round(ch * dpr)
         if (cv.width !== bw || cv.height !== bh) { cv.width = bw; cv.height = bh }
         var W = cw / ch * 100
-        step(S, Math.min(0.05, last ? (now - last) / 1000 : 0), W)
+        var dt = Math.min(0.05, last ? (now - last) / 1000 : 0)
+        if (mine()) auto(S, dt)
+        step(S, dt, W)
         draw(cx, S, W, bh / 100)
       }
       last = now
@@ -339,7 +352,9 @@
     var id = mdMini.n = (mdMini.n || 0) + 1
     var mine = function () { return on && mdMini.n === id }
     var held = function () { return mine() && S.hold >= 0 }
-    var press = function (who) { if (S.hold < 0) { S.hold = S.t; S.who = who } }
+    /* A press is the player's: it takes over from Flux's own charge (that one
+       is dropped unfired) and starts the idle count over. */
+    var press = function (who) { S.idle = 0; if (S.who === 'a') { S.hold = -1; S.who = null } if (S.hold < 0) { S.hold = S.t; S.who = who } }
     var release = function (who, shoot) { if (!held() || S.who !== who) return; if (shoot) fire(S, S.t - S.hold >= CH); S.hold = -1; S.who = null }
     var pdown = function (e) {
       if (!mine() || e.button > 0) return
@@ -372,7 +387,7 @@
     if (!document.hidden) frame(w.performance ? performance.now() : 0)
     return stop
   }
-  var mdMini = w.mdMini = { run: run, paint: function (cx, S, k) { c = cx; c.lineJoin = c.lineCap = 'round'; mach(S, k) }, S: null, M: M, step: step, fire: fire, next: next, hpOf: hpOf, CH: CH, V: V, VC: VC }
+  var mdMini = w.mdMini = { run: run, auto: auto, paint: function (cx, S, k) { c = cx; c.lineJoin = c.lineCap = 'round'; mach(S, k) }, S: null, M: M, step: step, fire: fire, next: next, hpOf: hpOf, CH: CH, V: V, VC: VC }
   var cv = document.querySelector('#static-splash canvas')
   if (cv) run(cv)
 })(window)

@@ -277,7 +277,9 @@ describe('each room', () => {
     expect(r.walk.needsDrone).toBe(false)
   })
 
-  it('second: the Hardhat down, then the crate lesson in that room; the crate opens the door', () => {
+  // #223 (owner, 2026-12-16): the crate held one player in two; the Hardhat's
+  // fall opens the door now, and the crate lights as a bonus.
+  it('second: the Hardhat down opens the door; the crate lights then, never holds it', () => {
     const r = makeWalk()
     r.walk.start()
     passTo(r, 1)
@@ -286,27 +288,24 @@ describe('each room', () => {
     enter(r, room)
     run(r, 3, true)
     expect(r.s.crateRooms).toEqual([])
-    hardhat.state = 'dead'
-    run(r, 0.6)
-    expect(r.s.crateRooms).toEqual([]) // the room settles first
-    run(r, 1)
-    expect(r.s.crateRooms).toEqual([room])
-    run(r, 3)
     expect(isOpen(r, 1)).toBe(false)
-    r.s.crateBroken = true
+    hardhat.state = 'dead'
+    run(r, 0.1)
+    expect(r.s.crateRooms).toEqual([room])
     run(r, 1)
+    expect(r.s.crateBroken).toBe(false)
     expect(isOpen(r, 1)).toBe(true)
   })
 
-  it('second: the crate waits until the player is in the room', () => {
+  it('second: the crate lights only with the player in the room', () => {
     const r = makeWalk()
     r.walk.start()
     passTo(r, 1)
+    const hardhat = machine(r, r.gate(1).room)
     run(r, 3) // still in the start room
-    expect(r.s.crateRooms).toEqual([])
-    enter(r, r.gate(1).room)
+    hardhat.state = 'dead'
     run(r, 1.5)
-    expect(r.s.crateRooms).toEqual([r.gate(1).room])
+    expect(r.s.crateRooms).toEqual([])
   })
 
   // A playtester learned the slide and the door stayed shut: the shield and
@@ -471,12 +470,9 @@ describe('each room', () => {
     machine(r, room).state = 'dead'
     enter(r, room)
     run(r, 2)
-    // The crate first; no stand-in while it is being taught…
+    // The crate lights (a bonus, #223), and the block, which nobody has
+    // done yet, brings in a Rotor Drone.
     expect(r.s.crateRooms).toEqual([room])
-    expect(r.s.brought).toEqual([])
-    r.s.crateBroken = true
-    run(r, 2)
-    // …then the block, which nobody has done yet: a Rotor Drone.
     expect(r.s.brought).toEqual(['heli'])
     r.walk.noteBlock()
     r.enemies[r.enemies.length - 1]!.state = 'dead'
@@ -541,7 +537,7 @@ describe('resume', () => {
     passTo(a, 3)
     const saved = JSON.parse(JSON.stringify(a.walk.save())) as ReturnType<Walk['save']>
     // `gel`: the Repair Gel corridor's trap has not gone off (see below).
-    expect(saved).toEqual({ gate: 3, crate: true, block: true, slide: false, leap: false, gel: false, gelDone: false })
+    expect(saved).toEqual({ gate: 3, crate: false, block: true, slide: false, leap: false, gel: false, gelDone: false })
     const b = makeWalk()
     b.walk.restore(saved)
     b.walk.start()
@@ -555,18 +551,17 @@ describe('resume', () => {
     expect(b.s.brought).toEqual(['hopper'])
   })
 
-  it('a block, a slide or a broken crate survive a resume mid-room', () => {
+  it('a block or a slide survives a resume mid-room', () => {
     const a = makeWalk()
     a.walk.start()
     passTo(a, 1)
+    machine(a, a.gate(1).room)
     enter(a, a.gate(1).room)
     run(a, 1.5)
-    a.s.crateBroken = true
     a.walk.noteSlide()
-    // Saved on the frame the crate broke: before the door had its moment.
     run(a, 0.1)
     const saved = a.walk.save()
-    expect(saved).toMatchObject({ gate: 1, crate: true, slide: true })
+    expect(saved).toMatchObject({ gate: 1, slide: true })
     const b = makeWalk()
     b.walk.restore(saved)
     b.walk.start()
@@ -967,19 +962,10 @@ describe('goal: where the floor trail leads next', () => {
     hardhat.awake = false
     enter(r, c1)
     expect(goal(r)).toEqual(at('machine', hardhat))
-    // Down: nowhere to walk while the crate lesson moves in…
+    // Down: the door out (#223: the crate lights as a bonus, never a step).
     hardhat.state = 'dead'
     run(r, 0.1)
-    expect(goal(r)).toBeNull()
-    run(r, 1.5)
     expect(r.s.crateRooms).toEqual([c1])
-    // …then the crate, from wherever the player has wandered.
-    expect(goal(r)).toEqual(at('crate', r.s.crate!))
-    standAt(r, r.map.start)
-    expect(goal(r)).toEqual(at('crate', r.s.crate!))
-    enter(r, c1)
-    r.s.crateBroken = true
-    run(r, 0.1)
     expect(goal(r)).toEqual(exit(r, 1))
     run(r, 1)
     // The Trooper; its door once it is down and a block happened.
@@ -1053,11 +1039,9 @@ describe('goal: where the floor trail leads next', () => {
     enter(r, room)
     expect(goal(r)).toEqual(at('machine', hardhat))
     hardhat.state = 'dead'
-    run(r, 1.5)
-    expect(goal(r)).toEqual(at('crate', r.s.crate!))
-    // The crate broken, the block is next: a Rotor Drone beams in, and it is the goal.
-    r.s.crateBroken = true
-    run(r, 0.5)
+    // The crate lights as a bonus (#223); the block is next: a Rotor Drone beams in, and it is the goal.
+    run(r, 2)
+    expect(r.s.crateRooms).toEqual([room])
     expect(r.s.brought).toEqual(['heli'])
     const heli = r.enemies[r.enemies.length - 1]!
     expect(goal(r)).toEqual(at('machine', heli))
@@ -1141,10 +1125,11 @@ describe('goal: where the floor trail leads next', () => {
     const r = makeWalk(tutorialMap(), { gel: true })
     r.walk.start()
     passTo(r, 1)
+    const hardhat = machine(r, r.gate(1).room)
     enter(r, r.gate(1).room)
     run(r, 1.5)
-    // The crate breaks; no step has seen it yet.
-    r.s.crateBroken = true
+    // The Hardhat falls; no step has seen it yet.
+    hardhat.state = 'dead'
     const save = r.walk.save()
     const saves = r.s.saves
     const first = r.walk.goal()
@@ -1168,7 +1153,8 @@ describe('the held door\'s prompt: what a door waits on, who teaches', () => {
     expect(r.walk.needAt(r.gate(0).door)).toBeNull()
     passTo(r, 1)
     const hardhat = machine(r, r.gate(1).room)
-    expect(r.walk.needAt(r.gate(1).door)).toBe('crate')
+    // (#223) The crate never holds the door: what holds it is the Hardhat.
+    expect(r.walk.needAt(r.gate(1).door)).toBe('clear')
     hardhat.state = 'dead'
     passTo(r, 2)
     expect(r.walk.needAt(r.gate(2).door)).toBe('block')
@@ -1194,10 +1180,7 @@ describe('the held door\'s prompt: what a door waits on, who teaches', () => {
     passTo(r, 1)
     const room = r.gate(1).room
     enter(r, room)
-    expect(r.walk.needAt(r.gate(1).door)).toBe('crate')
-    run(r, 1.5)
-    r.s.crateBroken = true
-    run(r, 0.1)
+    // (#223) The crate is never a step to wait on: the block is.
     expect(r.walk.needAt(r.gate(1).door)).toBe('block')
   })
 
@@ -1444,12 +1427,12 @@ describe('never lost in the walkthrough', () => {
     r.walk.start()
     expect(r.walk.objective()).toBe('charge')
     passTo(r, 1)
-    // The crate room: its machine first, then the crate.
+    // The crate room: its machine, then on (#223: the crate holds nothing).
     const e = machine(r, r.gate(1).room)
     enter(r, r.gate(1).room)
     expect(r.walk.objective()).toBe('clear')
     e.state = 'dead'
-    expect(r.walk.objective()).toBe('crate')
+    expect(r.walk.objective()).toBe('go')
   })
 
   it('beams a room\'s straggler back into view after a quiet wait in that room', () => {
@@ -1598,9 +1581,8 @@ describe('a lesson door opens without its lesson at 15 s at the latest', () => {
     expect(downs).toEqual([])
   })
 
-  it('a fight is never waived: its clock starts once the room is quiet', () => {
-    // The crate waits on the room's machines first (a quiet step).
-    const { r } = waiver()
+  it('a fight is never waived: the crate room holds while its Hardhat stands', () => {
+    const { r, passes } = waiver()
     r.walk.start()
     passTo(r, 1)
     const room = r.gate(1).room
@@ -1611,12 +1593,9 @@ describe('a lesson door opens without its lesson at 15 s at the latest', () => {
     expect(isOpen(r, 1)).toBe(false)
     expect(r.walk.goal()?.kind).not.toBe('door')
     e.state = 'dead'
-    for (const m of r.enemies) m.state = 'dead'
-    run(r, LESSON_WAIVE_FROM - 1)
-    expect(isOpen(r, 1)).toBe(false)
-    for (const m of r.enemies) m.state = 'dead'
-    run(r, 1.5)
+    run(r, 1)
     expect(isOpen(r, 1)).toBe(true)
+    expect(passes[passes.length - 1]![1]).toBe(false)
   })
 
   it("a room to clear holds its door however long, in the real tutorial too", () => {

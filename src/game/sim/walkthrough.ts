@@ -18,8 +18,9 @@ import { plateSpot, type TrapSpot } from './traps'
  *
  *   start  look and move (the coach, from the first frame), then the training
  *          drone: quick shots skip off its bubble, a charged shot pops it
- *   2nd    one Hardhat (shoot when it peeks), then a glowing crate that only
- *          a charged shot breaks
+ *   2nd    one Hardhat (shoot when it peeks); its fall opens the door, and a
+ *          glowing crate that only a charged shot breaks lights as a bonus
+ *          (#223: the crate held one player in two, never again)
  *   3rd    one Shield Trooper: block its burst (a parry is welcome), a charge
  *          breaks its guard. Opens once it is down AND a block happened
  *   4th    one Stomper: slide out of its red ring. Opens once a slide happened
@@ -567,6 +568,11 @@ export class Walkthrough {
   }
 
   /** Gates passed so far. */
+  /** Gate `k`'s door (map id), or -1 (#223: the opening's ship parks over the second). */
+  gateDoor(k: number): number {
+    return this.plan.gates[k]?.door ?? -1
+  }
+
   get passed(): number {
     return this.gate
   }
@@ -656,6 +662,12 @@ export class Walkthrough {
     }
     if (!clear) this.clearAt = -1
     else if (this.clearAt < 0) this.clearAt = h.time
+    // (#223, owner 2026-12-16) The crate never holds the door: it opens once
+    // the room's machines are down, and the crate lights then as a bonus
+    // (broken or not; a lit crate left behind is a crate again, `pass`).
+    if (clear && !this.crateLive && !this.crate && g.steps.includes('crate') && this.inGateRoom(g)) {
+      this.crateLive = h.lessons.startCrate(g.room, g.door)
+    }
     this.recallStragglers(g, clear, fighting)
     for (let k = 0; k < g.steps.length; k++) {
       const s = g.steps[k]!
@@ -731,7 +743,8 @@ export class Walkthrough {
       case 'charge':
         return !h.lessons.droneUp
       case 'crate':
-        return this.crate || (this.crateLive && h.lessons.crateBroken)
+        // Never a condition of its own (#223): the room quiet is enough.
+        return true
       case 'block':
         return this.blocked && this.blockRoomDone()
       case 'slide':
@@ -920,7 +933,8 @@ export class Walkthrough {
     const h = this.h
     h.releaseDoor(g.door)
     h.gatePassed?.(g.room, waived, this.enteredAt >= 0 ? h.time - this.enteredAt : 0)
-    if (waived) this.waivedRoom = g.room
+    // A lit crate left unbroken stands down once he leaves, like a waived lesson.
+    if (waived || (this.crateLive && !h.lessons.crateBroken)) this.waivedRoom = g.room
     this.roomSince = this.enteredAt = -1
     // Out of the gel corridor's room: its plate is armed from now on.
     if (this.gel === 'wait' && this.plan.gel?.gate === this.gate) this.gel = 'armed'

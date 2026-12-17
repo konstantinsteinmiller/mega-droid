@@ -282,8 +282,7 @@ export default {
     'elite': 'Ĉasu la elitan malamikon: {target}',
     'supply': 'Provizokestoj: {n}/{total}',
     'purge': 'Detruitaj maŝinoj: {n}/{total}',
-    'climb': 'Grimpu la turon, venku: {boss}',
-    'stage': 'Atingu la arenon, venku: {boss}'
+    'climb': 'Grimpu la turon, venku: {boss}'
   },
   'mission': {
     'bossDown': '{boss} detruita!',
@@ -331,7 +330,7 @@ export default {
   'walk': {
     'spyCam': 'Spionkamerao faligita! {n}/{of}',
     'visorUnlocked': 'Veks-ruĝa viziera farbo malŝlosita!',
-    'pupFreed': 'Vi liberigis rubaĵan hundidon!',
+    'keysToWalk': 'Premu por iri',
     'yip': 'Hup!',
     'finishLessonOn': 'Finu la lecionon pri {weapon}',
     'finishTutorial': 'Unue finu la lernilon',
@@ -1087,6 +1086,7 @@ export default {
     'trap': 'Kaptilo antaŭe. Atentu la tempon!',
     'plate': 'Prema plato. Piedpinte!',
     'nextDoor': 'Ili estas en la apuda ĉambro!',
+    'goOn': 'Ni iru plu!',
     'objective': 'Farite! Nun trovu la elirejon.',
     'exit': 'Nia veturilo alvenis!',
     'levelUp': 'Nova nivelo! Vi brilas.',
@@ -1103,6 +1103,10 @@ export default {
     'checklist': 'Lerniloj',
     'screen': {
       'block': 'Perfekta bloko',
+      'charge': 'Ŝargita pafo',
+      'slide': 'Glita evito',
+      'kick': 'Grimpo per murpiedbato',
+      'weapon': 'Kopiita armilo',
     },
     'name': {
       'weapon': 'Armila Leciono',

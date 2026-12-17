@@ -282,8 +282,7 @@ export default {
     'elite': 'Elita ovi: {target}',
     'supply': 'Taʼminot sandiqlari: {n}/{total}',
     'purge': 'Yoʻq qilingan mashinalar: {n}/{total}',
-    'climb': 'Minoraga chiqing va asosiy dushmanni yenging: {boss}',
-    'stage': 'Arenaga yeting va asosiy dushmanni yenging: {boss}'
+    'climb': 'Minoraga chiqing va asosiy dushmanni yenging: {boss}'
   },
   'mission': {
     'bossDown': '{boss} yoʻq qilindi!',
@@ -331,7 +330,7 @@ export default {
   'walk': {
     'spyCam': 'Josus kamera urib tushirildi! {n}/{of}',
     'visorUnlocked': 'Veks-qizil vizor boʻyogʻi ochildi!',
-    'pupFreed': 'Siz temir kuchukchani ozod qildingiz!',
+    'keysToWalk': 'Yurish uchun bosing',
     'yip': 'Vov!',
     'finishLessonOn': '{weapon} darsini tugating',
     'finishTutorial': 'Avval mashgʻulotni tugating',
@@ -1068,6 +1067,7 @@ export default {
     'trap': 'Oldinda tuzoq. Vaqtini poyla!',
     'plate': 'Bosim plitasi. Oyoq uchida!',
     'nextDoor': 'Ular qoʻshni xonada!',
+    'goOn': 'Davom etamiz!',
     'objective': 'Tayyor! Endi chiqishni top.',
     'exit': 'Transportimiz keldi!',
     'levelUp': 'Yangi daraja! Porlab turibsan.',
@@ -1084,6 +1084,10 @@ export default {
     'checklist': 'Mashgʻulotlar',
     'screen': {
       'block': 'Mukammal blok',
+      'charge': 'Zaryadli oʻq',
+      'slide': 'Sirpanib chetlanish',
+      'kick': 'Devorga tepib tirmashish',
+      'weapon': 'Nusxalangan qurol',
     },
     'name': {
       'weapon': 'Qurol darsi',

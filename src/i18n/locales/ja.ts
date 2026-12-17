@@ -282,8 +282,7 @@ export default {
     'elite': 'エリート{target}を仕留めよ',
     'supply': '補給チェスト：{n}/{total}',
     'purge': '破壊した機械：{n}/{total}',
-    'climb': 'タワーを登り、{boss}を倒せ',
-    'stage': 'アリーナへ行き、{boss}を倒せ'
+    'climb': 'タワーを登り、{boss}を倒せ'
   },
   'mission': {
     'bossDown': '{boss}撃破！',
@@ -331,7 +330,7 @@ export default {
   'walk': {
     'spyCam': 'スパイカメラ撃墜！{n}/{of}',
     'visorUnlocked': 'ヴェックスレッドのバイザー塗装を解放！',
-    'pupFreed': 'スクラップ子犬を助け出した！',
+    'keysToWalk': '押して歩こう',
     'yip': 'ワン！',
     'finishLessonOn': '{weapon}のレッスンを終えよう',
     'finishTutorial': 'まずチュートリアルを終えよう',
@@ -1068,6 +1067,7 @@ export default {
     'trap': '罠だよ。タイミングに注意！',
     'plate': '感圧プレート。そーっとね！',
     'nextDoor': '敵は隣の部屋だよ！',
+    'goOn': '先へ進もう！',
     'objective': '完了！出口を探そう。',
     'exit': 'お迎えが来たよ！',
     'levelUp': 'レベルアップ！輝いてるね。',
@@ -1084,6 +1084,10 @@ export default {
     'checklist': 'チュートリアル',
     'screen': {
       'block': 'パーフェクトガード',
+      'charge': 'チャージショット',
+      'slide': 'スライディング回避',
+      'kick': '壁キック登り',
+      'weapon': 'コピー武器',
     },
     'name': {
       'weapon': '武器レッスン',

@@ -1,5 +1,5 @@
 import { Color } from 'three'
-import { RigBuilder, sph, ell, cap, torus, rcone, rbox, rock, pose, nudge, scaleBone, type Rig } from '../kit'
+import { RigBuilder, sph, ell, cap, torus, rcone, rbox, stone, pose, nudge, scaleBone, type Rig } from '../kit'
 import { bruteParts } from '../enemies'
 
 /**
@@ -81,23 +81,23 @@ export const icebreakerBruteParts = (c = ICEBREAKER_COLORS): RigBuilder => {
 
   // ── Ice plates over the shoulders, frost spikes out of them ──
   b.mirror((s, t) => {
-    b.part(`shoulder${t}`, rock(0.3, 11 + (s > 0 ? 1 : 0)), c.ice, { p: [s * 0.07, 0.14, 0], s: [1.05, 0.62, 1.15] })
+    b.part(`shoulder${t}`, stone(0.3, 11 + (s > 0 ? 1 : 0)), c.ice, { p: [s * 0.07, 0.14, 0], s: [1.05, 0.62, 1.15] })
     for (let k = 0; k < 2; k++) {
       b.part(`shoulder${t}`, rcone(0.07, 0.008, 0.34 - k * 0.08, 0.012, 8), c.frost, {
         p: [s * (0.16 + k * 0.08), 0.32, -0.1 + k * 0.18], r: [-0.25 + k * 0.4, 0, -s * (0.5 + k * 0.25)], glow: true, outline: false
       })
     }
     // Forearm plates: an ice gauntlet round the elbow's cap.
-    b.part(`elbow${t}`, rock(0.2, 21 + (s > 0 ? 1 : 0)), c.ice, { p: [s * 0.02, -0.16, 0.02], s: [1, 1.15, 1] })
+    b.part(`elbow${t}`, stone(0.2, 21 + (s > 0 ? 1 : 0)), c.ice, { p: [s * 0.02, -0.16, 0.02], s: [1, 1.15, 1] })
     // The fist crusted in ice, glowing crystals for knuckles.
-    b.part(`elbow${t}`, rock(0.29, 31 + (s > 0 ? 1 : 0)), c.ice, { p: [0, -0.42, 0.04] })
+    b.part(`elbow${t}`, stone(0.29, 31 + (s > 0 ? 1 : 0)), c.ice, { p: [0, -0.42, 0.04] })
     for (let k = 0; k < 3; k++) {
       b.part(`elbow${t}`, rcone(0.065, 0.01, 0.26, 0.012, 8), c.frost, {
         p: [(k - 1) * 0.13, -0.62, 0.2], r: [2.3, 0, (k - 1) * 0.35], glow: true, outline: false
       })
     }
     // Knee plates.
-    b.part(`knee${t}`, rock(0.17, 41 + (s > 0 ? 1 : 0)), c.ice, { p: [0, -0.06, 0.12], s: [1, 1.1, 0.7] })
+    b.part(`knee${t}`, stone(0.17, 41 + (s > 0 ? 1 : 0)), c.ice, { p: [0, -0.06, 0.12], s: [1, 1.1, 0.7] })
   })
 
   // ── The frost core on its back (its weak spot), caged, icicle spines above ──
@@ -110,7 +110,7 @@ export const icebreakerBruteParts = (c = ICEBREAKER_COLORS): RigBuilder => {
   }
 
   // ── The boulder (held overhead to throw) ──
-  b.part('boulder', rock(0.5, 7), c.ice)
+  b.part('boulder', stone(0.5, 7), c.ice)
   for (let k = 0; k < 4; k++) {
     const a = (k / 4) * Math.PI * 2 + 0.4
     b.part('boulder', rcone(0.08, 0.01, 0.28, 0.012, 8), c.frost, {
@@ -119,7 +119,7 @@ export const icebreakerBruteParts = (c = ICEBREAKER_COLORS): RigBuilder => {
   }
 
   // ── The ice shield: a jagged slab, a frost rune glowing in its face ──
-  b.part('shield', rock(0.82, 3), c.ice, { s: [1.05, 1.15, 0.24] })
+  b.part('shield', stone(0.82, 3), c.ice, { s: [1.05, 1.15, 0.24] })
   b.part('shield', rbox(0.22, 1.3, 0.12, 0.45), c.deep, { p: [0, 0, -0.16] })
   b.part('shield', ell(0.22, 0.3, 0.06), c.frost, { p: [0, 0.08, 0.2], glow: true, outline: false })
   b.part('shield', cap(0.04, 0.5, 6, 2), c.frost, { p: [0, 0.08, 0.22], r: [0, 0, Math.PI / 2], glow: true, outline: false })

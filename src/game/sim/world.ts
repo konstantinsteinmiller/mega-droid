@@ -58,6 +58,9 @@ export interface Enemy {
   buried?: boolean
   /** A Master's echo (the Fortress's Twin Masters): whose rig and attacks. */
   echoOf?: BossId
+  /** (2026-12-15) A blue Rotor Drone (a training drone, an Armour Drone):
+   *  it never attacks, only takes shots. */
+  harmless?: boolean
   /** A machine asleep in disguise (the crate golem as a supply crate): drawn
    *  and hit like the prop it pretends to be, but never noticed, aimed at or
    *  locked on to as a machine, never woken by sight, noise or a room-mate —
@@ -201,6 +204,9 @@ export interface Enemy {
   rebuilt?: boolean
   /** A champion: 50 % more health than its kind, a silver frame on its bar. */
   champion?: boolean
+  /** A swarm machine (`createEnemy`'s `weak`): smaller and frailer. The
+   *  tutorial's floor on a hit (`tutorialHitFloor`) spares these. */
+  weak?: boolean
   /** Its fall lowers its room's drawbridges, like the bridge drone's (the
    *  tutorial cliff hall's Hardhat, `sim/stages/drawbridge.ts`). */
   opensBridge?: boolean
@@ -402,7 +408,7 @@ export interface World {
    *  `noChip`: a block takes all of it (a Master's homing missile, #188).
    *  `blast`: neither the shield nor a slide's i-frames take any of it —
    *  only being out of its reach does (a Master's charged blast, #188). */
-  hitPlayer(e: Enemy | null, dmg: number, opts: { blockable: boolean; parryable?: boolean; fromX: number; fromZ: number; kind: 'melee' | 'aoe' | 'shot'; hazard?: string; noChip?: boolean; blast?: boolean }): 'hit' | 'block' | 'parry' | 'miss'
+  hitPlayer(e: Enemy | null, dmg: number, opts: { blockable: boolean; parryable?: boolean; fromX: number; fromZ: number; kind: 'melee' | 'aoe' | 'shot'; hazard?: string; noChip?: boolean; blast?: boolean; lob?: boolean }): 'hit' | 'block' | 'parry' | 'miss'
   shake(amount: number): void
   sfx(name: string, x?: number, z?: number): void
 }

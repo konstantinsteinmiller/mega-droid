@@ -282,8 +282,7 @@ export default {
     'elite': 'Jakt ned elite-{target}',
     'supply': 'Forsyningskister: {n}/{total}',
     'purge': 'Maskiner ødelagt: {n}/{total}',
-    'climb': 'Klatre opp tårnet, beseir {boss}',
-    'stage': 'Nå arenaen, beseir {boss}'
+    'climb': 'Klatre opp tårnet, beseir {boss}'
   },
   'mission': {
     'bossDown': '{boss} ødelagt!',
@@ -331,7 +330,7 @@ export default {
   'walk': {
     'spyCam': 'Spionkamera skutt ned! {n}/{of}',
     'visorUnlocked': 'Vex-rød visirmaling låst opp!',
-    'pupFreed': 'Du befridde en skraphvalp!',
+    'keysToWalk': 'Trykk for å gå',
     'yip': 'Voff!',
     'finishLessonOn': 'Fullfør leksjonen om {weapon}',
     'finishTutorial': 'Fullfør opplæringen først',
@@ -1087,6 +1086,7 @@ export default {
     'trap': 'Felle foran. Pass på timingen!',
     'plate': 'Trykkplate. På tå!',
     'nextDoor': 'De er i rommet ved siden av!',
+    'goOn': 'La oss gå videre!',
     'objective': 'Ferdig! Finn utgangen nå.',
     'exit': 'Skyssen er her!',
     'levelUp': 'Nytt nivå! Du stråler.',
@@ -1103,6 +1103,10 @@ export default {
     'checklist': 'Opplæring',
     'screen': {
       'block': 'Perfekt blokk',
+      'charge': 'Ladet skudd',
+      'slide': 'Gli unna',
+      'kick': 'Veggspark-klatring',
+      'weapon': 'Kopiert våpen',
     },
     'name': {
       'weapon': 'Våpenleksjon',

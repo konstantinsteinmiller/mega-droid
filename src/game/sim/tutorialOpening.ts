@@ -2,6 +2,7 @@ import { BufferGeometry, Group, Mesh, type Material, type Scene } from 'three'
 import { ell, rbox, rcyl, rcone, sph, dome, torus, paint, xform, staticProp, type V3, type Rig } from '../models/kit'
 import { toonVC, glowVC } from '../models/toon'
 import { buildEnemyRig } from '../models/enemies'
+import { AMBUSH_COLORS } from '../world/stages/tutorial'
 import type { Particles } from '../fx/particles'
 import { VexHologram } from '../fx/vexHologram'
 
@@ -11,22 +12,43 @@ import { VexHologram } from '../fx/vexHologram'
  * The Fit test lost players in the first half minute, before anything was at
  * stake. So the start pad comes alive the moment Flux lands:
  *
- *   SHIP_AT    Vex's ship crosses the sky in front of him, left to right, low
- *              enough to read above the pad's walls (the villain, in sight)
- *   AMBUSH_AT  the ambush: three small red Rotor Drones beam in (the mission
- *              reveals them, `Mission.revealAmbush`), one shot each
+ *   SHIP_AT    (#223, owner 2026-12-16) Vex's ship sweeps in from ahead-left,
+ *              fast, to hang in the sky in front of him (the villain, in
+ *              sight) and DROPS the ambush: three small red Rotor Drones fly
+ *              from its belly down into the pad (`DROP_LEN`), and where they
+ *              stop the real ones take over (`Mission.revealAmbush`), one
+ *              shot each. Then it steers over to the Charge room and parks
+ *              above its way out (`park`), seen from the pad over the walls —
+ *              looking up points the way — until the door there opens; then
+ *              it flies off, and comes back only for the encore
  *   CRASH_AT   a stricken drone corkscrews down out of the sky, trailing
  *              smoke, and bursts in the air above the pad's wall: the world
  *              out there is alive
  *
  * Every path is laid out from where Flux is LOOKING when it starts, so it is
- * on screen whatever he turned to. Pure scenery: nothing here is solid, hit
+ * on screen whatever he turned to (the park spot is the map's). Pure scenery: nothing here is solid, hit
  * or known to the sim. Built hidden at mission build (the precompile shows
  * hidden objects, so no shader compiles mid-play); a resumed mission skips it.
  */
 
-export const SHIP_AT = 1.2
-export const AMBUSH_AT = 2.4
+/** (Owner, 2026-12-15: landing in an empty room felt unsatisfying; #223: the
+ *  ship drops the ambush) The ship is in view right after he gets control. */
+export const SHIP_AT = 0.15
+/** Its sweep in to the drop spot (s), the drones' flight down (s), and how
+ *  long it hangs there after (s) before it steers to its park spot (s). */
+export const SHIP_ARRIVE = 1.3
+export const DROP_LEN = 0.9
+export const DROP_HOLD = 0.9
+export const SHIP_TRANSIT = 4
+/** The real drones take over when the dropped ones land. */
+export const AMBUSH_AT = SHIP_AT + SHIP_ARRIVE + DROP_LEN
+/** The drop spot: this far beyond the drones' spots, this high over his eye (m). */
+const DROP_BACK = 18
+const DROP_UP = 9
+/** Parked: this high over the door's floor (m), and its leaving flight (s, m/s). */
+export const PARK_H = 12
+const LEAVE_LEN = 4
+const LEAVE_SPEED = 26
 export const CRASH_AT = 5.5
 /** The ship's crossing: how far ahead, how high over the eye, how wide (m), how long (s). */
 const SHIP_D = 38
@@ -35,6 +57,9 @@ const SHIP_W = 56
 export const SHIP_LEN = 6.5
 /** It enters this share of its crossing in, already in view (the left edge). */
 const SHIP_FROM = 0.4
+/** The warship's model scale: 10 % smaller, it filled the sky over the pad
+ *  at the drop (the owner's ask, 2026-12-16). */
+export const SHIP_SCALE = 0.9
 /** The crash: from high up-left far ahead, diving at the pad, and bursting in
  *  the air above the wall line, where the pad's walls do not hide it (m, s).
  *  The heights are over the eye; the pad's wall top is ~2.6 m over it. */
@@ -45,6 +70,8 @@ const CRASH_H1 = 6
 export const CRASH_LEN = 2.6
 /** The encore's ship comes this long after Flux enters its room (s). */
 export const ENCORE_SHIP_IN = 0.8
+/** …and its drone bursts this long after the ship comes (s). */
+const ENCORE_CRASH_AFTER = 4.3
 /** The encore's ship stops this share of its crossing in and hangs in the
  *  sky over the fight (owner, 2026-12-13: it was gone before the room was
  *  clear, and nobody saw it). Once the room is clear it stays until Flux has
@@ -196,7 +223,12 @@ export const vexShipParts = (): { toon: BufferGeometry[]; glow: BufferGeometry[]
   return { toon, glow }
 }
 
+/** Where the opening's ship parks (the map's: over the Charge room's way out). */
+export interface ShipPark { x: number; y: number; z: number }
+
 interface Ctx {
+  /** The parked ship's door is open: it flies off. */
+  leave?: boolean
   /** The encore's room is clear of machines (the ship lingers until it is). */
   cleared?: boolean
   /** Is this point on screen (the ship, seen)? */
@@ -211,6 +243,20 @@ interface Ctx {
 export class TutorialOpening {
   private readonly ship = new Group()
   private readonly drone: Rig
+  /** The dropped drones (scenery; the real ones take over where they land). */
+  private readonly drops: Rig[] = []
+  private dropTo: Array<[number, number, number]> = []
+  private dropFrom = { x: 0, y: 0, z: 0 }
+  /** The opening's flight: 'in' to the drop spot, 'hold', 'transit' to the
+   *  park spot, 'park', 'leave', then 'gone' (the encore uses the crossing). */
+  private flight: 'wait' | 'in' | 'hold' | 'transit' | 'park' | 'leave' | 'gone' = 'wait'
+  private flightT = 0
+  private readonly from = { x: 0, y: 0, z: 0 }
+  private readonly dropAt = { x: 0, y: 0, z: 0 }
+  private readonly vel = { x: 0, y: 0, z: 0 }
+  private heading = 0
+  /** The mission's ambush spots are wanted now (`planDrop`). */
+  needsDrop = false
   private readonly junk: Array<Material | BufferGeometry> = []
   private t = 0
   /** Laid out when each piece starts: [origin, forward, right]. */
@@ -242,17 +288,63 @@ export class TutorialOpening {
   constructor(
     private readonly scene: Scene, private readonly fx: Particles, private readonly sfx: (name: string, x?: number, z?: number) => void,
     /** Dr. Vex's laugh as his ship comes back over the Crossing hall. */
-    private readonly laugh: () => void = () => {}
+    private readonly laugh: () => void = () => {},
+    /** Where it parks after the drop; none: it hangs at the drop spot. */
+    private readonly park: ShipPark | null = null
   ) {
     const parts = vexShipParts()
     const g = staticProp(parts.toon, parts.glow, toonVC(), glowVC(), 0.06)
     g.traverse(o => { if (o instanceof Mesh) this.junk.push(o.geometry) })
     this.ship.add(g)
+    // On the outer group: the hologram's lens (ship-local) shrinks with it.
+    this.ship.scale.setScalar(SHIP_SCALE)
     this.ship.visible = false
     this.scene.add(this.ship)
     this.drone = buildEnemyRig('heli', { main: '#6d7486', deep: '#3b4152', accent: '#ff9a3a', eye: '#ff6a3a', metal: '#7f8ba3' })
     this.drone.root.visible = false
     this.scene.add(this.drone.root)
+    for (let k = 0; k < 3; k++) {
+      const r = buildEnemyRig('heli', AMBUSH_COLORS)
+      r.root.visible = false
+      this.scene.add(r.root)
+      this.drops.push(r)
+    }
+  }
+
+  /**
+   * The ambush's spots (the mission's: in front of him, each [x, hover y, z])
+   * as the ship sets off: it flies to hang beyond them, and drops a drone to
+   * each. No spots (none fit): the drones beam in as before (`ambushDue`).
+   */
+  planDrop(spots: ReadonlyArray<readonly [number, number, number]>, c: Ctx): void {
+    this.needsDrop = false
+    this.dropTo = spots.map(s => [s[0], s[1], s[2]] as [number, number, number])
+    const fx = -Math.sin(c.yaw)
+    const fz = -Math.cos(c.yaw)
+    let cx = c.x + fx * 6
+    let cz = c.z + fz * 6
+    if (this.dropTo.length) {
+      cx = cz = 0
+      for (const s of this.dropTo) { cx += s[0]; cz += s[2] }
+      cx /= this.dropTo.length
+      cz /= this.dropTo.length
+    }
+    // Beyond the spots, along his view, up where the pad's walls do not hide it.
+    this.dropAt.x = cx + fx * DROP_BACK
+    this.dropAt.y = c.y + DROP_UP
+    this.dropAt.z = cz + fz * DROP_BACK
+    // In from ahead-left, far and high: the crossing's own first point.
+    const f = frame(c)
+    const p = shipPoint(f, 0)
+    this.from.x = p.x
+    this.from.y = p.y
+    this.from.z = p.z
+    this.flight = 'in'
+    this.flightT = 0
+    this.ship.position.set(p.x, p.y, p.z)
+    this.ship.visible = true
+    this.heading = Math.atan2(-(this.dropAt.z - p.z), this.dropAt.x - p.x)
+    if (!this.dropTo.length) this.ambushDue = true
   }
 
   /** The ambush has been revealed (the mission's part). */
@@ -279,7 +371,9 @@ export class TutorialOpening {
     this.crashFrame = null
     this.crashed = false
     this.shipAt = this.t + ENCORE_SHIP_IN
-    this.crashAt = this.shipAt + (CRASH_AT - SHIP_AT)
+    this.crashAt = this.shipAt + ENCORE_CRASH_AFTER
+    // The opening's ship is long gone; were it not, the crossing takes it over.
+    this.flight = 'gone'
   }
 
   /** Each play step from the landing on. */
@@ -287,8 +381,15 @@ export class TutorialOpening {
     const t0 = this.t
     this.t += dt
     const t = this.t
-    if (t0 < AMBUSH_AT && t >= AMBUSH_AT && !this.ambushSent) this.ambushDue = true
-    if (t0 < this.shipAt && t >= this.shipAt) {
+    // The opening's ship (#223): its own flight, the drop, the park.
+    if (!this.encored && t0 < SHIP_AT && t >= SHIP_AT) {
+      this.needsDrop = true
+      this.sfx('vexGlitch')
+    }
+    if (this.flight !== 'wait' && this.flight !== 'gone') this.stepFlight(dt, c)
+    // Never an ambush that does not come: no drop asked for in time, they beam in.
+    if (!this.ambushSent && !this.ambushDue && t >= AMBUSH_AT + 1.5) this.ambushDue = true
+    if (this.encored && t0 < this.shipAt && t >= this.shipAt) {
       this.shipFrame = frame(c)
       this.ship.visible = true
       this.shipS = t - this.shipAt
@@ -311,6 +412,132 @@ export class TutorialOpening {
     if (show > 0.01 && !this.holo) this.holo = new VexHologram(this.scene)
     this.holo?.step(dt, this.ship, show, c.x, c.y, c.z)
     if (this.crashFrame && !this.crashed) this.stepCrash(t - this.crashAt)
+  }
+
+  /** The opening's ship, a step of its flight. */
+  private stepFlight(dt: number, c: Ctx): void {
+    const f0 = this.flight
+    this.flightT += dt
+    const ft = this.flightT
+    const sh = this.ship.position
+    const px = sh.x
+    const pz = sh.z
+    const ease = (u: number): number => u * u * (3 - 2 * u)
+    if (f0 === 'in') {
+      // A fast sweep that slows into its spot.
+      const u = Math.min(1, ft / SHIP_ARRIVE)
+      const k = 1 - (1 - u) * (1 - u)
+      sh.set(
+        this.from.x + (this.dropAt.x - this.from.x) * k,
+        this.from.y + (this.dropAt.y - this.from.y) * k + Math.sin(u * Math.PI) * 1.2,
+        this.from.z + (this.dropAt.z - this.from.z) * k
+      )
+      if (u >= 1) this.startDrop()
+    } else if (f0 === 'hold') {
+      const bob = Math.sin(ft * 1.6) * 0.4
+      sh.set(this.dropAt.x, this.dropAt.y + bob, this.dropAt.z)
+      this.stepDrop()
+      if (ft >= DROP_LEN + DROP_HOLD) {
+        if (this.park) {
+          this.flight = 'transit'
+          this.flightT = 0
+          this.from.x = sh.x
+          this.from.y = sh.y
+          this.from.z = sh.z
+        }
+      }
+    } else if (f0 === 'transit' && this.park) {
+      const u = Math.min(1, ft / SHIP_TRANSIT)
+      const k = ease(u)
+      sh.set(
+        this.from.x + (this.park.x - this.from.x) * k,
+        this.from.y + (this.park.y - this.from.y) * k + Math.sin(u * Math.PI) * 2,
+        this.from.z + (this.park.z - this.from.z) * k
+      )
+      if (u >= 1) {
+        this.flight = 'park'
+        this.flightT = 0
+      }
+    } else if (f0 === 'park' && this.park) {
+      // Parked: a slow bob and sway, its skull turning to watch him.
+      sh.set(this.park.x + Math.sin(ft * 0.7) * 0.8, this.park.y + Math.sin(ft * 1.6) * 0.5, this.park.z + Math.cos(ft * 0.6) * 0.6)
+      if (c.leave) {
+        this.flight = 'leave'
+        this.flightT = 0
+        // Off and away from him, climbing: the way it came is his way on.
+        const dx = sh.x - c.x
+        const dz = sh.z - c.z
+        const L = Math.hypot(dx, dz) || 1
+        this.vel.x = (dx / L) * LEAVE_SPEED
+        this.vel.y = LEAVE_SPEED * 0.35
+        this.vel.z = (dz / L) * LEAVE_SPEED
+        this.sfx('vexGlitch')
+      }
+    } else if (f0 === 'leave') {
+      const k = Math.min(1, ft / 1.2)
+      sh.set(sh.x + this.vel.x * k * dt, sh.y + this.vel.y * k * dt, sh.z + this.vel.z * k * dt)
+      if (ft >= LEAVE_LEN) {
+        this.flight = 'gone'
+        this.ship.visible = false
+        return
+      }
+    }
+    // Nose (+x) along its way while it moves; parked or hanging, toward him.
+    const vx = sh.x - px
+    const vz = sh.z - pz
+    const moving = Math.hypot(vx, vz) > dt * 1.5
+    const want = moving && this.flight !== 'park' && this.flight !== 'hold'
+      ? Math.atan2(-vz, vx)
+      : Math.atan2(-(c.z - sh.z), c.x - sh.x)
+    let d = want - this.heading
+    while (d > Math.PI) d -= Math.PI * 2
+    while (d < -Math.PI) d += Math.PI * 2
+    this.heading += d * Math.min(1, dt * 2.5)
+    this.ship.rotation.set(0, this.heading, Math.sin(this.t * 1.3) * 0.05 - Math.max(-0.25, Math.min(0.25, d * 0.3)))
+    // The engines' wake, behind it.
+    if (moving && Math.random() < 0.7) {
+      const nx = Math.cos(this.heading)
+      const nz = -Math.sin(this.heading)
+      this.fx.emit({ x: sh.x - nx * 6, y: sh.y - 0.9, z: sh.z - nz * 6, vx: -nx * 3, vy: 0.2, vz: -nz * 3, color: '#ff7a3a', size: 1.1, sizeEnd: 0.2, life: 0.5 })
+    }
+  }
+
+  /** At its spot: the belly opens and the drones go. */
+  private startDrop(): void {
+    this.flight = 'hold'
+    this.flightT = 0
+    const sh = this.ship.position
+    this.dropFrom.x = sh.x
+    this.dropFrom.y = sh.y - 2.1 * SHIP_SCALE
+    this.dropFrom.z = sh.z
+    for (let k = 0; k < this.drops.length; k++) this.drops[k]!.root.visible = k < this.dropTo.length
+    this.fx.flash(this.dropFrom.x, this.dropFrom.y, this.dropFrom.z, '#ff2a40', 3, 0.3)
+    this.sfx('alert')
+  }
+
+  /** The dropped drones, out of the belly and down to their spots. */
+  private stepDrop(): void {
+    const u = Math.min(1, this.flightT / DROP_LEN)
+    if (this.ambushSent) return
+    const k = 1 - (1 - u) * (1 - u)
+    for (let n = 0; n < this.dropTo.length; n++) {
+      const r = this.drops[n]!.root
+      const [tx, ty, tz] = this.dropTo[n]!
+      // Fanned out of the belly, a little arc over the pad's wall.
+      const lag = Math.max(0, Math.min(1, k * 1.15 - n * 0.05))
+      r.position.set(
+        this.dropFrom.x + (tx - this.dropFrom.x) * lag,
+        this.dropFrom.y + (ty - this.dropFrom.y) * lag + Math.sin(lag * Math.PI) * 1.5,
+        this.dropFrom.z + (tz - this.dropFrom.z) * lag
+      )
+      r.rotation.set(0, Math.atan2(tx - this.dropFrom.x, tz - this.dropFrom.z), 0)
+      if (Math.random() < 0.35) this.fx.emit({ x: r.position.x, y: r.position.y + 0.2, z: r.position.z, vx: 0, vy: 0.4, vz: 0, color: '#ff6a6a', size: 0.35, sizeEnd: 0.05, life: 0.35 })
+    }
+    if (u >= 1) {
+      // Landed where the real ones stand: they take over.
+      for (const d of this.drops) d.root.visible = false
+      this.ambushDue = true
+    }
   }
 
   /** The encore's ship holds still this step: it has reached its spot over
@@ -390,6 +617,12 @@ export class TutorialOpening {
     this.holo?.dispose()
     this.holo = null
     this.drone.root.removeFromParent()
+    for (const d of this.drops) {
+      d.root.removeFromParent()
+      d.mesh.geometry.dispose()
+      d.material.dispose()
+      d.glowMaterial.dispose()
+    }
     for (const j of this.junk) j.dispose()
     this.drone.mesh.geometry.dispose()
     this.drone.material.dispose()

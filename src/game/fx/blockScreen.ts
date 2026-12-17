@@ -346,45 +346,8 @@ export class BlockScreen {
     // The input, over Flux's head, lit while it is pressed.
     this.drawInput(g, FLUX_X - 10, 110, up && lower < 1)
 
-    // The caption, on its plate.
-    const text = gameText('train.screen.block', CAPTION_EN)
-    let size = 78
-    g.font = `900 ${size}px system-ui, 'Segoe UI', sans-serif`
-    const fit = g.measureText(text).width
-    if (fit > W - 200) {
-      size = Math.floor((size * (W - 200)) / fit)
-      g.font = `900 ${size}px system-ui, 'Segoe UI', sans-serif`
-    }
-    const pw = Math.min(W - 80, g.measureText(text).width + 120)
-    g.fillStyle = 'rgba(6, 16, 38, 0.82)'
-    roundRect(g, (W - pw) / 2, 528, pw, 88, 22)
-    g.strokeStyle = CYAN
-    g.lineWidth = 4
-    g.shadowColor = CYAN
-    g.shadowBlur = 14
-    g.stroke()
-    g.textAlign = 'center'
-    g.textBaseline = 'middle'
-    g.shadowBlur = 22
-    g.fillStyle = '#ffffff'
-    g.fillText(text, W / 2, 573)
-    g.shadowBlur = 0
-    // The frame: a cyan rim with bright corner brackets.
-    g.strokeStyle = 'rgba(95, 232, 255, 0.55)'
-    g.lineWidth = 6
-    g.strokeRect(5, 5, W - 10, H - 10)
-    g.strokeStyle = CYAN
-    g.lineWidth = 10
-    g.shadowColor = CYAN
-    g.shadowBlur = 12
-    for (const [x, y, dx, dy] of [[10, 10, 1, 1], [W - 10, 10, -1, 1], [10, H - 10, 1, -1], [W - 10, H - 10, -1, -1]] as const) {
-      g.beginPath()
-      g.moveTo(x, y + dy * 70)
-      g.lineTo(x, y)
-      g.lineTo(x + dx * 70, y)
-      g.stroke()
-    }
-    g.shadowBlur = 0
+    // The caption, on its plate, and the frame.
+    drawPlateAndFrame(g, gameText('train.screen.block', CAPTION_EN))
     this.tex.needsUpdate = true
   }
 
@@ -604,21 +567,6 @@ export class BlockScreen {
    *  the mouse button. */
   private drawKey(g: CanvasRenderingContext2D, x: number, y: number, down: boolean): void {
     const code = boundCode('ShiftLeft')
-    const text = code.startsWith('Shift') ? 'Shift' : keyLabel(code)
-    g.font = "800 34px system-ui, 'Segoe UI', sans-serif"
-    const w = Math.max(64, g.measureText(text).width + 36)
-    const h = 58
-    const cut = 14
-    const cap = (yy: number): void => {
-      g.beginPath()
-      g.moveTo(x + cut, yy)
-      g.lineTo(x + w, yy)
-      g.lineTo(x + w, yy + h - cut)
-      g.lineTo(x + w - cut, yy + h)
-      g.lineTo(x, yy + h)
-      g.lineTo(x, yy + cut)
-      g.closePath()
-    }
     // The slash between the mouse and the key: either works.
     g.strokeStyle = '#ffffff'
     g.lineWidth = 6
@@ -627,24 +575,90 @@ export class BlockScreen {
     g.moveTo(x - 14, y - 26)
     g.lineTo(x - 30, y + 26)
     g.stroke()
-    const top = y - h / 2 + (down ? 4 : 0)
-    g.fillStyle = '#070d1c'
-    cap(y - h / 2 + 8)
-    g.fill()
-    g.fillStyle = down ? '#ffcd00' : '#1b2c52'
-    g.strokeStyle = down ? '#ffe98f' : '#4de8ff'
-    g.lineWidth = 4
-    cap(top)
-    g.fill()
-    g.stroke()
-    g.fillStyle = down ? '#070d1c' : '#a8f5ff'
-    g.textAlign = 'center'
-    g.textBaseline = 'middle'
-    g.fillText(text, x + w / 2, top + h / 2 + 1)
+    drawKeyCap(g, x, y, code.startsWith('Shift') ? 'Shift' : keyLabel(code), down)
   }
 }
 
-const roundRect = (g: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number, stroke = false): void => {
+/** A keyboard key cap, its left edge at x, its middle at y, sunk in and lit
+ *  gold while `down`; returns its width (canvas px). */
+export const drawKeyCap = (g: CanvasRenderingContext2D, x: number, y: number, text: string, down: boolean): number => {
+  g.font = "800 34px system-ui, 'Segoe UI', sans-serif"
+  const w = Math.max(64, g.measureText(text).width + 36)
+  const h = 58
+  const cut = 14
+  const cap = (yy: number): void => {
+    g.beginPath()
+    g.moveTo(x + cut, yy)
+    g.lineTo(x + w, yy)
+    g.lineTo(x + w, yy + h - cut)
+    g.lineTo(x + w - cut, yy + h)
+    g.lineTo(x, yy + h)
+    g.lineTo(x, yy + cut)
+    g.closePath()
+  }
+  const top = y - h / 2 + (down ? 4 : 0)
+  g.fillStyle = '#070d1c'
+  cap(y - h / 2 + 8)
+  g.fill()
+  g.fillStyle = down ? '#ffcd00' : '#1b2c52'
+  g.strokeStyle = down ? '#ffe98f' : '#4de8ff'
+  g.lineWidth = 4
+  cap(top)
+  g.fill()
+  g.stroke()
+  g.fillStyle = down ? '#070d1c' : '#a8f5ff'
+  g.textAlign = 'center'
+  g.textBaseline = 'middle'
+  g.fillText(text, x + w / 2, top + h / 2 + 1)
+  return w
+}
+
+/** A wall screen's caption on its plate (the move's name, in the player's
+ *  language, fitted to the width) and the frame: a cyan rim with bright
+ *  corner brackets. Shared by every lesson screen (`fx/lessonScreen.ts`). */
+export const drawPlateAndFrame = (g: CanvasRenderingContext2D, text: string): void => {
+  const W = TEX_W
+  const H = TEX_H
+  let size = 78
+  g.font = `900 ${size}px system-ui, 'Segoe UI', sans-serif`
+  const fit = g.measureText(text).width
+  if (fit > W - 200) {
+    size = Math.floor((size * (W - 200)) / fit)
+    g.font = `900 ${size}px system-ui, 'Segoe UI', sans-serif`
+  }
+  const pw = Math.min(W - 80, g.measureText(text).width + 120)
+  g.fillStyle = 'rgba(6, 16, 38, 0.82)'
+  roundRect(g, (W - pw) / 2, 528, pw, 88, 22)
+  g.strokeStyle = CYAN
+  g.lineWidth = 4
+  g.shadowColor = CYAN
+  g.shadowBlur = 14
+  g.stroke()
+  g.textAlign = 'center'
+  g.textBaseline = 'middle'
+  g.shadowBlur = 22
+  g.fillStyle = '#ffffff'
+  g.fillText(text, W / 2, 573)
+  g.shadowBlur = 0
+  // The frame: a cyan rim with bright corner brackets.
+  g.strokeStyle = 'rgba(95, 232, 255, 0.55)'
+  g.lineWidth = 6
+  g.strokeRect(5, 5, W - 10, H - 10)
+  g.strokeStyle = CYAN
+  g.lineWidth = 10
+  g.shadowColor = CYAN
+  g.shadowBlur = 12
+  for (const [x, y, dx, dy] of [[10, 10, 1, 1], [W - 10, 10, -1, 1], [10, H - 10, 1, -1], [W - 10, H - 10, -1, -1]] as const) {
+    g.beginPath()
+    g.moveTo(x, y + dy * 70)
+    g.lineTo(x, y)
+    g.lineTo(x + dx * 70, y)
+    g.stroke()
+  }
+  g.shadowBlur = 0
+}
+
+export const roundRect = (g: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number, stroke = false): void => {
   g.beginPath()
   g.moveTo(x + r, y)
   g.arcTo(x + w, y, x + w, y + h, r)

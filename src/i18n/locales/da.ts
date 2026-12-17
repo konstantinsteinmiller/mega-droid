@@ -282,8 +282,7 @@ export default {
     'elite': 'Jag elite-{target}',
     'supply': 'Forsyningskister: {n}/{total}',
     'purge': 'Maskiner ødelagt: {n}/{total}',
-    'climb': 'Klatr op i tårnet, besejr {boss}',
-    'stage': 'Nå arenaen, besejr {boss}'
+    'climb': 'Klatr op i tårnet, besejr {boss}'
   },
   'mission': {
     'bossDown': '{boss} ødelagt!',
@@ -331,7 +330,7 @@ export default {
   'walk': {
     'spyCam': 'Spionkamera skudt ned! {n}/{of}',
     'visorUnlocked': 'Vex-rød visirmaling låst op!',
-    'pupFreed': 'Du befriede en skrothvalp!',
+    'keysToWalk': 'Tryk for at gå',
     'yip': 'Vov!',
     'finishLessonOn': 'Gør lektionen om {weapon} færdig',
     'finishTutorial': 'Gør træningen færdig først',
@@ -1087,6 +1086,7 @@ export default {
     'trap': 'Fælde forude. Pas på timingen!',
     'plate': 'Trykplade. På tæer!',
     'nextDoor': 'De er i rummet ved siden af!',
+    'goOn': 'Lad os komme videre!',
     'objective': 'Klaret! Find nu udgangen.',
     'exit': 'Vores lift er her!',
     'levelUp': 'Nyt niveau! Du stråler.',
@@ -1103,6 +1103,10 @@ export default {
     'checklist': 'Træning',
     'screen': {
       'block': 'Perfekt blokering',
+      'charge': 'Ladet skud',
+      'slide': 'Glid væk',
+      'kick': 'Vægspark-klatring',
+      'weapon': 'Kopieret våben',
     },
     'name': {
       'weapon': 'Våbenlektion',

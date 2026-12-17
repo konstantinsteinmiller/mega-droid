@@ -130,7 +130,7 @@ describe('Event-Analysis 2.3.1 rows', () => {
     log.tutorialRoom(1, 60) // the same room again: nothing
     log.tutorialRoom(2, 75)
     log.tutorialRoom(3, 300)
-    expect(rows('dwell')).toEqual(['r0-45-60s', 'r1-20-30s', 'r2-180s+'])
+    expect(rows('dwell')).toEqual(['r0-u60s', 'r1-u30s', 'r2-180s+'])
   })
 
   it('no clock, no dwell row (the old call still counts the room)', () => {
@@ -147,19 +147,88 @@ describe('Event-Analysis 2.3.1 rows', () => {
     tutorial()
     log.tutorialRoom(0, 100)
     log.tutorialRoom(1, 105)
-    expect(rows('dwell')).toEqual(['r0-0-10s'])
+    expect(rows('dwell')).toEqual(['r0-u10s'])
   })
 
-  it('scouts, spy cams and the slide shield cap each have a row', () => {
-    log.scout(2)
+  it('idle nudges, spy cams and the slide shield cap each have a row', () => {
+    log.nudge(2)
     log.spyCam(3)
     log.slideShieldLifted()
-    expect(rows('scout')).toEqual(['r2'])
+    expect(rows('nudge')).toEqual(['r2'])
     expect(rows('spycam')).toEqual(['caught-3'])
     expect(rows('slide-shield')).toEqual(['lifted'])
   })
 
   it('labels keep clear of "/" and "^"', () => {
     for (const s of [3, 15, 59, 61, 100, 500]) expect(log.dwellBucket(s)).not.toMatch(/[/^]/)
+  })
+})
+
+// Playtests 2026-12-16: every `lesson` and `dwell` row of 2.5.1 carried three
+// digit runs (`r0-done-0-5s`) and the SDK dropped all of them (534 errors in a
+// day). Every row the recorder can send must pass the SDK's own check.
+describe('every row passes PokiSDK.measure\'s check (at most 2 numbers, allowed characters)', async () => {
+  const { measureProblem } = await vi.importActual<typeof import('@/utils/pokiPlugin')>('@/utils/pokiPlugin')
+  const { SECTORS } = await import('@/game/data/regions')
+  const { syncGameplayLifecycle } = await import('@/use/useGameplayLifecycle')
+  const TEMPLATES = ['tutorial', 'boss', 'kill', 'collect', 'rescue', 'elite', 'supply', 'purge', 'climb', 'stage'] as const
+  const SECONDS = [0, 0.4, 3, 7, 12, 17, 25, 44, 59, 61, 89, 119, 179, 200, 600, 1500, 5000]
+
+  it('the guard itself: three digit runs or a "/" are refused, two pass', () => {
+    expect(measureProblem('lesson', 'r0-done-0-5s', 'start')).toMatch(/2 numbers/)
+    expect(measureProblem('lesson', 'r0-done-u5s', 'start')).toBeNull()
+    expect(measureProblem('a/b', 'x', 'start')).not.toBeNull()
+    expect(measureProblem('', 'x', 'start')).not.toBeNull()
+  })
+
+  it('across every mission, room and bucket edge', () => {
+    syncGameplayLifecycle(true)
+    log.introStart(true); log.introStart(false)
+    for (const s of SECONDS) { log.introEnd('skip', s); log.introEnd('end', s); log.gatePressed(s) }
+    log.gateShown()
+    for (const sector of SECTORS) {
+      for (const template of TEMPLATES) {
+        log.__resetPlaytestLog()
+        for (const kind of ['story', 'job'] as const) {
+          log.missionStart(quest({ sector: sector.id, template, kind } as Partial<Quest>), false)
+          log.missionLanded(0)
+          log.firstInput(SECONDS[template.length % SECONDS.length]!)
+          for (let room = -1; room < 25; room++) {
+            log.tutorialRoom(room, room * 37)
+            log.missionRoom(room)
+            log.nudge(room)
+            for (const s of SECONDS) { log.lessonGate(room, false, s); log.lessonGate(room, true, s) }
+            log.playerDown('boss', room, room * 10)
+          }
+          for (const k of ['free', 'retry', 'tank', 'ad', 'retreat'] as const) log.defeatChoice(k)
+          log.spyCam(5); log.slideShieldLifted(); log.bossGuard('gel'); log.tutorialSweep(true); log.tutorialSweep(false)
+          log.breakBefore(sector.id)
+          for (const s of SECONDS) log.missionEnd('clear', s * 3, 3, 7)
+          log.missionEnd('quit', 5000, 0, 4)
+        }
+        log.sessionEnd('mission', { level: 99, masters: 12 })
+      }
+    }
+    for (const s of SECONDS) log.alive(s * 10)
+    syncGameplayLifecycle(false)
+    const bad = [...new Set(measured)].map(r => r.split('|') as [string, string, string]).filter(([c, w, a]) => measureProblem(c, w, a))
+    expect(measured.length).toBeGreaterThan(1000)
+    expect(bad.map(r => r.join(' | '))).toEqual([])
+  })
+})
+
+describe('the movement alarm rows', () => {
+  it('shown once a mission, moved only after shown', () => {
+    const rows = (cat: string) => measured.filter(m => m.startsWith(`${cat}|`) && m.endsWith('|start')).map(m => m.split('|')[1])
+    log.missionStart(quest({ template: 'tutorial', sector: 'scrapyard' } as Partial<Quest>), false)
+    log.moveAlarm('moved')
+    log.moveAlarm('shown')
+    log.moveAlarm('shown')
+    log.moveAlarm('moved')
+    log.moveAlarm('moved')
+    expect(rows('move-alarm')).toEqual(['tutorial-shown', 'tutorial-moved'])
+    log.missionStart(quest(), false)
+    log.moveAlarm('shown')
+    expect(rows('move-alarm')).toEqual(['tutorial-shown', 'tutorial-moved', 'blaze-shown'])
   })
 })

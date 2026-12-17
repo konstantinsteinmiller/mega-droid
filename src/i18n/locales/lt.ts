@@ -282,8 +282,7 @@ export default {
     'elite': 'Sumedžiok elitinį priešą: {target}',
     'supply': 'Atsargų skrynios: {n}/{total}',
     'purge': 'Sunaikinta mašinų: {n}/{total}',
-    'climb': 'Įkopk į bokštą, nugalėk: {boss}',
-    'stage': 'Pasiek areną, nugalėk: {boss}'
+    'climb': 'Įkopk į bokštą, nugalėk: {boss}'
   },
   'mission': {
     'bossDown': '{boss} sunaikintas!',
@@ -331,7 +330,7 @@ export default {
   'walk': {
     'spyCam': 'Šnipo kamera numušta! {n}/{of}',
     'visorUnlocked': 'Atrakinti Vekso raudoni antveidžio dažai!',
-    'pupFreed': 'Išlaisvinai metalo laužo šuniuką!',
+    'keysToWalk': 'Spausk, kad eitum',
     'yip': 'Au!',
     'finishLessonOn': 'Užbaik pamoką: {weapon}',
     'finishTutorial': 'Pirmiausia užbaik mokymą',
@@ -1087,6 +1086,7 @@ export default {
     'trap': 'Priekyje spąstai. Stebėk laiką!',
     'plate': 'Slėgio plokštė. Ant pirštų galų!',
     'nextDoor': 'Jie gretimame kambaryje!',
+    'goOn': 'Einam toliau!',
     'objective': 'Atlikta! Dabar surask išėjimą.',
     'exit': 'Mūsų transportas atvyko!',
     'levelUp': 'Naujas lygis! Tu spindi.',
@@ -1103,6 +1103,10 @@ export default {
     'checklist': 'Mokymai',
     'screen': {
       'block': 'Tobulas blokas',
+      'charge': 'Įkrautas šūvis',
+      'slide': 'Išsisukimas slystant',
+      'kick': 'Kopimas atsispiriant nuo sienos',
+      'weapon': 'Nukopijuotas ginklas',
     },
     'name': {
       'weapon': 'Ginklo pamoka',

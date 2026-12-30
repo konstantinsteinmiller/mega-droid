@@ -550,6 +550,10 @@ export interface StoneOpts {
   tone?: number
 }
 
+/** The crate golem's stones on a weak device (owner, 2026-12-30): the same
+ *  fractures, the ball between them of fewer facets. */
+export const LITE_STONE: StoneOpts = { detail: 1 }
+
 /**
  * A broken stone (owner 2026-12-16), for every rock seen up close: the
  * golems' and the brute's, the thrown stones, the Deep Mine's boulders. A
@@ -678,10 +682,12 @@ export const stone = (r: number, seed = 1, o: StoneOpts = {}): BufferGeometry =>
   }
   const index: number[] = []
   const edgeFace = new Map<string, number>()
+  // (The faces first, all that has no area after them: `facesOf`)
   polys.forEach(({ ring }, fi) => {
     for (let q = 1; q + 1 < ring.length; q++) index.push(copyOf(ring[0]!, fi), copyOf(ring[q]!, fi), copyOf(ring[q + 1]!, fi))
     for (let q = 0; q < ring.length; q++) edgeFace.set(`${ring[q]},${ring[(q + 1) % ring.length]}`, fi)
   })
+  const faces3 = index.length
   // Every edge between two faces: a band of no area, wound against both
   // faces' own edges (u→v on face f, v→u on face g) so the surface closes.
   // Each band leaves an open edge at either end, between two copies of a
@@ -719,7 +725,20 @@ export const stone = (r: number, seed = 1, o: StoneOpts = {}): BufferGeometry =>
   g.setAttribute('normal', new Float32BufferAttribute(nor, 3))
   g.setIndex(index)
   g.userData.shade = new Float32Array(shade)
+  g.userData.faces = faces3
   return g
+}
+
+/** A stone as its body is drawn: without the triangles of no area that close
+ *  its outline (two of three, and nobody sees them; 2026-12-30). It shares
+ *  the stone's vertices. Anything else comes back as it is. */
+export const facesOf = (g: BufferGeometry): BufferGeometry => {
+  const n = g.userData.faces as number | undefined
+  if (n === undefined || !g.index || n >= g.index.count) return g
+  const out = new BufferGeometry()
+  for (const name in g.attributes) out.setAttribute(name, g.attributes[name]!)
+  out.setIndex(Array.from(g.index.array.slice(0, n)))
+  return out
 }
 
 // ─── Transform helpers ───────────────────────────────────────────────────────
@@ -1043,7 +1062,7 @@ export class RigBuilder {
       }
       g.setAttribute('skinIndex', new Uint16BufferAttribute(idx, 4))
       g.setAttribute('skinWeight', new Float32BufferAttribute(w, 4))
-      ;(part.glow ? glowGeos : toonGeos).push(g)
+      ;(part.glow ? glowGeos : toonGeos).push(facesOf(g))
       if (part.outline) outlineGeos.push(g)
     }
 
@@ -1070,7 +1089,7 @@ export class RigBuilder {
 
     let outline: SkinnedMesh | null = null
     if (thickness > 0 && outlineGeos.length > 0) {
-      const og = outlineGeos.length === this.parts.length && glowGeos.length === 0
+      const og = outlineGeos.length === this.parts.length && glowGeos.length === 0 && outlineGeos.every((g, i) => g === toonGeos[i])
         ? geometry
         : merge(outlineGeos)
       outline = new SkinnedMesh(og, outlineMat(thickness, undefined, true))

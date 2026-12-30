@@ -190,8 +190,9 @@ describe('the Lodestone Golem (Magnet)', () => {
     let since = 9
     let thrown = 0
     let burst = 0
-    fight(LODESTONE_GOLEM, 60, {
-      hurt: 0.45,
+    // (Several fights: one alone may never throw all five at once)
+    for (const rng of [1, 2, 3, 4]) fight(LODESTONE_GOLEM, 60, {
+      hurt: 0.45, rng,
       each: (e, m, t) => {
         if (!e.root.parent) return void scene.add(e.root)
         if (!m.field) return

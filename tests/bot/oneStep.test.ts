@@ -97,10 +97,16 @@ describe('one step a picture', () => {
         m.update(1 / rate, true)
         consumeEdges(input)
       }
-      return { gone: Math.hypot(m.player.x - at.x, m.player.z - at.z), t: m.time - at.t }
+      return { at, gone: Math.hypot(m.player.x - at.x, m.player.z - at.z), t: m.time - at.t }
     }
+    // (The first level built rolls more dice than those after it, which take
+    // their shapes from the cache: three.js draws lots for every new one's id.
+    // One before the two, or they do not start alike.)
+    await run(60)
     const fine = await run(60)
     const slow = await run(fps)
+    expect(slow.at.x).toBeCloseTo(fine.at.x, 5)
+    expect(slow.at.z).toBeCloseTo(fine.at.z, 5)
     expect(fine.gone).toBeGreaterThan(2)
     expect(Math.abs(slow.gone - fine.gone)).toBeLessThan(0.35)
     expect(slow.t).toBeCloseTo(fine.t, 5)

@@ -1,6 +1,7 @@
 import { Color, Group, Mesh, type BufferGeometry, type MeshToonMaterial, type Object3D } from 'three'
 import { toonMaterial } from '../models/leanToon'
-import { stone, rbox, paint, paintBy } from '../models/kit'
+import { liteDecor } from '../engine/sceneTier'
+import { LITE_STONE, facesOf, stone, rbox, paint, paintBy } from '../models/kit'
 import { toonRamp, toonVC, outlineMat } from '../models/toon'
 import { isSolidAt, floorAt, type Nav } from '../world/nav'
 
@@ -36,9 +37,9 @@ const STONE_FRESH = new Color('#bdb6a8')
  *  middle) paler, fresh stone, and a fine mottle over it all. `paintBy`
  *  reads each returned colour at once, so one scratch colour serves every
  *  vertex. */
-export const stoneGeo = (r: number, seed: number): BufferGeometry => {
+export const stoneGeo = (r: number, seed: number, lite = liteDecor()): BufferGeometry => {
   const c = new Color()
-  const g = stone(r, seed)
+  const g = stone(r, seed, lite ? LITE_STONE : {})
   const pos = g.attributes.position!
   let far = 0
   for (let i = 0; i < pos.count; i++) far = Math.max(far, Math.hypot(pos.getX(i), pos.getY(i) / 0.86, pos.getZ(i)))
@@ -85,7 +86,10 @@ export class Rubble {
   private smallGeo = stoneGeo(SMALL_R, 5)
   private bigGeo = stoneGeo(BIG_R, 9)
   private plankGeo = paint(rbox(0.46, 0.07, 0.15, 0.3), '#ffffff')
-  private chipGeo = stoneGeo(0.09, 13)
+  // (The bodies without what only closes the outline)
+  private smallBody = facesOf(this.smallGeo)
+  private bigBody = facesOf(this.bigGeo)
+  private chipGeo = facesOf(stoneGeo(0.09, 13))
   private nextPlank = 0
   private nextChip = 0
 
@@ -103,7 +107,7 @@ export class Rubble {
   private makeStone(big: boolean): Stone {
     const geo = big ? this.bigGeo : this.smallGeo
     const g = new Group()
-    const body = new Mesh(geo, toonVC())
+    const body = new Mesh(big ? this.bigBody : this.smallBody, toonVC())
     const outline = new Mesh(geo, outlineMat(big ? 0.03 : 0.022))
     outline.renderOrder = -1
     g.add(body, outline)

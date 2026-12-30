@@ -1765,3 +1765,21 @@ A second weak run gave no result. Not measured on a real phone.
 - One picture, very weak phone: tutorial 9,549 -> 9,029 triangles (-5 %), Gale 2,398 -> 1,878 (-22 %). Weak devices also draw the city, not touched.
 - Time: null. Graphics chip 1.268 -> 1.258 ms (tutorial), 1.220 -> 1.217 ms (Gale), against a copy of the old dome; 500 pictures each. The sky's cost is its pixels.
 - Trap: the first picture after a wait reads 0.15 ms dearer; compare with a control in the same place of the round.
+
+## 2026-12-30 — Machines out of view are not drawn, no see-through charge glow, plainer golem stones (kept)
+
+- Found by the triangle count of the tutorial (`reports/tutorial-triangles-3.5.1.html`): 38 % of the triangles on a very weak phone were never seen,
+  most of them machines behind Flux's back or behind a wall. Every skinned body was drawn wherever he looked (`frustumCulled = false`).
+- **Now** (`engine/rigSight.ts`, `world/wallSight.ts`, every device; `?perf=rigsight-legacy`: all drawn): a box round its joints as posed, against the view,
+  then against walls and shut doors. Hidden for the one render only, by its layer; rings and effects on it stay. Islands in the open sky: the view alone.
+- Tutorial, very weak, 17 rooms x 8 directions, machines alive, on and off in turn in one page: 16,498 -> 12,661 triangles (-23 %), 34.7 -> 31.4 draws;
+  room 2 24.6k -> 17.0k, room 13 18.3k -> 11.8k. Main thread a picture at 4x slow-down 12.07 -> 11.36 ms (-6 %; three pages: -1.18, -0.35, -0.58 ms;
+  88 of 136 views faster). The check itself is 0.02-0.06 ms for all machines on this PC, included above. Graphics chip and frame rate not measured.
+- The charge glow at the muzzle is off while wholly see-through: -352 triangles, -1 draw in every picture (every device).
+- Crate Golem 4,382 -> 2,914 on weak devices. Two of three triangles of every `stone` have no area (they close its outline): the drawn body leaves them
+  out everywhere, same picture; and weak devices cut the ball between the fractures from fewer facets.
+- With all three an average picture is 17,643 -> 12,661 triangles (-28 %).
+- Same picture? The same moment drawn with and without, every pixel, 200 pictures each in the tutorial (very weak, strong), Blaze, Volt, Neon, Magnet,
+  Drill, Cryo, Tide, Fortress, a climb: 11 levels and settings, 2,200 pictures, 12 differ. The two largest photographed: a hound through the slit
+  between a shut door's leaves (288 px), Crimson as a speck 100 m off past walls that were not drawn (22 px). The rest are 2-17 px, not photographed.
+- Trap: lines at even steps across a machine miss a thin slice past a door post; lines close by each wall corner do not.

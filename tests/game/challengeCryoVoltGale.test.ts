@@ -176,8 +176,9 @@ describe('the Icebreaker Brute', () => {
     expect(calm.hits.some(h => h.attack === 'boulder' && h.state !== 'act')).toBe(true)
     expect(calm.hits.every(h => !h.blockable)).toBe(true)
     let lanes = 0
-    fight(ICEBREAKER_BRUTE as MiniBossSpec, 40, {
-      hurt: 0.45, each: (e) => { if (e.state === 'tele' && e.attack === 'slam') lanes = Math.max(lanes, (e.challenge!.mem as BruteMem).lanes.length) }
+    // (Several fights: in one alone it may never slam)
+    for (const seed of [4242, 31337, 7]) fight(ICEBREAKER_BRUTE as MiniBossSpec, 40, {
+      hurt: 0.45, seed, each: (e) => { if (e.state === 'tele' && e.attack === 'slam') lanes = Math.max(lanes, (e.challenge!.mem as BruteMem).lanes.length) }
     })
     expect(lanes).toBe(3)
   })

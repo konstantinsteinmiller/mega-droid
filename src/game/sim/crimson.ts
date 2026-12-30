@@ -1030,6 +1030,11 @@ export class Crimson {
     this.group.visible = on
   }
 
+  /** He is in the picture, as far as his room goes. */
+  get drawn(): boolean {
+    return this.group.visible && this.rig.root.visible
+  }
+
   dispose(): void {
     for (const b of this.bolts) b.fx.dispose()
     this.lasso.dispose()

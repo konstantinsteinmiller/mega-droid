@@ -1,10 +1,10 @@
-import { AdditiveBlending, CircleGeometry, Color, ConeGeometry, Group, Mesh, MeshBasicMaterial, MeshLambertMaterial, SphereGeometry, Sprite, SpriteMaterial, type Object3D, type Scene } from 'three'
+import { AdditiveBlending, CircleGeometry, Color, ConeGeometry, Group, Mesh, MeshBasicMaterial, MeshLambertMaterial, SphereGeometry, Sprite, SpriteMaterial, type Object3D, type Scene, type SkinnedMesh } from 'three'
 import type { Particles } from '../fx/particles'
 import { CELL, WALL_H, corridorMouth, type MapData } from '../world/levelGen'
 import { flareTexture } from '../world/textures'
 import type { Nav } from '../world/nav'
 import { floorAt, hasLineOfSight, isSolidAt } from '../world/nav'
-import { staticProp } from '../models/kit'
+import { staticProp, type Rig } from '../models/kit'
 import { toonVC, glowVC } from '../models/toon'
 import { buildCargoPod, POD_SMOKE } from '../models/cargoPod'
 import { buildScrapPup, posePup, type PupRig } from '../models/scrapPup'
@@ -764,6 +764,17 @@ export class TutorialLife {
   /** The Scrapper on show, for Flux's shots (`sim/cameoDuel.ts`). */
   get cameoBody(): CameoBody | null {
     return this.cameo?.body ?? null
+  }
+
+  /** The bodies of the two, for what is out of view (`Mission.hideUnseen`). */
+  get cameoRig(): Rig | null {
+    return this.cameo?.rig ?? null
+  }
+  get pupBody(): { mesh: SkinnedMesh; outline: SkinnedMesh | null } | null {
+    const r = this.pup?.root
+    const [mesh, outline] = r?.visible ? r.children as SkinnedMesh[] : []
+    // (Drawn in code it has no joints: three culls its parts itself)
+    return mesh?.isSkinnedMesh ? { mesh, outline: outline?.isSkinnedMesh ? outline : null } : null
   }
 
   /** #224: the Scrapper by the Shield hall's way out (`ScrapperCameo`),

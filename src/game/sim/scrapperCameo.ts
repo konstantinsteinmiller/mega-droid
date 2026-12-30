@@ -133,7 +133,7 @@ const scratch = (rig: Rig, t: number, sculpted: boolean): void => {
 }
 
 export class ScrapperCameo {
-  private readonly rig: Rig
+  readonly rig: Rig
   private readonly root = new Group()
   private readonly shade: Mesh
   private readonly crates: Array<{ p: PropMesh; x: number; z: number; broken: boolean }> = []

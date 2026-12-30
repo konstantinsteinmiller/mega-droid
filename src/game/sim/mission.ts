@@ -165,6 +165,8 @@ import {
 import { CameoDuel, type CameoBody, type CameoDuelHost } from './cameoDuel'
 import { updateBoss, syncBossVisual, startBossIntro, BOSS_INTRO_T, bossRoomOf } from './bosses'
 import { nearCut } from '../fx/nearCut'
+import { RIGSIGHT_LEGACY, RigSight } from '../engine/rigSight'
+import { shutDoor, wallGrid, type WallGrid } from '../world/wallSight'
 import { WeaponSystem } from './weapons'
 import { WEAPONS, type WeaponId } from '../data/weapons'
 import type { BossDef } from '../data/bosses'
@@ -782,6 +784,9 @@ export class Mission implements GameMode, CombatHost, ObjectiveHost, ExitHost, T
   /** Per room, the rooms it sees whatever its doors do (`world/roomSight.ts`). */
   private sight: number[][] = []
   private cullAdded: number[] = []
+  /** The walls and shut doors that hide a machine (`hideUnseen`). */
+  private walls: WallGrid | null = null
+  private readonly rigSight = new RigSight()
   pad!: PadMesh
   vm!: Viewmodel
   player!: PlayerState
@@ -1294,6 +1299,7 @@ export class Mission implements GameMode, CombatHost, ObjectiveHost, ExitHost, T
     // next two are built and uploaded now, the rest while he plays, `stepBackfill`.)
     performance.mark('mb:level')
     this.roomVis = new Uint8Array(this.level.rooms.length)
+    this.walls = wallGrid(this.map)
     const sight = roomSightSteps(this.map, this.level.owner, { eye: EYE_H + 0.1, far: this.theme.fogFar + 6 })
     for (let r = sight.next(); ; r = sight.next()) {
       if (r.done) {
@@ -8906,7 +8912,9 @@ export class Mission implements GameMode, CombatHost, ObjectiveHost, ExitHost, T
       this.scene.matrixWorldAutoUpdate = false
       updateVisibleWorld(this.scene)
     } else if (!TWOPASS_LEGACY) this.scene.traverseVisible(onePass)
+    this.hideUnseen(cam)
     r.render(this.scene, cam)
+    this.rigSight.restore()
     if (!cine) {
       // The view model's see-through double-sided parts: one pass too.
       if (!TWOPASS_LEGACY) this.vmScene.traverseVisible(onePass)
@@ -8919,6 +8927,29 @@ export class Mission implements GameMode, CombatHost, ObjectiveHost, ExitHost, T
     hudLive.flipped = this.flipT > 0 && !cine && hud.phase === 'play' && !this.combat.dead ? this.flipT / this.flipFor : 0
     hudLive.frozen = this.frozenT > 0 && !cine && hud.phase === 'play' && !this.combat.dead
     tickHud(dt)
+  }
+
+  /** The machines and story figures that are out of view or wholly behind
+   *  walls: not drawn in this picture (`engine/rigSight.ts`). Right before the
+   *  render: their joints stand where they will be drawn. */
+  private hideUnseen(cam: PerspectiveCamera): void {
+    if (RIGSIGHT_LEGACY || MATRIX_LEGACY) return
+    _frustum.setFromProjectionMatrix(_pv.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse))
+    const eye = cam.position
+    // (A debug camera may stand anywhere, the walls' backs in its way)
+    const walls = this.debugCam ? null : this.walls
+    if (walls) for (let i = 0; i < this.doors.length; i++) {
+      const d = this.doors[i]!
+      shutDoor(walls, i, d.open <= 0.01 && !d.opening && d.mesh.root.visible)
+    }
+    for (const e of this.enemies) if (e.root.visible) this.rigSight.hide(e.rig, _frustum, eye, walls)
+    const red = this.crimson?.he
+    if (red?.drawn) this.rigSight.hide(red.rig, _frustum, eye, walls)
+    // (The Scrapper on show stands beyond the wall, in the open: the view alone)
+    const cameo = this.life?.cameoRig
+    if (cameo?.root.visible) this.rigSight.hide(cameo, _frustum, eye, null)
+    const pup = this.life?.pupBody
+    if (pup) this.rigSight.hide(pup, _frustum, eye, walls)
   }
 
   /**
@@ -9354,6 +9385,8 @@ export class Mission implements GameMode, CombatHost, ObjectiveHost, ExitHost, T
       }
       this.vmFlash = Math.max(0, this.vmFlash - dt * 4)
     }
+    // Wholly see-through it is not drawn (352 triangles in every picture)
+    this.vm.halo.visible = haloMat.opacity > 0
     // The block barrier: raised while guarding, warmer as Power runs out.
     this.vm.barrier.update(dt, c.blocking && hud.phase === 'play', c.power / Math.max(1, c.maxPower), this.time)
   }

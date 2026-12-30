@@ -17,6 +17,7 @@ import { perfFlag } from '@/use/perfVariants'
  *     over the Blaze yard (what it brings beams in);
  *   · no Shade leaping through the pad;
  *   · no lesson holograms: the wall screens and the finger on the button teach;
+ *   · what every weak device does without in play (`leanTier.ts`);
  *   · every second spark and puff of smoke.
  *
  * This file only knows WHETHER, so that anything may ask it; who decides, and

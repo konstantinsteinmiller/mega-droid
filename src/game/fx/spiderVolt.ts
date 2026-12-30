@@ -1,5 +1,5 @@
 import {
-  BufferAttribute, CircleGeometry, Group, Mesh, PlaneGeometry, ShaderMaterial, SphereGeometry, Vector3, type BufferGeometry, type Color, type MeshToonMaterial
+  BufferAttribute, CircleGeometry, Group, Mesh, PlaneGeometry, ShaderMaterial, SphereGeometry, Vector3, type BufferGeometry, type Color
 } from 'three'
 import { sceneQuality } from '../engine/quality'
 import { carve } from '../models/carve'
@@ -270,7 +270,7 @@ const coilOf = (rig: Rig): Group | null => {
   const c = carve(rig, 'abdomen', COIL)?.[0]
   if (!c) return null
   // (Its colours as its body wears them: `extra.light`)
-  const by = ((rig.mesh.material as unknown as MeshToonMaterial[])[0]?.color) as Color | undefined
+  const by = rig.material.color as Color | undefined
   const col = c.toon.attributes.color
   if (by && col) for (let i = 0; i < col.count; i++) col.setXYZ(i, col.getX(i) * by.r, col.getY(i) * by.g, col.getZ(i) * by.b)
   for (const g of [c.toon, c.glow, c.hull]) g.rotateX(Math.PI / 2)

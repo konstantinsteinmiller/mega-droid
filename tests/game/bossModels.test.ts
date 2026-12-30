@@ -106,7 +106,7 @@ describe('the Crimson, the Steel Hound and Flux', () => {
   })
 
   it('have a light version each, the Shade a light one only (else it is Flux\'s body), and nobody in review is in the game', () => {
-    expect(Object.keys(FIGURE_SCULPTS).sort()).toEqual(['arcSpider', 'bulwark', 'burrowWyrm', 'crimson', 'flux', 'fluxArm', 'glitchStalker', 'grandMaster', 'iceGolem', 'icebreakerBrute', 'lodestoneGolem', 'pufferMatriarch', 'sawGyro', 'sentinelPrototype', 'stalker', 'steelHound', 'warden'])
+    expect(Object.keys(FIGURE_SCULPTS).sort()).toEqual(['arcSpider', 'bulwark', 'burrowWyrm', 'crimson', 'flux', 'fluxArm', 'fluxArmView', 'glitchStalker', 'grandMaster', 'iceGolem', 'icebreakerBrute', 'lodestoneGolem', 'pufferMatriarch', 'sawGyro', 'sentinelPrototype', 'stalker', 'steelHound', 'warden'])
     expect(Object.keys(LITE_FIGURES).sort()).toEqual(['arcSpider', 'bulwark', 'burrowWyrm', 'crimson', 'flux', 'glitchStalker', 'grandMaster', 'iceGolem', 'icebreakerBrute', 'lodestoneGolem', 'pufferMatriarch', 'sawGyro', 'sentinelPrototype', 'shade', 'stalker', 'steelHound', 'warden'])
     expect(FIGURE_FACES.steelHound).toBeTruthy()
     expect(FIGURE_FACES.icebreakerBrute).toBeTruthy()

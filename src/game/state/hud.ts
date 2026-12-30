@@ -1,5 +1,6 @@
 import { isPerfProbeEnabled } from '@/use/usePerfProbe'
 import { shallowReactive } from 'vue'
+import { leanOn } from '../engine/leanTier'
 import type { Item } from '../data/items'
 import type { HintView } from '../sim/coach'
 import type { LessonView } from '../sim/lessons'
@@ -239,6 +240,28 @@ export const addHudTicker = (fn: HudTicker, opts: { measuresFirst?: boolean } = 
 export const tickHud = (dt: number): void => {
   for (const fn of readTickers) fn(dt)
   for (const fn of tickers) fn(dt)
+}
+
+/**
+ * On weak and very weak devices a mission's HUD moves on every second picture
+ * (owner, 2026-12-30). Any change to the page, however small, sends the browser
+ * through styles, layers and paint; so all of it falls on the SAME picture:
+ * the values for Vue (`hudTurn` before `writeHud`) and the tickers, which get
+ * the time of both. `?perf=hudpace-legacy`: every picture.
+ */
+let turn = false
+let owed = 0
+/** Does the HUD move on the picture being made? */
+export const hudTurn = (): boolean => !turn || !leanOn('hud')
+/** A mission's `tickHud`: once a picture, after its `hudTurn`s. */
+export const tickHudPaced = (dt: number): void => {
+  owed += dt
+  const go = hudTurn()
+  turn = go
+  if (!go) return
+  const all = owed
+  owed = 0
+  tickHud(all)
 }
 
 // ─── Transient events (drained by the HUD ticker) ───────────────────────────

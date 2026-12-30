@@ -1134,7 +1134,7 @@ export const twinRig = (of: Rig): Rig => {
   })
   const material = rigToon()
   const glowMaterial = rigGlow()
-  const mesh = new SkinnedMesh(of.mesh.geometry, Array.isArray(of.mesh.material) ? [material, glowMaterial] : material)
+  const mesh = new SkinnedMesh(of.mesh.geometry, of.mesh.geometry.groups.length === 2 ? [material, glowMaterial] : of.glowMaterial === (of.mesh.material as unknown) ? glowMaterial : material)
   mesh.add(list[0]!)
   mesh.bind(new Skeleton(list, of.mesh.skeleton.boneInverses), of.mesh.bindMatrix)
   mesh.frustumCulled = false

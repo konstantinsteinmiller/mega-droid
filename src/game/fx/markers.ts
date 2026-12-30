@@ -1,4 +1,5 @@
-import { CircleGeometry, Color, Group, Mesh, MeshBasicMaterial, NormalBlending } from 'three'
+import { CircleGeometry, Color, Group, Mesh, MeshBasicMaterial, NormalBlending, type Object3D } from 'three'
+import { DrawBatch } from './drawBatch'
 import { glowTexture } from '../world/textures'
 import { FloorRing, FloorTell, type TellKind } from './floorTell'
 import { TELE_ORANGE, TELE_RED } from './teleRing'
@@ -332,6 +333,7 @@ export class ShockRings {
 }
 
 let shadowMat: MeshBasicMaterial | null = null
+let manyMat: MeshBasicMaterial | null = null
 let shadowGeo: CircleGeometry | null = null
 /** Soft blob shadow under a character (no shadow maps anywhere). */
 export const makeBlobShadow = (r: number): Mesh => {
@@ -348,4 +350,9 @@ export const makeBlobShadow = (r: number): Mesh => {
   m.scale.setScalar(r)
   m.renderOrder = 1
   return m
+}
+/** The same for many at once (`drawBatch.ts`). */
+export const shadowBatch = (parent: Object3D): DrawBatch => {
+  makeBlobShadow(1)
+  return new DrawBatch(parent, shadowGeo!, manyMat ??= shadowMat!.clone(), 48, 1)
 }

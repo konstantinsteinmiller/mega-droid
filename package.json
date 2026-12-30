@@ -24,6 +24,7 @@
     "build:gamesnacks": "vite build --mode gamesnacks --base=./ && node tools/gamesnacks/pack.mjs",
     "build:yandex": "vite build --mode yandex --base=./ && cd dist && tar -a -cf ../mega-droid-yandex.zip * && cd .. && move mega-droid-yandex.zip dist\\",
     "build:trace": "node tools/perf-trace/build.mjs",
+    "build:logic": "node tools/perf-trace/build.mjs --profile",
     "trace:serve": "node tools/perf-trace/serve.mjs",
     "build:poki": "vite build --mode poki --base=./ && node tools/poki-deploy/pack.mjs",
     "deploy:poki": "node tools/poki-deploy/deploy.mjs",

@@ -97,6 +97,18 @@ describe('a shot ends on the wall', () => {
     }
   })
 
+  it('in a weak device\'s long steps too: none through the door, and none past the machine', () => {
+    for (const kind of ['pellet', 'charge1', 'charge2', 'charge3'] as const) for (const shut of [true, false]) {
+      for (let k = 0; k < 12; k++) {
+        const r = setup(DOOR_Z + 0.6, 20, shut)
+        const hp = r.e.hp
+        const s = fire(r, kind, 24 + k * 0.15)
+        for (let n = 0; n < 60 && s.active; n++) r.sys.update(1 / 15)
+        expect(r.e.hp < hp, `${kind} #${k} ${shut ? 'shut' : 'open'}`).toBe(!shut)
+      }
+    }
+  })
+
   it('the same machine with the door open takes the hit', () => {
     const r = setup(DOOR_Z + 0.6, 20, false)
     const hp = r.e.hp

@@ -42,6 +42,8 @@ const pt = {
   names: [] as string[],
   total: new Float64Array(MAX), n: new Uint32Array(MAX),
   startBot: () => import('../../src/game/bot').then(m => m.startBot()),
+  /** The HUD's half rate on and off within one run (`state/hud.ts`). */
+  lean: () => import('../../src/game/engine/leanTier').then(m => m.lean),
   stopBot: () => import('../../src/game/bot').then(m => m.stopBot()),
   begin: (t: number): void => begin(t),
   finish: (): void => finish(),

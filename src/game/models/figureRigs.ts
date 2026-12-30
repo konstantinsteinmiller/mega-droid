@@ -36,6 +36,8 @@ export interface FluxSculpts {
   fluxHolo: () => Rig
   /** The cannon he sees in front of him: lit, glowing, and its outline's hull. */
   fluxArm: (c: HeroColors) => { toon: BufferGeometry; glow: BufferGeometry; hull: BufferGeometry }
+  /** The same as play shows it, without what no pose lets him see (`tools/models/cannonArm.mjs`). */
+  fluxArmView: (c: HeroColors) => { toon: BufferGeometry; glow: BufferGeometry; hull: BufferGeometry }
   /** The Shade: his body in its colours, a saber for the cannon. */
   shade: (c: HeroColors, o: HeroBuildOpts) => Rig
 }

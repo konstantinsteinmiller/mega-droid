@@ -1,7 +1,7 @@
 import type { BossId } from '../models/bosses'
 import { sceneQuality } from '../engine/quality'
 import {
-  Sprite, SpriteMaterial, AdditiveBlending, Color, Mesh, MeshBasicMaterial, SphereGeometry, Group, type Scene
+  Sprite, SpriteMaterial, AdditiveBlending, Color, Mesh, MeshBasicMaterial, SphereGeometry, Group, type Scene, type Frustum
 } from 'three'
 import type { Enemy, Shot, ShotKind, World, Pickup, PickupKind } from './world'
 import type { PlayerStats } from './stats'
@@ -25,6 +25,8 @@ import { buildShotProp, poseShotProp, shellHeading, isShotStyle, type ShotStyle 
 import { pushHud } from '../state/hud'
 import { incomingShot } from '../state/damageFeed'
 import { buildBolt, buildCapsule } from '../models/props'
+import { PickupBatch } from '../fx/pickupBatch'
+import { leanOn } from '../engine/leanTier'
 import { BASE_COLORS } from '../models/enemies'
 import { noteHit } from '../models/motion'
 import { PLAYER_R, EYE_H, QUICK_HITS_PER_CHARGE } from './constants'
@@ -114,6 +116,8 @@ export interface CombatHost extends World {
 
 /** As thick as a ceiling is drawn, and then some (m): what is over it has left the room. */
 const ROOF_SLAB = 1
+/** The farthest a shot goes before it is asked what it hit (m): what a 26 m/s one did in 1/30 s. */
+const HOP = 0.9
 
 /** How far a player shot flies on once it has cleared the walls (m): far
  *  enough to reach the outer traffic lanes from the level's edge. */
@@ -410,6 +414,8 @@ export class CombatSystem {
   readonly ricochets: Ricochets
   /** What a plasma shot leaves the buster with and ends in. */
   readonly bursts = new PlasmaBursts()
+  /** A weak device draws the bolts and capsules together. */
+  private batch: PickupBatch | null = null
   /** Plasma nobody flies just now. */
   private idlePlasma: Plasma[] = []
   private host: CombatHost
@@ -420,6 +426,7 @@ export class CombatSystem {
   constructor(host: CombatHost) {
     this.host = host
     host.scene.add(this.root)
+    if (leanOn('draws')) this.batch = new PickupBatch(this.root)
     this.rubble = new Rubble(this.root)
     this.ricochets = new Ricochets(host.fx)
     this.root.add(this.ricochets.root, this.bursts.root)
@@ -919,9 +926,9 @@ export class CombatSystem {
 
   // ─── Update ────────────────────────────────────────────────────────────────
 
-  update(dt: number): void {
+  update(whole: number): void {
     const h = this.host
-    for (const s of this.shots) {
+    for (const s of this.shots) for (let k = 0, n = s.active ? this.hops(s, whole) : 1, dt = whole / n; k < n && (k === 0 || s.active); k++) {
       if (!s.active) {
         // Ended elsewhere (a Gale Guard leaf ate it): its stone crumbles too
         if (s.rock) this.kill(s)
@@ -1234,6 +1241,7 @@ export class CombatSystem {
         }
       }
     }
+    const dt = whole
     this.updateHazards(dt)
     this.updatePickups(dt)
     this.rubble.update(dt, h.nav)
@@ -1259,11 +1267,24 @@ export class CombatSystem {
     this.ricochets.spawn(s.x, s.y, s.z, s.vx, s.vy, s.vz, s.x - t.x, s.y - t.y, s.z - t.z, s.color)
   }
 
+  /** In how many hops a shot goes this step: none longer than what it is meant to
+   *  hit is wide, or it would be past it (a weak device's step is up to 1/15 s). */
+  private hops(s: Shot, dt: number): number {
+    const n = s.kind === 'shell' || dt < 0.034 ? 1 : Math.max(1, Math.ceil(Math.hypot(s.vx, s.vy, s.vz) * dt / HOP - 0.05))
+    s.hops = n
+    return n
+  }
+
+  /** What lies about, as this picture's view sees it (`fx/pickupBatch.ts`). */
+  syncPickups(view: Frustum): void { this.batch?.sync(this.pickups, view) }
+
   /** Per-frame visual interpolation. */
-  sync(alpha: number): void {
+  sync(whole: number): void {
     const h = this.host
     for (const s of this.shots) {
       if (!s.active) continue
+      // (It ran the last step in hops: the picture runs on the last of them)
+      const alpha = Math.max(0, 1 - (1 - whole) * (s.hops ?? 1))
       const x = s.px + (s.x - s.px) * alpha
       const y = s.py + (s.y - s.py) * alpha
       const z = s.pz + (s.z - s.pz) * alpha
@@ -1879,12 +1900,13 @@ export class CombatSystem {
   spawnPickup(kind: PickupKind, value: number, x: number, y: number, z: number, at?: readonly [number, number]): void {
     let p = this.pickups.find(q => !q.active && q.kind === kind)
     if (!p) {
-      const mesh = kind === 'bolt' ? buildBolt()
+      const mesh = this.batch ? { root: new Group() }
+        : kind === 'bolt' ? buildBolt()
         : kind === 'hp' || kind === 'hpBig' ? buildCapsule('hp', kind === 'hpBig')
           : kind === 'we' || kind === 'weBig' ? buildCapsule('we', kind === 'weBig')
             : buildBolt()
       p = { active: false, kind, value, x, y, z, vx: 0, vy: 0, vz: 0, t: 0, root: mesh.root, magnet: false, hx: x, hz: z, ref: 0 }
-      this.root.add(p.root)
+      if (!this.batch) this.root.add(p.root)
       this.pickups.push(p)
     }
     // Aimed at open floor in the source's room, never through a wall

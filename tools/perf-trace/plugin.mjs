@@ -60,6 +60,9 @@ export const instrument = (code, file, fns) => {
   return out
 }
 
+/** `pnpm build:logic`: no timers in it, only what the profiler needs (readable names, every line where it was). */
+const PROFILE = process.env.PERF_TRACE_PROFILE === '1'
+
 export const perfTracePlugin = () => ({
   name: 'perf-trace',
   enforce: 'pre',
@@ -70,6 +73,11 @@ export const perfTracePlugin = () => ({
     if (DEV_ON.some(f => file.endsWith('/' + f))) out = out.replaceAll('import.meta.env.DEV', 'true')
     // (The host check knows localhost only: a phone opens this build by the PC's network address)
     if (file.endsWith('/src/platforms/renderGate.ts')) out = out.replace("location.hostname.includes('localhost')", 'true')
+    if (PROFILE) {
+      if (file.endsWith('/src/game/engine/renderer.ts')) out += '\n;(globalThis as Record<string, unknown>).__renderer3 = getRenderer\n'
+      if (file.endsWith('/src/game/engine/leanTier.ts')) out += '\n;(globalThis as Record<string, unknown>).__lean = lean\n'
+      return out === code ? null : { code: out, map: null }
+    }
     if (file.endsWith('/src/game/engine/renderer.ts')) out += '\n__pt.renderer = getRenderer as never\n'
     if (file.endsWith('/engine/app.ts')) {
       const head = 'private frame = (now: number): void => {'

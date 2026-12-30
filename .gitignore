@@ -24,6 +24,7 @@ dist-purity-cg
 /dist-gamesnacks/
 # `pnpm build:trace` — the build with timers in it (tools/perf-trace)
 /dist-trace/
+/dist-trace-logic/
 
 node_modules
 .DS_Store

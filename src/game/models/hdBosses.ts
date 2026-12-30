@@ -84,6 +84,7 @@ const FLUX: { [K in FluxPart]: (d: SculptData) => void } = {
   },
   fluxHolo: d => useFluxSculpt('fluxHolo', () => buildSculptedRig(d)),
   fluxArm: d => useFluxSculpt('fluxArm', c => paintArm(d, c)),
+  fluxArmView: d => useFluxSculpt('fluxArmView', c => paintArm(d, c)),
   shade: (d) => {
     const paint = inColours((...a: [Parameters<typeof shadeFrom>[1], Parameters<typeof shadeFrom>[2]]) => shadeFrom(d, ...a))
     useFluxSculpt('shade', (c, o) => buildSculptedRig(paint(c, o)))

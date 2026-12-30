@@ -1783,3 +1783,61 @@ A second weak run gave no result. Not measured on a real phone.
   Drill, Cryo, Tide, Fortress, a climb: 11 levels and settings, 2,200 pictures, 12 differ. The two largest photographed: a hound through the slit
   between a shut door's leaves (288 px), Crimson as a speck 100 m off past walls that were not drawn (22 px). The rest are 2-17 px, not photographed.
 - Trap: lines at even steps across a machine miss a thin slice past a door post; lines close by each wall corner do not.
+
+## 2026-12-30 — Web workers for parts of the game logic (measured only, not built)
+
+- Asked: way finding, the pup, room visibility, which machines are awake, on one or more workers for very weak phones.
+- Very weak model, 10x brake, 3.5.2, ms a picture, tutorial / Blaze (picture 208 / 109): whole logic 64 / 26, preparing the picture 47 / 37, the rest is
+  HUD drawing, layout and paint by the browser. The page's main thread is 90-95 % busy.
+- What was asked for: tutorial trail 1.1, compass 1.6, room visibility 2.7, pup 1.1, awake check 0.7 = 7 ms (3.4 %); Blaze about 2.6 ms (2.4 %).
+  All machines' steps: 13.5 / 6.1 ms (6 %), but they reach into damage, sounds, effects and the walls everywhere.
+- Does a worker take work off the page? `tools/perf-trace/workers.mjs`: the same extra work on the page or on 1, 2, 3 real workers, Chrome held to 2 or 8
+  efficiency cores, two more threads as graphics driver and compositor, 5 rounds. 60 ms: on the page +63 / +37 ms a picture; on 1 worker +7 / -14, on 2
+  +17 / -14, on 3 +24 / -11 (2 / 8 cores). 20 ms: page +18 / +17; 1 worker +7 / +4, 2 +1 / -1, 3 +11 / -6. Single rounds differ by 10-50 ms. So: yes, and more
+  than one worker gains nothing. The last 4-core run did not start; the one before it (workers overloaded) agrees: page +100, workers -7 to +6 for 60 ms.
+- Answers came 2.5 pictures late at best (median): the page is busy and takes messages late.
+- Ceiling of the other way, all of the game with its drawing on ONE worker, HUD on the page: browser trace, 58 -> 35 ms busy a picture (tutorial), 46 -> 28 (Blaze).
+  Calculated, not built; 38 of the 440 game files touch the page directly.
+- Traps: (1) the DevTools CPU brake does not slow workers (page 4.5 -> 68 ms, worker 6 -> 5.8): with it every worker looks free. (2) It also lets go of the
+  core while it holds the page. (3) A loop given a fractional count ran 5x slower on the page. (4) The workers took 3-4x longer in play than set, cause not found:
+  the picture times are therefore on the careful side, the lateness may be too high.
+- Not measured: a real phone, memory, heat.
+
+## 2026-12-30 — HUD on every second picture on very weak phones (kept)
+
+- Moving HUD parts and HUD values share one turn (`hudTurn`), so the picture between changes nothing on the page. `?perf=hudpace-legacy`: every picture.
+- Very weak model, 10x brake, in turns within one page, 3 rounds, time a picture: tutorial -22 % +-2 (11.1 -> 14.7 fps), Blaze -16 % +-6 (19.2 -> 22.3 fps).
+- Why it helps: any change, however small, starts styles (2.8 / 2.7 ms), layers and paint (6.1 / 4.1 ms). NOT layout shifts: score 0.007 / 0.002,
+  layouts forced by script 0.03 / 0.06 a picture, layout 0.85 / 0.63 ms.
+- Null: stopping the endless CSS animations (+5 % +-12, +1 % +-7).
+- Ceiling: no HUD at all -44 % +-20 / -37 % +-7. About a quarter of what is left is still the HUD.
+- Vue: re-rendering 3-9 % of the game's code, bookkeeping 2-3 %: 4-8 % of a picture at most. Compass 2-3 % (57 re-renders in 100 pictures), transitions 1-4.5 %.
+  Not worth a HUD without Vue; the compass is.
+
+## 2026-12-30 — Every section of the game's code on weak and very weak phones (measured only)
+
+- Report: `reports/game-logic-3.5.2.html`. Tools: `build.mjs --profile`, `logic.mjs` (profiles; `TRY=` ideas on and off; `VUE=1` components), `logicReport.mjs`.
+- Very weak, average of tutorial, Blaze, Magnet, boss fight, % of the game's code: WebGL 32, HUD 15, machines 12, getting the picture ready 10,
+  shots and climbing 7, tutorial 6, Flux 6, level upkeep 4, the rest 9. The game's code is two thirds of a picture, the browser's HUD work most of the rest.
+- On and off picture by picture in random order, % of the game's code (control -2 to +4, se 1.2-2.2): no machines' steps -6 to -13, no arm -6 to -14 (ruled out by the owner),
+  no HUD values -9 to -15, no fine steps 0 to -6, hints + room visibility every second picture and no way to the boss -6 / -7 (control -2).
+- Crimson is 7 % for as long as his duel runs, also when Flux has walked on; posing him once a picture -2.0 / -1.6 (control +1.1 / +0.4).
+- Traps: (1) blocks of 44 pictures on, then off: +-7-12 %, useless; pairs in random order: +-1.5 %. (2) The duel ends long before such a test does: hold it open (`DUEL=1`).
+  (3) `trace.mjs` crashed the page three times in its last step (profiler after the browser trace); 3 x 45 s of plain play did not crash, heap flat.
+
+## 2026-12-31 — What weak and very weak devices do without in play (kept)
+
+- One switch each in `engine/leanTier.ts` (`?perf=<name>-legacy` puts it back): no compass, level track on every fourth picture; HUD on every second picture on
+  weak too, steady, measured less often; hints and visible rooms on every second picture, way to the boss followed instead of searched; Crimson posed once a
+  picture; shots, traps, strikes in steps up to 1/15 s with fast shots in hops of 0.9 m; shadows and bolts one draw each, a figure's lit and glowing corners in one
+  draw; the cannon's play view; no lesson holograms. On every device: no lesson code once the tutorial is done, wall screens not drawn behind walls.
+- All of it, old and new in separate pages side by side, up to 3 rounds, % of the game's own code (drawing calls with it; nothing about the graphics chip):
+  very weak tutorial -17 / -15, Blaze -21 / -16, Magnet -11 / -13 / -16; weak tutorial -8 / -6 / -4, Blaze -5 / -9 / -14, Magnet -15 / +5 / -1 (nothing proven).
+  Draws so far -19, -22, -15 % and -14, -17, -8 %. In the third round other programs held the PC, two old pages did not load in time.
+- Alone, on and off picture by picture, very weak, tutorial / Blaze (control -0.5 / +2.1, se 2): HUD -8.6 / -7.2; small three -3.0 / -1.7; Crimson once -4.9 / +0.5
+  (his duel is the tutorial's only). **Null: coarser steps -1.2 / +1.4**, kept on the owner's word.
+- Compass read -27 / -23 this way: not to be believed, each change built its strip anew (Vue mount and unmount). Its true share is in the sum above.
+- Cannon: 5,111 -> 990 triangles with its ink (very weak: 764 without), 0.5 % of its pixels off at its edge, 0.7 % between its pieces (`tools/models/cannonArm.mjs`).
+  Trap: the edge alone is not the picture; the shell's rim against the band went cornered unseen by that number, until the lines between pieces were counted too.
+- No shader is built late: 66 programs before and after the first bolts, capsules and shadows.
+- Not measured: a real phone, frame rate.

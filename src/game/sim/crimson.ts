@@ -385,7 +385,11 @@ export class Crimson {
     }
   }
 
-  update(dt: number): void {
+  /** Time his joints have not been set for (s). */
+  private poseT = 0
+
+  /** `pose`: set his joints now; else the time is made up for the next time. */
+  update(dt: number, pose = true): void {
     this.px = this.x
     this.py = this.y
     this.pz = this.z
@@ -421,7 +425,10 @@ export class Crimson {
     b.y = this.y
     // (Flux looks along −z at yaw 0, he along +z)
     b.yaw = this.yaw + Math.PI
-    this.posed(foe, dt)
+    this.poseT += dt
+    if (!pose) return
+    this.posed(foe, Math.min(0.12, this.poseT))
+    this.poseT = 0
   }
 
   private face(e: Enemy | null, rate: number, dt: number): void {

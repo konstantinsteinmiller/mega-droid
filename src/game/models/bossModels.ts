@@ -5,6 +5,7 @@ import { perfFlag } from '@/use/perfVariants'
 import type { BossId } from './bosses'
 import { FIGURE_SCULPTS, HOLO_SCULPTS, LITE_SCULPTS, SCULPTS } from './hdFiles'
 import type { FigureSculpt, FluxPart } from './figureRigs'
+import { leanOn } from '../engine/leanTier'
 import { hasPupSculpt } from './scrapPup'
 
 /** `?perf=boss-drawn`: every boss as drawn in code (the baseline to measure
@@ -45,7 +46,7 @@ const STALKERS: readonly SectorId[] = ['cryo', 'neon', 'rotor', 'fortress']
  *  the Bulwarks and the Glow Stalkers; the Grand Master Bot at the end of the Fortress's story; and Flux, his cannon, the Shades, his hologram where a lesson may be held
  *  (`lesson`: the first level and every story mission). */
 export const figuresIn = (sector: SectorId, tutorial: boolean, show: boolean, lesson = tutorial): Array<FigureSculpt | FluxPart> => [
-  'flux', 'fluxArm', 'shade', ...(lesson ? ['fluxHolo' as const] : []),
+  'flux', 'fluxArm', ...(leanOn('arm') ? ['fluxArmView' as const] : []), 'shade', ...(lesson && !leanOn('holos') ? ['fluxHolo' as const] : []),
   ...(tutorial ? (show ? ['crimson', 'steelHound'] as const : []) : sector === 'blaze' ? ['steelHound'] as const : sector === 'cryo' ? ['icebreakerBrute', 'iceGolem'] as const : sector === 'volt' ? ['arcSpider'] as const : sector === 'magnet' ? ['lodestoneGolem'] as const : sector === 'drill' ? ['burrowWyrm'] as const : sector === 'tide' ? ['pufferMatriarch'] as const : sector === 'neon' ? ['glitchStalker'] as const : sector === 'rotor' ? ['sawGyro'] as const : sector === 'fortress' ? ['sentinelPrototype', 'warden', 'crimson'] as const : []),
   ...(tutorial || BULWARKS.includes(sector) ? ['bulwark' as const] : []),
   ...(!tutorial && STALKERS.includes(sector) ? ['stalker' as const] : []),

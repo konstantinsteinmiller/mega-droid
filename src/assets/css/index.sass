@@ -113,6 +113,13 @@ html:is(:lang(th), :lang(hi), :lang(ar)) body *
 html.tier-weak .f-modal *
   animation: none !important
 
+// …and in play what only pulses for show stands still in its lit state: every
+// moving layer makes the browser paint a picture of its own. What teaches a
+// move (the finger, a lesson's button) goes on.
+html.tier-weak .scene-root
+  .low-hp.on::before, .hp.beat, .hp.beat::after, .hp.beat .cap, .hp.beat .fill::before, .on .bob, .on .halo, .low-bolt, .tank.want:not(.lesson)::after
+    animation: none !important
+
 // A key being taught (`=key-grow`, `_tech.sass`): up to 1.5 times its size.
 @keyframes key-grow
   0%, 100%

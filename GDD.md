@@ -151,8 +151,17 @@ last step is the cartoon outlines, under 15 fps.
 (later: for 10 seconds) skips those steps and gets everything at once: the picture on 80 % of the screen with the loading
 screen's grid round it, half the logic steps, no outlines, ink or trim, light models, half the sparks and smoke. The sky is
 empty: no city, no traffic, no wounded drone. No conveyors along the tutorial's walls, no warship of Dr. Vex anywhere (what it
-brings beams in), no Shade leaping over the pad, no lesson holograms. The device keeps this for a week, then it is measured again; one that then
+brings beams in), no Shade leaping over the pad. The device keeps this for a week, then it is measured again; one that then
 holds 45 fps was only busy, and gets it all back.
+
+**What weak and very weak devices do without in play.** No compass: the level track stands alone in its place and moves on
+every fourth picture. The HUD moves on every second picture; what only pulses for show stands still, lit (what teaches a move
+goes on). No lesson holograms: the wall screens, the yellow arrows and the finger on the button teach. Shots, traps and
+strikes are worked out in steps of up to 1/15 s, Flux in 1/30 s; a fast shot still cannot pass through what it should hit.
+His cannon is a model of under 1,000 triangles without the sides he never sees; cutscenes, the hub and the 3D lab show the whole one.
+
+**Lessons end with the tutorial.** Once it is done, no crate or Repair Gel lesson comes up in any level, on any device. Only a
+newly copied weapon is still taught, in the room behind its Master.
 
 **Machines more than a room away.** On every device but a strong one they neither move nor think: from there they could not notice Flux.
 A corridor belongs to the room before its door. In view they stand and breathe; one that was chasing him gives up after 4 s and wakes
@@ -1303,7 +1312,7 @@ Nobody loses XP, bolts or gear.
   player has really done it a few times, and come back if somebody seems stuck.
 - **By example.** In every lesson room a hologram of Flux performs the move on a loop. It fades out when the player
   comes within about 3 m, and ends for good once the lesson is done, also after a pause and resume. A room whose teacher has
-  fallen shows none either. On the weakest settings there are none: the wall screen and the finger on the button show the move.
+  fallen shows none either. On weak devices there are none: the wall screen and the finger on the button show the move.
 - **The key grows.** While a lesson asks for a button (dodge, weapon switch, charged shot), its key swells to
   one and a half times its size and back, over and over, so it is seen in the thick of a fight.
 - **Every press is answered.** Gel at full health, an empty weapon slot, too little energy: the button shakes, a sound

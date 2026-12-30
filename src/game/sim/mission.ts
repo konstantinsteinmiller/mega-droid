@@ -69,7 +69,7 @@ import {
   EYE_H, PLAYER_R, WALK_SPEED, ACCEL, PATH_SPEED, LOOK_TOUCH, LOOK_MOUSE, LOOK_LOCK, PITCH_MIN, PITCH_MAX, PITCH_MAX_HALL,
   DOOR_OPEN_DIST, DOOR_OPEN_SPEED, TURN_RATE
 } from './constants'
-import { hud, hudLive, tickHud, pushHud } from '../state/hud'
+import { hud, hudLive, hudTurn, tickHudPaced, pushHud } from '../state/hud'
 import { feedDamage } from '../state/damageFeed'
 import type { CombatPlayer, Enemy, PickupKind, Shot } from './world'
 import type { EnemyKind } from '../models/enemies'
@@ -83,7 +83,10 @@ import { ChargeShow, showHoldFor } from './chargeShow'
 import { TutorialOpening, OVER_H, OPENING_LEAD, type ShipWay } from './tutorialOpening'
 import { ChestLift, storeLiftSpot, fullyIn } from './chestLift'
 import { Particles } from '../fx/particles'
-import { FloorMarkers, ShockRings, makeBlobShadow } from '../fx/markers'
+import { FloorMarkers, ShockRings, makeBlobShadow, shadowBatch } from '../fx/markers'
+import type { DrawBatch } from '../fx/drawBatch'
+import { oneDraw } from '../models/oneDraw'
+import { leanOn } from '../engine/leanTier'
 import { FrostWave } from '../fx/frostWave'
 import { FireWave } from '../fx/fireWave'
 import { VoltWave } from '../fx/voltWave'
@@ -153,7 +156,7 @@ import type { BossCrane } from './bossCrane'
 import type { CoreDescent } from './coreDescent'
 import type { GrandMaster } from './grandMaster'
 import { bossHpMul, runScaling, stageFoeHpMul, PROGRESS_HP } from './adaptive'
-import { LessonHologram, TargetArrow, ArmHologram, holoRetired, type HoloId, type HoloProgress } from '../fx/lessonHologram'
+import { HoloClock, LessonHologram, TargetArrow, ArmHologram, holoRetired, type HoloId, type HoloProgress } from '../fx/lessonHologram'
 import { tickLava } from '../models/lava'
 import { Shatter } from '../fx/shatter'
 import { ChargePlasma, chargePace, plasmaLook } from '../fx/plasma'
@@ -727,8 +730,11 @@ const rideBump = (t: number): number => Math.abs(Math.sin(t)) * 0.7 + Math.abs(M
 /** The longest step anything that must move finely takes (s): Flux, the shots,
  *  a strike under way. Everything else takes a slow frame's time at once. */
 const FINE_STEP = 1 / 30
+/** …and on a weak device all of them but Flux himself (`engine/leanTier.ts`; a
+ *  fast shot still goes in steps shorter than what it hits, `combat.ts`). */
+const COARSE_STEP = 1 / 15
 /** Into how many fine steps a step of `dt` is cut. */
-export const slicesOf = (dt: number): number => Math.max(1, Math.ceil(dt / FINE_STEP - 0.05))
+export const slicesOf = (dt: number, step = FINE_STEP): number => Math.max(1, Math.ceil(dt / step - 0.05))
 /** A machine in the middle of something a long step would jump over: a strike, a leap. */
 export const strikes = (e: Enemy): boolean =>
   e.boss ? e.state === 'act' : e.challenge ? e.state !== 'idle' && e.state !== 'dead' : e.state === 'act' || !!e.leap || !!e.pounce
@@ -740,8 +746,10 @@ const WIDE_LEGACY = perfFlag('wide-legacy')
 export class Mission implements GameMode, CombatHost, ObjectiveHost, ExitHost, TrainHost, ArenaHost {
   readonly slowSteps = true
   oneStep = !ONESTEP_LEGACY
-  /** The last step's fine slices (`slicesOf`): the shots' picture runs on the last one. */
+  /** The last step's fine slices (`slicesOf`), Flux's apart: the shots' picture runs on the last one. */
   private slices = 1
+  /** Counts the steps: what a weak device does on every second one. */
+  private beat = 0
   scene = new Scene()
   camera = new PerspectiveCamera(70, 1, 0.05, SKY_FAR)
   vmScene = new Scene()
@@ -962,6 +970,8 @@ export class Mission implements GameMode, CombatHost, ObjectiveHost, ExitHost, T
   private progressAt = -Infinity
   private progressSearchAt = -Infinity
   private progressRoom = -2
+  /** How far along that walk he was last (m; a weak device's way of asking). */
+  private progressS = 0
   private readonly progressOff = { d: 0 }
   /** The eye's ease back from a wall ahead (m, `wallEyeBack`). */
   private eyeBack = 0
@@ -1025,6 +1035,8 @@ export class Mission implements GameMode, CombatHost, ObjectiveHost, ExitHost, T
   private lookSens: number
   private vmRoot = new Group()
   private hudT = 0
+  /** Counts them: a weak device moves the level track on every second one. */
+  private hudWrites = 0
   private aimCandidate = false
   private targetLostT = 0
   /** The lock-on target is out of sight, held only by `LOCK_GRACE`: read
@@ -1079,7 +1091,7 @@ export class Mission implements GameMode, CombatHost, ObjectiveHost, ExitHost, T
   /** The lesson rooms' holograms doing the move on a loop
    *  (`fx/lessonHologram.ts`), each up while Flux is in its room (`room` -1:
    *  the gel's, near its spot once its lesson began). */
-  private holos: Array<{ holo: LessonHologram; room: number; x: number; z: number }> = []
+  private holos: Array<{ holo: LessonHologram | HoloClock; room: number; x: number; z: number }> = []
   /** Lessons done this mission: their holograms fold away (`holoRetired`). */
   private readonly learnedHere = new Set<HoloId>()
   private readonly holoDone: HoloProgress = { crateBroken: false, chestOpen: false, learned: this.learnedHere }
@@ -1428,7 +1440,7 @@ export class Mission implements GameMode, CombatHost, ObjectiveHost, ExitHost, T
     performance.mark('mb:spawned')
     onProgress(0.92)
     this.objects.setupEnemyObjectives(this.enemies, (e) => this.enemies.push(e))
-    for (const e of this.enemies) this.scene.add(e.root, e.shadow, e.ring)
+    for (const e of this.enemies) this.stage(e)
     this.bossRoom = bossRoomOf(this.map.rooms)
     this.arenaRooms = this.map.terrain?.bossStages?.slice() ?? (this.bossRoom ? [this.bossRoom.id] : [])
     this.boss = this.enemies.find(e => e.boss) ?? null
@@ -1666,7 +1678,7 @@ export class Mission implements GameMode, CombatHost, ObjectiveHost, ExitHost, T
     await this.ensureLanding(slice)
     await slice()
     // Viewmodel
-    this.vm = buildViewmodel(heroColors())
+    this.vm = buildViewmodel(heroColors(), leanOn('arm'))
     this.vmRoot.add(this.vm.root)
     this.vmScene.add(this.vmRoot)
     this.chargeFx = new ChargePlasma(0.142)
@@ -1680,11 +1692,13 @@ export class Mission implements GameMode, CombatHost, ObjectiveHost, ExitHost, T
     performance.mark('mb:exit')
     // Atlas (in the scene from the start: the precompile covers it).
     this.atlasVm = buildAtlas()
+    oneDraw(this.atlasVm)
     this.atlasVm.root.visible = false
     this.vmScene.add(this.atlasVm.root)
     // Its own materials: no program switch between the two scenes per frame.
     isolateSceneMaterials(this.vmScene)
     this.atlasWorld = buildAtlas()
+    oneDraw(this.atlasWorld)
     this.atlasWorld.root.visible = false
     this.tractor = new Mesh(
       new CylinderGeometry(0.28, 0.95, 1, 24, 1, true),
@@ -3715,7 +3729,34 @@ export class Mission implements GameMode, CombatHost, ObjectiveHost, ExitHost, T
   addEnemy(e: Enemy): void {
     this.toughen(e)
     this.enemies.push(e)
-    this.scene.add(e.root, e.shadow, e.ring)
+    this.stage(e)
+  }
+
+  /** The machines' shadows in one draw, where that counts (`fx/drawBatch.ts`). */
+  private shadeBatch: DrawBatch | null = null
+
+  /** A machine into the scene. */
+  private stage(e: Enemy): void {
+    this.scene.add(e.root, e.ring)
+    oneDraw(e.rig)
+    if (leanOn('draws')) this.shadeBatch ??= shadowBatch(this.scene)
+    if (!this.shadeBatch) this.scene.add(e.shadow)
+  }
+
+  /** What is drawn many at a time, as this picture's view sees it. */
+  private syncBatches(view: Frustum): void {
+    const b = this.shadeBatch
+    if (b) {
+      b.begin()
+      for (const e of this.enemies) {
+        const s = e.shadow
+        if (!s.visible) continue
+        s.updateMatrix()
+        b.add(s.position, s.scale.x, s.matrix, view)
+      }
+      b.end()
+    }
+    this.system.syncPickups(view)
   }
 
   /** The tutorial's living world (`sim/tutorialLife.ts`), fed by the mission. */
@@ -5057,7 +5098,9 @@ export class Mission implements GameMode, CombatHost, ObjectiveHost, ExitHost, T
     }
     // Hit-stop: the world slows to a crawl for a few frames on crits/parries.
     // (A long step is slowed for the hit-stop's own share of it only)
-    const n = this.slices = slicesOf(rawDt)
+    const n = slicesOf(rawDt)
+    this.slices = leanOn('steps') ? slicesOf(rawDt, COARSE_STEP) : n
+    this.beat++
     const dt = this.hitStop <= 0 ? rawDt : n === 1 ? rawDt * 0.08 : Math.min(this.hitStop, rawDt) * 0.08 + Math.max(0, rawDt - this.hitStop)
     this.hitStop = Math.max(0, this.hitStop - rawDt)
     const t0 = this.time
@@ -5155,7 +5198,11 @@ export class Mission implements GameMode, CombatHost, ObjectiveHost, ExitHost, T
         }
       }
     }
-    this.fine(dt, h => this.crimson?.update(h, hud.phase === 'play' && !flow.modal))
+    if (this.crimson) {
+      const show = !leanOn('pose') || this.roomVis[this.crimson.room] !== ROOM_HIDDEN
+      let left = this.slices
+      this.fine(dt, h => this.crimson!.update(h, hud.phase === 'play' && !flow.modal, show && (--left === 0 || !leanOn('pose'))))
+    }
     // The big bodies held off Flux last, once everything has moved.
     keepBigOffPlayer(this, this.enemies)
     // The arena's anti-cheese: a boss that cannot reach Flux enrages.
@@ -5270,7 +5317,7 @@ export class Mission implements GameMode, CombatHost, ObjectiveHost, ExitHost, T
       // The sky's show again at the map's encore room (#Event-Analysis 2026-12-07).
       if (op && !op.encored && room >= 0 && room === this.map.encoreRoom) op.encore()
     }
-    this.updateRoomCulling()
+    if (this.cullDue()) this.updateRoomCulling()
     this.markerT = Math.max(0, this.markerT - dt)
     this.walkMark.disc(p.path ? 0.5 + Math.sin(this.time * 6) * 0.04 : 0.5 + (0.5 - this.markerT) * 0.3)
       .set(0, this.time, p.path ? 1 : Math.min(1, this.markerT * 2))
@@ -5285,7 +5332,7 @@ export class Mission implements GameMode, CombatHost, ObjectiveHost, ExitHost, T
     lt.controls = this.coach.learned('move') && this.coach.learned('look')
     lt.hp01 = this.combat.hp / this.combat.maxHp
     lt.tanks = profile.inv.tanks
-    this.lessons.update(dt, lt)
+    if (this.lessons.due(!!this.setup.tutorial || !profile.world.tutorialDone)) this.lessons.update(dt, lt)
     // A weapon lesson never runs the tank dry (#125: a player who missed into
     // the walls could not finish it, and so never beam out).
     if (this.lessons.weaponLive) this.combat.we = this.combat.maxWe
@@ -5338,7 +5385,7 @@ export class Mission implements GameMode, CombatHost, ObjectiveHost, ExitHost, T
     } else {
       this.interact = null
     }
-    this.updateCoach()
+    if (this.beat & 1 || !leanOn('small')) this.updateCoach()
 
     // Checkpoints: persist profile + mission snapshot at most every 2 s.
     this.snapT -= rawDt
@@ -5350,9 +5397,10 @@ export class Mission implements GameMode, CombatHost, ObjectiveHost, ExitHost, T
     }
 
     this.hudT -= rawDt
-    if (this.hudT <= 0) {
+    if (this.hudT <= 0 && hudTurn()) {
+      const since = 1 / 15 - this.hudT
       this.hudT = 1 / 15
-      this.writeHud()
+      this.writeHud(since)
     }
 
     if (first) {
@@ -5447,9 +5495,10 @@ export class Mission implements GameMode, CombatHost, ObjectiveHost, ExitHost, T
     }
     if (ended) this.onFreezeEnd(ended)
     this.hudT -= dt
-    if (this.hudT <= 0 || ended) {
+    if ((this.hudT <= 0 && hudTurn()) || ended) {
+      const since = 1 / 15 - this.hudT
       this.hudT = 1 / 15
-      this.writeHud()
+      this.writeHud(since)
     }
     if (first) consumeEdges(this.input)
   }
@@ -6515,6 +6564,8 @@ export class Mission implements GameMode, CombatHost, ObjectiveHost, ExitHost, T
     for (const { sc, room } of this.lessonScreens) {
       const inRoom = here === room || (SCREENS_ALWAYS && Math.hypot(p.x - sc.root.position.x, p.z - sc.root.position.z) < 14)
       if (!inRoom) sc.release()
+      // (Not drawn behind walls either: its frame was, up to three draws a picture)
+      sc.root.visible = SCREENS_ALWAYS || this.roomVis[room] !== ROOM_HIDDEN
       sc.update(dt, inRoom && this.screenInView(sc.root), device)
     }
   }
@@ -6531,14 +6582,18 @@ export class Mission implements GameMode, CombatHost, ObjectiveHost, ExitHost, T
     // The screen itself plays only from its own room, on screen (2.6.4).
     const inRoom = SCREENS_ALWAYS ? near : here === this.blockScreenRoom
     if (!inRoom) sc.release()
+    sc.root.visible = SCREENS_ALWAYS || this.blockScreenRoom < 0 || this.roomVis[this.blockScreenRoom] !== ROOM_HIDDEN
     sc.update(dt, inRoom && this.screenInView(sc.root), hud.device === 'touch' ? 'touch' : 'mouse')
     const beacon = d ? this.doors.find(x => x.id === d.id)?.mesh.beacon : undefined
     if (beacon && near) beacon.color.setRGB(0.5, 0.96, 1).multiplyScalar(0.55 + 0.45 * Math.sin(this.time * 4) ** 2)
   }
 
+  /** The step before had nothing to show either. */
+  private holoQuiet = false
+
   private addHolo(id: HoloId, room: number, x: number, z: number, yaw: number, weaponColor?: string, weapon?: WeaponId): void {
-    const holo = new LessonHologram(id, { weaponColor, weapon, theme: this.theme })
-    holo.place(this.scene, x, Math.max(0, floorAt(this.nav, x, z)), z, yaw)
+    const holo = leanOn('holos') ? new HoloClock(id) : new LessonHologram(id, { weaponColor, weapon, theme: this.theme })
+    if (holo instanceof LessonHologram) holo.place(this.scene, x, Math.max(0, floorAt(this.nav, x, z)), z, yaw)
     this.holos.push({ holo, room, x, z })
   }
 
@@ -6546,9 +6601,14 @@ export class Mission implements GameMode, CombatHost, ObjectiveHost, ExitHost, T
    *  done (`holoRetired`), its input pinned over it on the HUD; the yellow
    *  arrows over what the lessons want hit (#D31). */
   private stepHolograms(dt: number): void {
+    // Nothing taught here (every level after the tutorial, but for a copied
+    // weapon's room and a belt hall's lamp): nothing to ask.
+    const quiet = !this.holos.length && !this.trainSpot && !this.walk?.active && !this.map.terrain?.belts
+    if (quiet && this.holoQuiet) return
+    this.holoQuiet = quiet
     const p = this.player
     const here = roomAt(this.map, p.x, p.z)
-    let glyph: LessonHologram | null = null
+    let glyph: LessonHologram | HoloClock | null = null
     const done = this.holoDone
     done.crateBroken = this.lessons.crateBroken
     done.chestOpen = !!this.walk?.chestOpened
@@ -6565,8 +6625,8 @@ export class Mission implements GameMode, CombatHost, ObjectiveHost, ExitHost, T
     const g = glyph?.glyph()
     hud.holoAct = g?.act ?? ''
     hud.holoDown = !!g?.down
-    // (Nothing stands under the pinned key on the weakest settings)
-    if (glyph && g?.act && !bareTier()) {
+    // (Nothing stands under the pinned key where there are no holograms)
+    if (glyph instanceof LessonHologram && g?.act) {
       glyph.headAt(_holoAt)
       this.project(_holoAt.x, _holoAt.y, _holoAt.z, _holoPt)
       hudLive.holoX = _holoPt.x
@@ -6661,7 +6721,7 @@ export class Mission implements GameMode, CombatHost, ObjectiveHost, ExitHost, T
     if (this.map.terrain) e.floor = floorAt(this.nav, x, z)
     e.yaw = Math.atan2(cellCenter(this.map.doors[ch.door]!.i) - x, cellCenter(this.map.doors[ch.door]!.j) - z)
     this.enemies.push(e)
-    this.scene.add(e.root, e.shadow, e.ring)
+    this.stage(e)
     dressMiniBoss(this, e)
     const self = this
     this.challenge = new ChallengeRun({
@@ -8269,6 +8329,23 @@ export class Mission implements GameMode, CombatHost, ObjectiveHost, ExitHost, T
     if (on) this.outlineLists[i] = undefined
   }
 
+  /** Where the rooms in view were last worked out from (x, z, yaw, room, phase). */
+  private readonly culled = { x: NaN, z: 0, yaw: 0, phase: '' }
+
+  /** A weak device works the rooms in view out on every second picture, unless
+   *  the view has really changed: turned, gone far, a door on the move. */
+  private cullDue(): boolean {
+    const p = this.player
+    const c = this.culled
+    if (leanOn('small') && this.beat & 1 && hud.phase === 'play' && c.phase === 'play' &&
+      Math.abs(p.yaw - c.yaw) < 0.05 && Math.hypot(p.x - c.x, p.z - c.z) < 1 && !this.doors.some(d => d.opening)) return false
+    c.x = p.x
+    c.z = p.z
+    c.yaw = p.yaw
+    c.phase = hud.phase
+    return true
+  }
+
   private updateRoomCulling(): void {
     const p = this.player
     const far = this.theme.fogFar + 6
@@ -8491,7 +8568,8 @@ export class Mission implements GameMode, CombatHost, ObjectiveHost, ExitHost, T
 
   // ─── HUD mirror (≤ 15 Hz) ────────────────────────────────────────────────
 
-  private writeHud(): void {
+  /** `since`: seconds since the last time (a slow phone's are far apart). */
+  private writeHud(since = 1 / 15): void {
     this.syncFreezeHud()
     const tr = this.training
     hud.trainId = tr.id ?? ''
@@ -8584,27 +8662,11 @@ export class Mission implements GameMode, CombatHost, ObjectiveHost, ExitHost, T
     const it = this.interact
     hud.interactKey = !it ? '' : it.kind === 'chest' ? 'interact.chest' : it.kind === 'npc' ? 'interact.rescue' : 'interact.bossDoor'
     const p = this.player
-    const marks: typeof hud.compass = []
-    // The pin of the way to go: along the walk (A*, as the floor trail), not
-    // straight through the walls — the walkthrough's next step, after the
-    // boss its weapon lesson, elsewhere wherever the trail leads. Playtesters
-    // (2026-10-06/07) followed straight-line pins into walls for minutes.
-    const walkActive = !!this.walk?.active
-    const goal = walkActive ? this.walk!.goal() : this.exitGoal() ?? this.trailIn.target
-    const walkPin = goal ? this.pathCompassPin(goal) : null
-    if (walkPin) marks.push(walkPin)
-    // The tutorial's pins are the walk's next step alone: a boss pin straight
-    // through the walls (the map snakes) sent playtesters back into finished rooms.
-    if (!walkActive) for (const m of this.objects.compassTargets(this.enemies)) {
-      // The trail's own target already has its pin, on the path (in its kind).
-      if (walkPin && goal && Math.hypot(m.x - goal.x, m.z - goal.z) < 2) { walkPin.kind = m.kind; continue }
-      const bearing = angDiff(Math.atan2(-(m.x - p.x), -(m.z - p.z)), p.yaw)
-      marks.push({ bearing: -bearing, kind: m.kind, dist: Math.hypot(m.x - p.x, m.z - p.z) })
-      if (marks.length >= 6) break
-    }
-    if (ob.done) marks.push({ bearing: -angDiff(Math.atan2(-(this.map.start.x - p.x), -(this.map.start.z - p.z)), p.yaw), kind: 'exit', dist: Math.hypot(this.map.start.x - p.x, this.map.start.z - p.z) })
-    hud.compass = marks
-    this.writeLevelProgress()
+    if (leanOn('compass')) {
+      // No compass there: the level track alone, on every fourth picture
+      if (hud.compass.length) hud.compass = []
+      if ((this.hudWrites++ & 1) === 0) this.writeLevelProgress()
+    } else this.writeCompass(ob.done)
     // Special weapon slots
     for (let i = 0; i < 2; i++) {
       const id = profile.hero.slots[i] as WeaponId | ''
@@ -8628,7 +8690,7 @@ export class Mission implements GameMode, CombatHost, ObjectiveHost, ExitHost, T
     // (From the fight on: while it is put together, Vex's empty bar goes.)
     const giant = this.finale && this.finale.state !== 'dormant' && this.finale.state !== 'intro' && this.finale.state !== 'done'
     if (b && this.bossStarted && !giant) {
-      this.bossBarT += 1 / 15
+      this.bossBarT += since
       const fill = Math.min(1, this.bossBarT / (BOSS_INTRO_T * 0.7))
       hud.bossHp01 = b.state === 'dead' ? 0 : Math.min(fill, b.hp / b.maxHp)
       if (b.state === 'dead' && b.deathT > 1.6) hud.bossName = ''
@@ -8669,6 +8731,32 @@ export class Mission implements GameMode, CombatHost, ObjectiveHost, ExitHost, T
     return this.eyeBack
   }
 
+  /** The compass's pins, and the level track with them. */
+  private writeCompass(done: boolean): void {
+    const p = this.player
+    const marks: typeof hud.compass = []
+    // The pin of the way to go: along the walk (A*, as the floor trail), not
+    // straight through the walls — the walkthrough's next step, after the
+    // boss its weapon lesson, elsewhere wherever the trail leads. Playtesters
+    // (2026-10-06/07) followed straight-line pins into walls for minutes.
+    const walkActive = !!this.walk?.active
+    const goal = walkActive ? this.walk!.goal() : this.exitGoal() ?? this.trailIn.target
+    const walkPin = goal ? this.pathCompassPin(goal) : null
+    if (walkPin) marks.push(walkPin)
+    // The tutorial's pins are the walk's next step alone: a boss pin straight
+    // through the walls (the map snakes) sent playtesters back into finished rooms.
+    if (!walkActive) for (const m of this.objects.compassTargets(this.enemies)) {
+      // The trail's own target already has its pin, on the path (in its kind).
+      if (walkPin && goal && Math.hypot(m.x - goal.x, m.z - goal.z) < 2) { walkPin.kind = m.kind; continue }
+      const bearing = angDiff(Math.atan2(-(m.x - p.x), -(m.z - p.z)), p.yaw)
+      marks.push({ bearing: -bearing, kind: m.kind, dist: Math.hypot(m.x - p.x, m.z - p.z) })
+      if (marks.length >= 6) break
+    }
+    if (done) marks.push({ bearing: -angDiff(Math.atan2(-(this.map.start.x - p.x), -(this.map.start.z - p.z)), p.yaw), kind: 'exit', dist: Math.hypot(this.map.start.x - p.x, this.map.start.z - p.z) })
+    hud.compass = marks
+    this.writeLevelProgress()
+  }
+
   /**
    * The level track (`components/hud/LevelProgress.vue`): how much of the walk
    * from the start to the boss room's door is behind Flux, so a player always
@@ -8683,12 +8771,21 @@ export class Mission implements GameMode, CombatHost, ObjectiveHost, ExitHost, T
     const p = this.player
     const cell = Math.floor(p.z / CELL) * this.map.w + Math.floor(p.x / CELL)
     if (this.bossStarted || this.map.room[cell] === door.to) { hud.levelProgress = 1; return }
-    if (this.time - this.progressAt < PROGRESS_REPATH) return
+    const lean = leanOn('compass')
+    if (!lean && this.time - this.progressAt < PROGRESS_REPATH) return
     this.progressAt = this.time
     const path = this.progressPath
     const here = this.map.room[cell] ?? -1
     let left = -1
-    if (this.progressTotal > 0 && here === this.progressRoom && path.n > 1 &&
+    if (lean && this.progressTotal > 0 && path.n > 1) {
+      // On from where he was on the last walk, however far that goes: a new
+      // one (A*) only once he has left it
+      const s = projectOnPath(path, p.x, p.z, this.progressS + PROGRESS_SPAN, this.progressOff, this.progressS - 8)
+      if (this.progressOff.d <= PROGRESS_STRAY * 1.6) {
+        this.progressS = s
+        left = path.len - s
+      } else if (this.time - this.progressSearchAt < PROGRESS_RESEARCH / 2) return
+    } else if (this.progressTotal > 0 && here === this.progressRoom && path.n > 1 &&
         this.time - this.progressSearchAt < PROGRESS_RESEARCH) {
       // Between searches: how far along the last walk he has come.
       const s = projectOnPath(path, p.x, p.z, PROGRESS_SPAN, this.progressOff)
@@ -8705,6 +8802,7 @@ export class Mission implements GameMode, CombatHost, ObjectiveHost, ExitHost, T
       }
       this.progressSearchAt = this.time
       this.progressRoom = here
+      this.progressS = 0
       if (!buildTrailPath(this.nav, p.x, p.z, dx, dz, path)) return
       left = path.len
     }
@@ -8913,6 +9011,7 @@ export class Mission implements GameMode, CombatHost, ObjectiveHost, ExitHost, T
       updateVisibleWorld(this.scene)
     } else if (!TWOPASS_LEGACY) this.scene.traverseVisible(onePass)
     this.hideUnseen(cam)
+    if (leanOn('draws')) this.syncBatches(_frustum.setFromProjectionMatrix(_pv.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)))
     r.render(this.scene, cam)
     this.rigSight.restore()
     if (!cine) {
@@ -8926,7 +9025,7 @@ export class Mission implements GameMode, CombatHost, ObjectiveHost, ExitHost, T
     hudLive.spotLit = hud.phase === 'play' && !cine ? spotWarning(this.enemies) : 0
     hudLive.flipped = this.flipT > 0 && !cine && hud.phase === 'play' && !this.combat.dead ? this.flipT / this.flipFor : 0
     hudLive.frozen = this.frozenT > 0 && !cine && hud.phase === 'play' && !this.combat.dead
-    tickHud(dt)
+    tickHudPaced(dt)
   }
 
   /** The machines and story figures that are out of view or wholly behind
@@ -9346,7 +9445,8 @@ export class Mission implements GameMode, CombatHost, ObjectiveHost, ExitHost, T
     const haloMat = this.vm.haloMat
     const charging = fl <= 0 && c.charging && (info.level === 3 || info.toL1 > 0.25)
     if (!charging) this.chargeFx.hide()
-    this.vm.core.visible = !charging
+    // (Behind the cannon's rim it only shows as it swells or sputters)
+    this.vm.core.visible = !charging && (fl > 0 || this.vmFlash > 0 || !leanOn('arm'))
     if (fl > 0) {
       // The muzzle sparks and sputters while the arm flails.
       coreMat.color.set(FUMBLE_SPARKS[Math.floor(tt * 24) % FUMBLE_SPARKS.length]!)

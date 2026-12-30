@@ -5,10 +5,9 @@ import { Group as StubGroup } from 'three'
 vi.mock('@/game/fx/chargedShot', () => ({ buildChargedShot: () => ({ root: new StubGroup(), fly: () => {}, hide: () => {} }) }))
 import { Training, INTRO_FOR, HELP_AFTER, CHARGE_STEP, steppedToward, type TrainHost } from '@/game/sim/training'
 import { Box3, Vector3, type Mesh, type MeshBasicMaterial, Object3D } from 'three'
-import { HOLO_LOOP, HOLO_PRESS, holoGlyphAt, holoLoopAlpha, holoRetired, holoNearAlpha, HOLO_FULL, HOLO_GONE, LessonHologram, type HoloId } from '@/game/fx/lessonHologram'
+import { HOLO_LOOP, HOLO_PRESS, holoGlyphAt, holoLoopAlpha, holoRetired, holoNearAlpha, HOLO_FULL, HOLO_GONE, LessonHologram, HoloClock, type HoloId } from '@/game/fx/lessonHologram'
 import { buildChest, buildCrate } from '@/game/models/props'
 import { THEMES } from '@/game/world/themes'
-import { setBareTier } from '@/game/engine/bareTier'
 
 // Every lesson room runs intro → try (a hologram does the move on a loop the
 // whole time; no card, no demo), a hint every HELP_AFTER while stuck, and a
@@ -181,21 +180,20 @@ describe('lesson holograms retire', () => {
     o.updateMatrixWorld(true)
     return new Box3().setFromObject(o).getSize(new Vector3()).toArray().map(v => Math.round(v * 100) / 100)
   }
-  it('on the weakest settings none is seen, but the finger on the button goes on', () => {
+  it('where there are none, the finger on the button keeps the same time', () => {
     const h = new LessonHologram('charge', { theme: THEMES.scrapyard })
-    h.place(new Object3D(), 10, 0, -4, 0.8)
-    for (let k = 0; k < 40; k++) h.update(0.05, true, { x: 40, z: 40 })
-    expect(h.root.visible).toBe(true)
-    setBareTier(true)
-    try {
-      const acts = new Set<string>()
-      for (let k = 0; k < HOLO_LOOP.charge / 0.05; k++) {
-        h.update(0.05, true, { x: 10, z: -4 })
-        expect(h.root.visible).toBe(false)
-        acts.add(h.glyph().act)
-      }
-      expect(acts.has('fire')).toBe(true)
-    } finally { setBareTier(false) }
+    const c = new HoloClock('charge')
+    expect(c.glyph().act).toBe('')
+    const acts = new Set<string>()
+    for (let k = 0; k < HOLO_LOOP.charge / 0.05; k++) {
+      h.update(0.05, true, { x: 40, z: 40 })
+      c.update(0.05, true)
+      expect(c.glyph()).toEqual(h.glyph())
+      acts.add(c.glyph().act)
+    }
+    expect(acts.has('fire')).toBe(true)
+    for (let k = 0; k < 20; k++) c.update(0.05, false)
+    expect(c.glyph().act).toBe('')
   })
 
   it('shows the crate and the chest the player meets', () => {

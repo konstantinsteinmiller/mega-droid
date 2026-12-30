@@ -17,7 +17,7 @@ try {
   p.on('pageerror', e => console.log('ERR', e.message.slice(0, 300)))
   await p.addInitScript(() => { Element.prototype.requestPointerLock = () => {} })
   await p.addInitScript(SPOTS)
-  await p.goto(`http://localhost:${port}/?device=weak&tier=bare${extra}${hash}`, { waitUntil: 'commit' })
+  await p.goto(`http://localhost:${port}/?device=weak&tier=${process.env.TIER ?? "bare"}${extra}${hash}`, { waitUntil: 'commit' })
   await p.waitForLoadState('domcontentloaded')
   if (!(await p.title()).includes('Mega Droid')) throw new Error('not the game on this port')
   await p.waitForFunction(() => window.__trailer?.phase?.() === 'play' || document.querySelector('.controls-intro .actions button'), null, { timeout: 45000, polling: 250 })

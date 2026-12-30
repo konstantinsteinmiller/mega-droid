@@ -1,7 +1,7 @@
 <template lang="pug">
   //- The level track under the compass: Flux's head walks right as the walk
   //- to the boss room shortens; the boss's face waits at the end.
-  div.level-track(v-if="shown" aria-hidden="true" data-zone="level-track")
+  div.level-track(v-if="shown" :class="{ steps: STEPS < 1000 }" aria-hidden="true" data-zone="level-track")
     div.lane
       span.done(:style="{ transform: `scaleX(${at})` }")
       span.walk(:style="{ transform: `translateX(${at * 100}%)` }")
@@ -22,6 +22,7 @@ import { hud } from '@/game/state/hud'
 import MasterPortrait from '@/components/atoms/MasterPortrait.vue'
 import type { BossId } from '@/game/models/bosses'
 import { levelTrackShown } from './levelTrack'
+import { leanOn } from '@/game/engine/leanTier'
 
 /**
  * How far the end of the level is (owner, 2026-12-07: players could not tell
@@ -34,7 +35,10 @@ import { levelTrackShown } from './levelTrack'
 const FLUX_HEAD = `${import.meta.env.BASE_URL}images/logo/mega-droid-emblem-256.webp`
 const boss = computed(() => hud.missionBoss as BossId)
 const shown = computed(levelTrackShown)
-const at = computed(() => Math.round(Math.max(0, Math.min(1, hud.levelProgress)) * 1000) / 1000)
+// (A weak device moves it in steps of about a pixel, without a glide: a glide
+// keeps the browser painting in every picture)
+const STEPS = leanOn('compass') ? 250 : 1000
+const at = computed(() => Math.round(Math.max(0, Math.min(1, hud.levelProgress)) * STEPS) / STEPS)
 </script>
 
 <style scoped lang="sass">
@@ -102,6 +106,8 @@ const at = computed(() => Math.round(Math.max(0, Math.min(1, hud.levelProgress))
       stroke: #ff5a6a
     circle
       fill: #ff3048
+.steps .done, .steps .walk
+  transition: none
 @media (prefers-reduced-motion: reduce)
   .done, .walk
     transition: none

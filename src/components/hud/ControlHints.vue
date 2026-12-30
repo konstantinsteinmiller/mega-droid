@@ -16,7 +16,8 @@
           KeyCap(code="KeyS")
           KeyCap.side(code="KeyD")
         div.keys-label {{ t('walk.keysToWalk') }}
-    TransitionGroup(name="hint" tag="div" class="spots")
+    //- (A weak device takes plain boxes: a TransitionGroup measures every child whenever one changes)
+    component(:is="PLAIN ? 'div' : TransitionGroup" v-bind="PLAIN ? {} : { name: 'hint', tag: 'div' }" class="spots")
       div.hint(
         v-for="h in spots"
         :key="`${h.id}-${h.family}`"
@@ -33,7 +34,7 @@
         div.pips(v-if="!h.done")
           span.pip(v-for="i in h.goal" :key="i" :class="{ on: i <= h.count }")
         GameIcon.check(v-else name="check")
-    TransitionGroup(name="hint" tag="div" class="row")
+    component(:is="PLAIN ? 'div' : TransitionGroup" v-bind="PLAIN ? {} : { name: 'hint', tag: 'div' }" class="row")
       div.hint.card(
         v-for="h in row"
         :key="`${h.id}-${h.family}`"
@@ -54,9 +55,10 @@
 </template>
 
 <script setup lang="ts">
-import { computed, reactive, watch } from 'vue'
+import { TransitionGroup, computed, reactive, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { hud } from '@/game/state/hud'
+import { leanOn } from '@/game/engine/leanTier'
 import type { HintId, HintView, InputFamily } from '@/game/sim/coach'
 import InputGlyph from './InputGlyph.vue'
 import { isGamePaused } from '@/use/useGamePause'
@@ -92,6 +94,7 @@ const SPATIAL: ReadonlySet<HintId> = new Set(['move', 'look'])
 
 // Until the mouse is captured a click captures it, so the click-driven cards
 // (and the look glyph) wait; the keys still work and keep their glyphs.
+const PLAIN = leanOn('hud')
 const spots = computed(() => hud.hints.filter(h =>
   (SPATIAL.has(h.id) && !(hud.pointerFree && h.id === 'look')) || (h.family === 'touch' && !ON_BUTTONS.has(h.id))))
 const row = computed(() => hud.pointerFree ? [] : hud.hints.filter(h => h.family === 'mouse' && !SPATIAL.has(h.id)))

@@ -90,8 +90,26 @@ describe('the first-person cannon', () => {
       expect(g()).not.toEqual(before)
     } finally { useFluxSculpt('fluxArm', null) }
   })
-  it('has no two surfaces in one plane', () => {
-    const d = read('fluxArm.bin')
+  it('has a play view of under 1,000 triangles with its ink, as big as the whole one from behind', () => {
+    const whole = read('fluxArm.bin')
+    const d = read('fluxArmView.bin')
+    const n = (g: BufferGeometry) => g.index!.count / 3
+    expect(n(d.body) + n(d.hull)).toBeLessThan(1000)
+    for (const g of [whole.body, d.body]) g.computeBoundingBox()
+    // (Its far end faces away: cut)
+    for (const k of ['x', 'y'] as const) expect(d.body.boundingBox!.max[k], k).toBeCloseTo(whole.body.boundingBox!.max[k], 1)
+    useFluxSculpt('fluxArm', c => paintArm(whole, c))
+    useFluxSculpt('fluxArmView', c => paintArm(d, c))
+    try {
+      const first = (vm: ReturnType<typeof buildViewmodel>) => (vm.root.children[0] as unknown as { geometry: BufferGeometry }).geometry
+      const vm = buildViewmodel(DEFAULT_HERO_COLORS, true)
+      expect(n(first(vm))).toBeLessThan(n(first(buildViewmodel())) / 3)
+      vm.setColors({ ...DEFAULT_HERO_COLORS, buster: '#ff0000' })
+      expect(n(first(vm))).toBe(n(paintArm(d, DEFAULT_HERO_COLORS).toon))
+    } finally { useFluxSculpt('fluxArm', null); useFluxSculpt('fluxArmView', null) }
+  })
+  it.each(['fluxArm.bin', 'fluxArmView.bin'])('has no two surfaces in one plane (%s)', (file) => {
+    const d = read(file)
     let o = 0
     const parts = d.parts.map(([, n]) => { const g = d.body.clone(); g.clearGroups(); g.setIndex([...d.body.index!.array.slice(o, o += n * 3)]); return g })
     expect(coplanarPairs(parts, 0.001).map(q => `${d.parts[q.a]![0]} / ${d.parts[q.b]![0]}`)).toEqual([])
@@ -142,4 +160,4 @@ describe.each([['flux.bin', 20000], ['lite/flux.bin', 9000], ['lite/shade.bin', 
     }
   })
 })
-it('every file is there', () => { for (const f of ['flux', 'fluxArm', 'lite/flux', 'lite/shade']) expect(existsSync(`src/assets/models/figures/${f}.bin`)).toBe(true) })
+it('every file is there', () => { for (const f of ['flux', 'fluxArm', 'fluxArmView', 'lite/flux', 'lite/shade']) expect(existsSync(`src/assets/models/figures/${f}.bin`)).toBe(true) })

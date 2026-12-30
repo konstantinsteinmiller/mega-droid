@@ -1,6 +1,7 @@
 <template lang="pug">
-  div.compass(v-if="(hud.phase === 'play' || hud.introCine) && hud.compass.length" aria-hidden="true" data-zone="compass")
-    div.strip(ref="strip")
+  //- A weak device has no compass (`engine/leanTier.ts`): the level track alone, in its place.
+  div.compass(v-if="(hud.phase === 'play' || hud.introCine) && (hud.compass.length || levelTrackShown())" aria-hidden="true" data-zone="compass")
+    div.strip(v-if="hud.compass.length" ref="strip")
       span.tick(v-for="i in 9" :key="i" :style="{ left: ((i - 1) / 8) * 100 + '%' }")
       //- Each pin rides on a box as wide as the strip: its place is a shift.
       span.ride(v-for="(m, i) in hud.compass" :key="i" :style="{ transform: `translateX(${pos(m.bearing).toFixed(2)}%)` }")
@@ -18,6 +19,7 @@ import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { hud } from '@/game/state/hud'
 import { compassLabelsShown } from './compassLabels'
 import LevelProgress from './LevelProgress.vue'
+import { levelTrackShown } from './levelTrack'
 
 /**
  * The objective compass: a strip across the top showing where objective

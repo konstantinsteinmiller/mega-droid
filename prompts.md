@@ -1393,3 +1393,14 @@ pasted image.)
 - 16:14 do 1 and 2
 - 16:15 and 3 for weak and very weak devices
 - 19:17 commit all files and push and deploy quick to Poki afterwards
+- 19:50 would webworkers help very weak devices? isnt game logic code the bottle neck? cant we externalise some of the game logic code that is not UI and not rendering dependent to a webworker, like e.g. the calculations for the guidance system, the puppy movement, the room visibilty logic, the machines awake logic and probably more, experiment with more than one webworker(probably needs playtest video readout to see any gain or loose).
+- 22:07 ok, do update the HUD every second frame for very weak phones. are there maybe too many repaints due to too many layout shifts? check what the browser is wasting time on. would a UI without Vue.js help? or making Vue.js update none-reactive?
+- 22:12 also trace the game logics, what part of the game logic is contributing how much to a weak and very weak phones frame execution, instrumentalise a special build and list all section of the game code that contributes to the computation and open a structured brave report detailing it. Where is saving potential for a very weak phone?
+- 23:23 update the compass only every 4th frame, just like the level progress bar. Do "A leaner UI", "Three small ones together", "Crimson posed once per picture" and "Fewer separate things to draw", "Coarser steps for shots, traps and striking machines"  from file:///C:/Users/konst/Documents/__p/mega-droid/reports/game-logic-3.5.2.html fow weak and very weak devices. And create lower triangles Flux cannon arm model while keeping the same visual quality, during the walking(outside of beaming in and out) the cannon arm is never seen from below, so those triangles can be cut below the cannon arm and those that are never visible outside cutscenes and the 3d lab top-down camera view (try to aim for less then 1k triangles for the cannon arm without loosing much visual quality).
+- 23:24 remove the compass for weak and very weak devices completely please
+- 23:26 make sure to disable tutorial lessons game logic code after the tutorial was done(so bypassing the requests and conditions) or the holograms are turned off (e.g. for weak devices and very weak devices)
+- 23:49 continue
+
+## 2026-12-31
+
+- 00:29 yes, commit and push, then quick deploy to Poki

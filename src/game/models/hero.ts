@@ -1263,8 +1263,8 @@ export interface Viewmodel {
   setColors: (c: HeroColors) => void
 }
 
-const buildArmGeometry = (c: HeroColors): { toon: BufferGeometry; glow: BufferGeometry; hull: BufferGeometry } => {
-  const sculpt = fluxSculpt('fluxArm')
+const buildArmGeometry = (c: HeroColors, view = false): { toon: BufferGeometry; glow: BufferGeometry; hull: BufferGeometry } => {
+  const sculpt = (view ? fluxSculpt('fluxArmView') : undefined) ?? fluxSculpt('fluxArm')
   if (sculpt) return sculpt(c)
   // Built along -Z (pointing into the screen). Units are viewmodel units.
   // The same cannon as the full-body model, slimmed to sit in the corner of
@@ -1284,18 +1284,22 @@ const buildArmGeometry = (c: HeroColors): { toon: BufferGeometry; glow: BufferGe
   return { toon, glow, hull: toon }
 }
 
-export const buildViewmodel = (c: HeroColors = DEFAULT_HERO_COLORS): Viewmodel => {
+/** `view`: only ever seen from behind it, over the shoulder, as play does on a weak
+ *  device: its file without the parts no pose shows, a coarser core. */
+export const buildViewmodel = (c: HeroColors = DEFAULT_HERO_COLORS, view = false): Viewmodel => {
   const root = new Group()
-  let geo = buildArmGeometry(c)
+  let geo = buildArmGeometry(c, view)
   const arm = new Mesh(geo.toon, toonVC())
   const armOutline = new Mesh(geo.hull, outlineMat(0.008))
   armOutline.renderOrder = -1
   const armGlow = new Mesh(geo.glow, glowVC())
+  // (The muzzle's ring faces away from him: the play view has none)
+  armGlow.visible = (geo.glow.index?.count ?? 1) > 0
   root.add(arm, armOutline, armGlow)
 
   const coreColor = new Color(c.core)
   const coreMat = new MeshBasicMaterial({ color: coreColor.clone(), toneMapped: false })
-  const core = new Mesh(new SphereGeometry(0.06, 14, 10), coreMat)
+  const core = new Mesh(new SphereGeometry(0.06, view ? 10 : 14, view ? 7 : 10), coreMat)
   core.position.set(0, 0, -0.33)
   root.add(core)
 
@@ -1311,10 +1315,11 @@ export const buildViewmodel = (c: HeroColors = DEFAULT_HERO_COLORS): Viewmodel =
   root.add(barrier.root)
 
   const setColors = (nc: HeroColors) => {
-    const next = buildArmGeometry(nc)
+    const next = buildArmGeometry(nc, view)
     arm.geometry = next.toon
     armOutline.geometry = next.hull
     armGlow.geometry = next.glow
+    armGlow.visible = (next.glow.index?.count ?? 1) > 0
     geo.toon.dispose()
     geo.glow.dispose()
     geo.hull.dispose()

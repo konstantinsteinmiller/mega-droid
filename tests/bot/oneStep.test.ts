@@ -82,7 +82,7 @@ const make = async (sector: string, input = createInput()): Promise<M> => {
 
 describe('one step a picture', () => {
   it('cuts only what must not be jumped over, into steps of a thirtieth', () => {
-    expect([1 / 60, 1 / 30, 0.05, 0.1].map(slicesOf)).toEqual([1, 1, 2, 3])
+    expect([1 / 60, 1 / 30, 0.05, 0.1].map(d => slicesOf(d))).toEqual([1, 1, 2, 3])
   })
 
   it.each([20, 10])('at %i pictures a second Flux gets as far as at 60, and so does the clock', async (fps) => {

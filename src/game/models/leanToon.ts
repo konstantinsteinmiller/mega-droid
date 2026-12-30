@@ -1,5 +1,5 @@
 import {
-  MeshToonMaterial, NoColorSpace, type MeshToonMaterialParameters, type Texture, type WebGLProgramParametersWithUniforms
+  MeshToonMaterial, NoColorSpace, type Color, type MeshToonMaterialParameters, type Texture, type WebGLProgramParametersWithUniforms
 } from 'three'
 import { deviceClass, deviceRenderer } from '@/use/deviceProfile'
 import { perfFlag } from '@/use/perfVariants'
@@ -97,6 +97,22 @@ export const leanShaders = (s: { vertexShader: string; fragmentShader: string })
   let f = put(put(s.fragmentShader, 'lights_toon_pars_fragment', FRAG_PARS), 'lights_toon_fragment', FRAG)
   for (const c of DROPPED) f = put(f, c, '')
   s.fragmentShader = f
+}
+
+/**
+ * The same with a figure's glowing parts in it: `aLit` is 1 at a lit corner and 0
+ * at a glowing one, which keeps its own colour times `glow` and takes no light and
+ * no hit flash, as `rigGlow` draws it. One draw in place of two (`oneDraw.ts`).
+ */
+export const glowInOne = (m: LeanToonMaterial, glow: Color): void => {
+  m.onBeforeCompile = (s) => {
+    leanShaders(s)
+    s.uniforms.uGlow = { value: glow }
+    s.vertexShader = put(put(s.vertexShader, 'common', '#include <common>\nattribute float aLit;\nvarying float vLit;'), 'fog_vertex', '#include <fog_vertex>\nvLit = aLit;')
+    s.fragmentShader = put(put(s.fragmentShader, 'common', '#include <common>\nuniform vec3 uGlow;\nvarying float vLit;'),
+      'opaque_fragment', 'if (vLit < 0.5) outgoingLight = vColor.rgb * uGlow;\n#include <opaque_fragment>')
+  }
+  m.customProgramCacheKey = () => 'lean-toon-glow'
 }
 
 /** A class, not a patched instance: `clone()` keeps the shader (the scene

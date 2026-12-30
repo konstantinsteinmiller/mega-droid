@@ -7,17 +7,18 @@
     div.spot(ref="spot")
     div.spot.lock(ref="spotLock")
   div.toasts(data-zone="toasts")
-    TransitionGroup(name="toast")
+    component(:is="PLAIN ? 'div' : TransitionGroup" v-bind="PLAIN ? { style: 'display: contents' } : { name: 'toast' }")
       div.toast(v-for="tt in toasts" :key="tt.id" :style="{ color: tt.color }") {{ t(tt.key, resolveParams(t, tt.params)) }}
 </template>
 
 <script setup lang="ts">
-import { onMounted, onUnmounted, ref } from 'vue'
+import { TransitionGroup, onMounted, onUnmounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { addHudTicker, hud, hudLive } from '@/game/state/hud'
 import { darkFlash, lowHealthLive, screenFx, toasts } from '@/game/state/screenFx'
 import { resolveParams } from '@/game/state/i18nParams'
 import { fader, once } from './quiet'
+import { leanOn } from '@/game/engine/leanTier'
 
 /** Red hurt vignette, the low-health edge pulse, colour flashes (parry,
  *  perfect, pickups), the beam-in white-out, and the toast stack.
@@ -26,6 +27,8 @@ import { fader, once } from './quiet'
  *  ticker write: a modal suspends the loop, and a ticker-driven vignette
  *  froze on screen under it. */
 const { t } = useI18n()
+/** Toasts in a plain box: no measuring of every one when one comes or goes. */
+const PLAIN = leanOn('hud')
 const hurt = ref<HTMLElement | null>(null)
 const flash = ref<HTMLElement | null>(null)
 const beam = ref<HTMLElement | null>(null)

@@ -8,6 +8,7 @@ import { addHudTicker } from '@/game/state/hud'
 import { COLUMN, COLUMN_FIXED, ZONE_GAP, stackColumn, touchesZone, zones, type Rect, type ZoneId } from './hudLayout'
 import { perfFlag } from '@/use/perfVariants'
 import { deviceClass } from '@/use/deviceProfile'
+import { leanOn } from '@/game/engine/leanTier'
 
 /**
  * The HUD's one layout (`hudLayout.ts`), applied from the HUD ticker when
@@ -33,12 +34,12 @@ const root = ref<HTMLElement | null>(null)
  * touches a zone piece (`touchesZone`) lays out at once.
  *
  * 2026-12-30: the end of a fade or a slide reports itself too, so a weak device
- * polls only every two seconds, for what no report covers.
+ * polls only every five seconds, for what no report covers.
  * `?perf=hud-legacy`: every frame.
  */
-const LAYOUT_EVERY = perfFlag('hud-legacy') ? 0 : deviceClass() === 'weak' ? 2 : 1 / 4
+const LAYOUT_EVERY = perfFlag('hud-legacy') ? 0 : leanOn('hud') ? 5 : deviceClass() === 'weak' ? 2 : 1 / 4
 /** …and lays out at most this often (s) however much changes at once. */
-const LAYOUT_LEAST = LAYOUT_EVERY > 1 ? 0.12 : 0
+const LAYOUT_LEAST = LAYOUT_EVERY > 2 ? 0.3 : LAYOUT_EVERY > 1 ? 0.12 : 0
 let since = Infinity
 let dirty = true
 let ro: ResizeObserver | null = null

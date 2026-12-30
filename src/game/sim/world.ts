@@ -333,6 +333,8 @@ export type ShotKind = 'pellet' | 'charge1' | 'charge2' | 'charge3' | 'enemy' | 
 
 export interface Shot {
   active: boolean
+  /** Into how many hops its last step was cut (`combat.ts`). */
+  hops?: number
   owner: 'player' | 'enemy'
   kind: ShotKind
   x: number

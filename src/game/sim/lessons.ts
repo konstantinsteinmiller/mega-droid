@@ -515,6 +515,17 @@ export class LessonDirector {
 
   // ─── Step ──────────────────────────────────────────────────────────────────
 
+  /** Is there anything to teach or to clear away? `school`: he may still have the
+   *  crate or the gel to learn (the tutorial, or a player who has not finished
+   *  it); after it only a copied weapon's lesson is left, once it is on. */
+  due(school: boolean): boolean {
+    return school ? !this.guided || this.busy : this.busy
+  }
+
+  private get busy(): boolean {
+    return !!this.live || !!this.taught || !!this.doneId || !!this.target?.alive || !!this.demoTarget?.alive || this.ring.visible
+  }
+
   update(dt: number, o: LessonTick): void {
     const h = this.host
     const p = h.player

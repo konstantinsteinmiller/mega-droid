@@ -197,7 +197,8 @@ export class CrimsonRun {
     return i >= 0 && j >= 0 && i < m.w && j < m.h && m.room[j * m.w + i] === this.r.id
   }
 
-  update(dt: number, playing: boolean): void {
+  /** `pose`: this is the slice of the step that is seen (his joints are set then). */
+  update(dt: number, playing: boolean, pose = true): void {
     this.stepDt = dt
     const he = this.he
     if (!this.done) {
@@ -211,7 +212,7 @@ export class CrimsonRun {
         if (this.kind === 'show') for (const e of this.w.enemies) if (e.room === this.r.id) e.hold = false
       }
     }
-    he.update(dt)
+    he.update(dt, pose)
   }
 
   // ─── The duel in the tutorial ───────────────────────────────────────────────

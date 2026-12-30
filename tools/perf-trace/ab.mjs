@@ -70,6 +70,9 @@ const VARIANTS = () => {
     nodraw: () => noop(r, 'render'),
     nohud: () => css('.hud-layer { display: none !important }'),
     nooverlay: () => css('.hud-layer, .pf-backdrop, .input-surface { display: none !important }'),
+    // (`none` runs at every picture here, so that this one shows what the half rate saves)
+    hud2: () => { window.__lean.hud = true; return () => { window.__lean.hud = false } },
+    hud2still: () => all(V.hud2(), V.stillhud()),
     nohudwrite: () => noop(m, 'writeHud'),
     noenemies: () => { const e = m.enemies; m.enemies = e.filter(x => x.boss); return () => { m.enemies = e } },
     noclimb: () => (m.climb ? noop(m.climb, 'update') : () => {}),
@@ -126,6 +129,7 @@ try {
     const go = () => { const t = performance.now() / 1000; if (how === 'boss' && m.boss) { m.boss.hp = Math.max(m.boss.hp, m.boss.maxHp * 0.6); T.face(m.boss.x, m.boss.z) } else m.player.yaw = t * 1.05; m.input.moveX = Math.sin(t * 2.1) * 0.7; for (const e of m.enemies) if (e.hp > 0 && !e.boss) e.hp = e.maxHp; setTimeout(go, 50) }
     go()
   }, how)
+  await p.evaluate(async () => { window.__lean = await window.__pt.lean(); window.__lean.hud = false })
   await p.evaluate(VARIANTS)
   const cdp = await ctx.newCDPSession(p)
   await cdp.send('Performance.setTimeDomain', { timeDomain: 'threadTicks' }).catch(() => {})

@@ -1,10 +1,10 @@
-// pnpm trace:serve [port] — dist-trace on this PC and on the local network (a phone on the same Wi-Fi).
+// pnpm trace:serve [port] [folder] — dist-trace on this PC and on the local network (a phone on the same Wi-Fi).
 import http from 'node:http'
 import { createReadStream, existsSync, statSync } from 'node:fs'
 import { extname, join, normalize } from 'node:path'
 import { networkInterfaces } from 'node:os'
 const port = Number(process.argv[2] ?? 2096)
-const root = join(process.cwd(), 'dist-trace')
+const root = join(process.cwd(), process.argv[3] ?? 'dist-trace')
 const TYPE = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.map': 'application/json', '.svg': 'image/svg+xml', '.webp': 'image/webp', '.png': 'image/png', '.jpg': 'image/jpeg', '.ogg': 'audio/ogg', '.woff2': 'font/woff2', '.wasm': 'application/wasm', '.glb': 'model/gltf-binary' }
 http.createServer((q, s) => {
   const path = normalize(decodeURIComponent((q.url ?? '/').split('?')[0])).replace(/^([/\\]|\.\.)+/, '')

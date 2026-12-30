@@ -4,7 +4,6 @@ import {
 } from 'three'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { FloorTell } from './floorTell'
-import { bareTier } from '../engine/bareTier'
 import { buildHero, buildViewmodel, animateHeroIdle, animateHeroWalk, animateHeroHop, heroFeet, HERO_MUZZLE_X, HERO_MUZZLE_Y, type HeroColors } from '../models/hero'
 import { buildEnemyRig, poseHeli, poseTrooper, poseHopper } from '../models/enemies'
 import { pose, poseToward, nudge, atDetail, type Rig } from '../models/kit'
@@ -276,6 +275,25 @@ const blendPose = (rig: Rig, from: BonePose, w: number): void => {
 
 /** Yaw that turns a rig (which faces +Z) toward +X. */
 const FACE_PX = Math.PI / 2
+/**
+ * A lesson hologram where there is none (weak devices, `engine/leanTier.ts`): only
+ * its clock, which the finger on the lesson's button keeps time by. Nothing is
+ * built, posed or drawn.
+ */
+export class HoloClock {
+  private clock = 0
+  private shown = 0
+  constructor(readonly id: HoloId) {}
+  update(dt: number, show: boolean): void {
+    this.shown = Math.min(1, Math.max(0, this.shown + (show ? dt * 2.5 : -dt * 2.5)))
+    if (this.shown > 0.01) this.clock += dt
+  }
+
+  glyph(): HoloGlyph {
+    return this.shown > 0.5 ? holoGlyphAt(this.id, this.clock % HOLO_LOOP[this.id]) : { act: '', down: false }
+  }
+}
+
 /** The kick hologram: the wall's face this far ahead of its start (m, the
  *  hologram stands at its cell's middle), and the practice wall's top. */
 export const KICK_WALL = 1.5
@@ -501,14 +519,6 @@ export class LessonHologram {
     const was = this.shown
     this.shown = Math.min(1, Math.max(0, this.shown + (show ? dt * 2.5 : -dt * 2.5)))
     if (this.shown <= 0.01) { this.root.visible = false; return }
-    // On the weakest settings nothing of it is drawn or posed: only its clock
-    // runs, which the finger on the lesson's button keeps time by (`glyph`).
-    if (bareTier()) {
-      this.root.visible = false
-      this.near = 1
-      this.clock += dt
-      return
-    }
     const near = eye ? holoNearAlpha(this.bodyDistance(eye.x, eye.z)) : 1
     this.near = was <= 0.01 ? near : this.near + Math.max(-dt * 6, Math.min(dt * 6, near - this.near))
     // (Out of sight its loop runs on, so the bodies it is measured by move.)

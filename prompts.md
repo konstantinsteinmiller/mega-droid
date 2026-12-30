@@ -1392,3 +1392,4 @@ pasted image.)
 - 15:54 list all assets in the tutorial level by triangles, how many triangles each of the machine contribute, how much do walls contribute per room, doors etc. make it super detailed, so we know exactly which props actually make the game bloated for very weak devices.
 - 16:14 do 1 and 2
 - 16:15 and 3 for weak and very weak devices
+- 19:17 commit all files and push and deploy quick to Poki afterwards

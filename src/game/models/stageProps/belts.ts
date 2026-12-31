@@ -265,27 +265,6 @@ const parcel = (w: number, h: number, d: number, at: [number, number, number], y
   plate(w * 0.2, h, d + 0.03, tape, [at[0], at[1] + h / 2 + 0.015, at[2]], 'YzZ', [0, yaw, 0])
 ]
 
-/** The sign for the ladder: a plate with a ladder and an arrow on it (origin:
- *  its middle on the wall, facing +z; the arrow points to +x, or −x). */
-export const buildLadderSign = (to: 1 | -1): Group => {
-  const ink = '#1a1730'
-  const parts: BufferGeometry[] = [
-    xform(paint(bbox(2.1, 1.25, 0.14, 0.05), '#ffc93a'), [0, 0, 0.09]),
-    // The ladder
-    ...[-0.2, 0.2].map(x => xform(paint(bbox(0.1, 0.98, 0.06, 0.02), ink), [-0.5 * to + x, 0, 0.18])),
-    ...[-0.3, 0, 0.3].map(y => xform(paint(bbox(0.32, 0.09, 0.05, 0.015), ink), [-0.5 * to, y, 0.175])),
-    // The arrow: its shaft and its two barbs
-    xform(paint(bbox(0.62, 0.15, 0.06, 0.02), ink), [0.36 * to, 0, 0.18]),
-    ...[1, -1].map(s => xform(paint(bbox(0.46, 0.15, 0.05, 0.02), ink), [0.6 * to, 0.14 * s, 0.185], [0, 0, -0.8 * s * to]))
-  ]
-  const g = merge(parts)
-  const root = new Group()
-  const o = new Mesh(g, outlineMat(0.022))
-  o.renderOrder = -1
-  root.add(new Mesh(g, toonVC()), o)
-  return root
-}
-
 let ride: BufferGeometry | null = null
 const _m = new Matrix4()
 

@@ -2,7 +2,7 @@ import type { Group } from 'three'
 import { CELL, cellCenter, type BeltHall, type Terrain } from '../../world/levelGen'
 import {
   BELT_BACK, BELT_ON, BELT_RIDE, LAMP_SCALE, LAMP_UP, PARCEL_R, RIDER_SCALE, RIDER_UP, RUN_LOOP, RUN_RING, RidingParcels, buildBeltFloor, buildBeltLamp,
-  buildBeltRider, buildLadderSign, buildParcelStacks, ringAt, type BeltFloor, type BeltLamp, type BeltRider
+  buildBeltRider, buildParcelStacks, ringAt, type BeltFloor, type BeltLamp, type BeltRider
 } from '../../models/stageProps/belts'
 import type { Rail } from '../../world/nav'
 import type { ClimbBody, ClimbHost } from '../climb'
@@ -14,6 +14,9 @@ import type { MoveMod, StageFeature } from '../stageFeatures'
 
 /**
  * ─── The belt hall (the Wake-Up Call, #255) ──────────────────────────────────
+ *
+ * Nobody has to take the belts (owner, 2026-12-31): beside them lie a deck with
+ * machines and, past it, a plain way. All of this is for whoever turns left.
  *
  * Conveyor belts to walk on, not a rink to be stuck on: stick, slide and shots
  * all work, a belt only adds its own run to his step. A lane runs faster than
@@ -191,9 +194,6 @@ interface HallRt {
   toldRide: boolean
   /** The lane before him waits for the lamp. */
   calls: boolean
-  /** The deck's box (m): x0, z0, x1, z1, its first and last row left out. */
-  deck: [number, number, number, number]
-  sign: Group | null
 }
 
 /** He is at the blue switches' loop: from the lamp's they are no use, and no aim goes to them. */
@@ -202,8 +202,16 @@ const atLoop = (h: { def: BeltHall }, x: number, z: number): boolean => {
   return !!q && z > (q.j0 - 1) * CELL && x > q.i0 * CELL && x < (q.i1 + 1) * CELL
 }
 
-/** The ladder's sign hangs this high over the belts (m). */
-const SIGN_Y = 3
+/** The landing before the lane in: this many cells beside it, and no higher than
+ *  this (m): on the podium by the door he has not turned to the belts yet. */
+const LANDING = 2
+const LANDING_UP = 0.2
+/** A machine asleep on a way of its own (`Enemy.aloft`, `strip`) wakes with him this
+ *  near its patch, across the way and along it (m)… */
+const PATCH = 0.75
+const PATCH_ALONG = 2 * CELL
+/** …and this near its floor (m). */
+const PATCH_DY = 0.6
 
 const _run: [number, number] = [0, 0]
 const _at = { x: 0, z: 0, yaw: 0 }
@@ -212,8 +220,6 @@ const _call = { x: 0, y: 0, z: 0 }
 
 export class BeltFeature implements StageFeature {
   private readonly halls: HallRt[]
-  /** He is up on the deck, the wall between him and the belts (`StageFeature.partedOff`). */
-  partedOff = false
   private pushX = 0
   private pushZ = 0
 
@@ -239,17 +245,10 @@ export class BeltFeature implements StageFeature {
         const u = Math.max(0, Math.min(1, ((x - ax) * (lx - ax) + (z - az) * (lz - az)) / ((lx - ax) ** 2 + (lz - az) ** 2 || 1)))
         return Math.hypot(ax + (lx - ax) * u - x, az + (lz - az) * u - z) < 3.4
       }
-      const deck: HallRt['deck'] = [Infinity, Infinity, -Infinity, -Infinity]
       const stacks: Array<{ x: number; y: number; z: number }> = []
       for (let j = r.z0; j < r.z0 + r.h; j++) {
         for (let i = r.x0; i < r.x0 + r.w; i++) {
           const k = j * map.w + i
-          if (map.room[k] === def.room && t.floor[k]! > y + 2) {
-            deck[0] = Math.min(deck[0], i * CELL)
-            deck[1] = Math.min(deck[1], (j + 1) * CELL)
-            deck[2] = Math.max(deck[2], (i + 1) * CELL)
-            deck[3] = Math.max(deck[3], j * CELL)
-          }
           if (map.room[k] === def.room && t.floor[k] === block && (2 * i + j) % 3 === 0 && !inWay(cellCenter(i), cellCenter(j)) && (i < ring.i0 + 1 || i > ring.i1 - 1 || j < ring.j0 || j > ring.j1)) {
             stacks.push({ x: cellCenter(i), y: block, z: cellCenter(j) })
           }
@@ -257,16 +256,6 @@ export class BeltFeature implements StageFeature {
       }
       const pile = buildParcelStacks(stacks)
       parent.add(pile)
-      let sign: Group | null = null
-      if (def.sign) {
-        const { i, j, di, dj, to } = def.sign
-        // Its own right is (cos yaw, −sin yaw): the arrow points along z by that.
-        const yaw = Math.atan2(-di, -dj)
-        sign = buildLadderSign(-Math.sin(yaw) * to > 0 ? 1 : -1)
-        sign.position.set(cellCenter(i) + di * CELL / 2, y + SIGN_Y, cellCenter(j) + dj * CELL / 2)
-        sign.rotation.y = yaw
-        parent.add(sign)
-      }
       const legs = ringLegs(def)
       const round = legs.reduce((n, l) => n + l.len, 0)
       const parcels = Array.from({ length: PARCELS }, (_, n): Parcel => {
@@ -280,7 +269,7 @@ export class BeltFeature implements StageFeature {
       const posts = riders.map((): Rail => ({ x0: 0, z0: 0, x1: 0, z1: 0, y0: y, y1: y + RIDER_UP + RIDER_R, on: true, r: RIDER_BODY }))
       host.nav.rails?.push(...posts)
       const h: HallRt = {
-        def, y, floor, lamp, lx, ly: block + LAMP_UP, lz, to: 1, turn: 1, rest: 0, flash: 0, stuck: 0, told: false, legs, round, parcels, riding, stacks: pile, deck, sign,
+        def, y, floor, lamp, lx, ly: block + LAMP_UP, lz, to: 1, turn: 1, rest: 0, flash: 0, stuck: 0, told: false, legs, round, parcels, riding, stacks: pile,
         riders, posts, loopLegs, loopRound: loopLegs.reduce((n, l) => n + l.len, 0), rode: 0, left: 0, open: 1, toldRide: false, calls: false
       }
       this.pose(h, 0, 0, null)
@@ -313,9 +302,8 @@ export class BeltFeature implements StageFeature {
   update(dt: number, time: number, p: ClimbBody, playing: boolean): void {
     const here = roomAt(this.host.map, p.x, p.z)
     let [wx, wz] = [0, 0]
-    this.partedOff = false
     for (const h of this.halls) {
-      if (this.host.farOff?.((h.deck[0] + h.deck[2]) / 2, (h.deck[1] + h.deck[3]) / 2)) continue
+      if (this.host.farOff?.(h.lx, h.lz)) continue
       const way = h.turn
       h.turn += Math.max(-2 * dt / TURN_TIME, Math.min(2 * dt / TURN_TIME, h.to - h.turn))
       h.rest = Math.max(0, h.rest - dt)
@@ -323,12 +311,8 @@ export class BeltFeature implements StageFeature {
       const wasOpen = h.open
       if (playing) this.count(h, p, dt)
       h.open += Math.max(-2 * dt / TURN_TIME, Math.min(2 * dt / TURN_TIME, (h.left > 0 ? -1 : 1) - h.open))
-      const [x0, z0, x1, z1] = h.deck
-      const up = here === h.def.room && p.y > h.y + 2.4 && p.x > x0 && p.x < x1 && p.z > z0 && p.z < z1
-      if (up) this.partedOff = true
-      h.floor.mesh.visible = h.lamp.root.visible = h.riding.root.visible = h.stacks.visible = !up
-      for (const q of h.riders) q.root.visible = !up
-      const low = here === h.def.room && p.y < h.y + 1.2
+      // (Neither the podium by the door, nor the deck, nor the easy way beside it)
+      const low = here === h.def.room && p.y < h.y + 1.2 && this.atBelts(h, p)
       if (here === h.def.room && Math.abs(p.y - h.y) < ON_DY && beltRun(h.def, p.x, p.z, h.turn, _run, h.open)) [wx, wz] = _run
       const ahead = low ? this.laneAhead(h, p) : null
       const against = !!ahead && ahead.start * (ahead.rider ? (h.left > 0 ? -1 : 1) : h.to) < 0
@@ -356,9 +340,12 @@ export class BeltFeature implements StageFeature {
       run[RUN_LOOP] = wrap(run[RUN_LOOP]! + RING_V * dt)
       if (h.riders.length) h.rode = (h.rode + RING_V * dt) % h.loopRound
       for (const c of h.parcels) c.s = (((c.s + RING_V * dt * mean) % h.round) + h.round) % h.round
-      // The deck's machines sleep until he is up there with them
-      for (const e of this.host.enemies ?? []) {
-        if (e.aloft && e.hold && e.room === here && here === h.def.room && p.y > (e.floor ?? 0) - 0.6) e.hold = false
+      // The machines of a way sleep until he has taken it: the deck's until he is
+      // up there with them, the easy way's until he is down on it
+      if (here === h.def.room) for (const e of this.host.enemies ?? []) {
+        const b = e.leash
+        if (!e.hold || !(e.aloft || e.strip) || !b || e.room !== here || Math.abs(p.y - (e.floor ?? 0)) > PATCH_DY) continue
+        if (p.x > b[0] - PATCH && p.x < b[2] + PATCH && p.z > b[1] - PATCH_ALONG && p.z < b[3] + PATCH_ALONG) e.hold = false
       }
       h.calls = against && !ride
       this.pose(h, time, !against ? 0 : ride ? 2 : 1, p)
@@ -505,6 +492,15 @@ export class BeltFeature implements StageFeature {
       return _call
     }
     return null
+  }
+
+  /** On the belts' side: before the lane in, or on past it. */
+  private atBelts(h: HallRt, p: ClimbBody): boolean {
+    const { ring, lanes } = h.def
+    const a = lanes[0]!
+    return p.z < (a.j1 + 1) * CELL
+      ? p.y < h.y + LANDING_UP && p.x > (a.i0 - LANDING) * CELL && p.x < (a.i1 + 1 + LANDING) * CELL
+      : p.x > ring.i0 * CELL && p.x < (ring.i1 + 1) * CELL
   }
 
   /** The hall's drones come in, over the belts he has just ridden onto. */

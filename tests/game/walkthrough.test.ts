@@ -1319,7 +1319,7 @@ describe('the scripted cast', () => {
     expect(kinds(1)).toEqual([])
     // Over the belts (the Drone room is gone, 2026-12-28): four champion Rotor Drones — red,
     // violet, blue armour and the green Repair Drone.
-    const drones = enemies.filter(e => e.room === plan.gates[5]!.room && !e.aloft)
+    const drones = enemies.filter(e => e.room === plan.gates[5]!.room && e.lampCue)
     expect(drones.map(e => e.kind)).toEqual(['heli', 'heli', 'heli', 'heli'])
     expect(drones.every(e => e.champion)).toBe(true)
     expect(drones.filter(e => e.burst).length).toBe(1)
@@ -1339,7 +1339,7 @@ describe('the scripted cast', () => {
     // (#255) The belt hall: three up on the deck, who hold no door and sleep until he is up there.
     const deck = enemies.filter(e => e.aloft)
     expect(deck.map(e => e.kind).sort()).toEqual(['roller', 'shade', 'trooper'])
-    expect(deck.every(e => e.room === plan.gates[5]!.room && e.optional && e.hold && e.floor === 3)).toBe(true)
+    expect(deck.every(e => e.room === plan.gates[5]!.room && e.optional && e.hold && Math.abs(e.floor - 2.4) < 1e-3)).toBe(true)
     expect(roomEmpty(deck, plan.gates[5]!.room)).toBe(true)
     expect(enemies.filter(e => e.opensBridge && !e.ambush).map(e => e.kind)).toEqual(['hardhat'])
     expect(enemies.filter(e => e.callsDrone).map(e => e.kind)).toEqual(['golem'])

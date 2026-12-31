@@ -37,7 +37,10 @@ vi.mock('@/game/audio/sfx', () => ({ sfx: vi.fn() }))
 vi.mock('@/use/useQaAdTrigger', () => ({ registerQaAdTap: () => false }))
 vi.mock('@/use/useLeaderboard', async () => {
   const { ref } = await import('vue')
-  return { leaderboardListEnabled: false, boardModalEnabled: ref(false) }
+  return {
+    leaderboardEnabled: false, leaderboardListEnabled: false, boardModalEnabled: ref(false), leaderboard: ref(null), leaderboardPending: ref(false),
+    leaderboardFailed: ref(false), ensureBoard: async () => {}, rankFor: () => 0, rankTotalFor: () => 0
+  }
 })
 // A rewarded video is ready: Pip has supplies.
 vi.mock('@/use/useAdGate', async () => {

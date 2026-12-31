@@ -31,12 +31,11 @@ import { BLAZE_DEPOT_RETURN } from '@/game/world/stages/blaze'
 import { planWalkthrough } from '@/game/sim/walkthrough'
 import { createNav, floorAt } from '@/game/world/nav'
 import { landable } from '@/game/sim/pickupToss'
-import { BACK_OFF_R, DoorTease, PAYOFF_ROOMS, doorCentre, ownStanding, peekSpot, planTease, teaseable, trailSpots } from '@/game/sim/roomPayoff'
-import { createEnemy, updateEnemy } from '@/game/sim/enemies'
+import { PAYOFF_ROOMS, doorCentre, ownStanding, peekSpot, trailSpots } from '@/game/sim/roomPayoff'
+import { createEnemy } from '@/game/sim/enemies'
 import { BANNER_HOLD } from '@/game/state/banner'
 import { measureProblem } from '@/utils/pokiPlugin'
 import * as log from '@/game/playtestLog'
-import type { Enemy, World } from '@/game/sim/world'
 import type { Quest } from '@/game/data/quests'
 
 const map = generateWakeUpCall(1)
@@ -99,83 +98,13 @@ describe('an early room’s payoff', () => {
   })
 })
 
-describe('the doorway teaser', () => {
-  /** A sleeping machine in room `room` at its centre. */
-  const sleeper = (kind: Parameters<typeof createEnemy>[0], room: number): Enemy => createEnemy(kind, 1, ...centre(room), room)
-
-  it('stands a cell and a half into the next room, on the door’s line', () => {
+describe('the spot inside the next room', () => {
+  it('lies a cell and a half in, on the door’s line', () => {
     const d = door(1)
     const s = peekSpot(nav, map, d, 2)!
     expect(s).not.toBeNull()
     expect(map.room[Math.floor(s[1] / 3) * map.w + Math.floor(s[0] / 3)]).toBe(2)
     expect(s[1]).toBeCloseTo(doorCentre(d)[1])
-  })
-
-  it('picks the next room’s machine that can walk there; a turret is only heard', () => {
-    const hard = sleeper('hardhat', 2)
-    const t = planTease(nav, map, [hard], door(1), 2)
-    expect(t.kind).toBe('peek')
-    const turret = sleeper('turret', 4)
-    expect(teaseable(turret)).toBe(false)
-    expect(planTease(nav, map, [turret], door(3), 4)).toMatchObject({ kind: 'heard', e: turret })
-    // A spy cam is no teaser (it is held where it hangs).
-    const cam = sleeper('heli', 2)
-    cam.spyCam = true
-    cam.hold = true
-    expect(planTease(nav, map, [cam], door(1), 2)).toMatchObject({ kind: 'heard', e: null })
-  })
-
-  it('walks out, looks through the doorway, backs off as Flux comes, then is its own again', () => {
-    const e = sleeper('trooper', 3)
-    const t = planTease(nav, map, [e], door(2), 3)
-    if (t.kind !== 'peek') throw new Error('no peek')
-    const w = { map, nav, time: 0, player: { x: 0, z: 0, yaw: 0, pitch: 0 }, enemies: [e] } as unknown as World
-    // Flux far back in the salvage bay, in sight of the doorway.
-    const [fx, fz] = centre(2)
-    w.player.x = fx - 6
-    w.player.z = fz
-    const tease = new DoorTease(t)
-    const phases: string[] = []
-    for (let n = 0; n < 60 * 12 && tease.phase !== 'wait'; n++) {
-      updateEnemy(w, e, 1 / 60)
-      const ph = tease.update(w.player.x, w.player.z, 2)
-      if (ph) phases.push(ph)
-    }
-    expect(phases).toEqual(['wait'])
-    // It did not wake on seeing him.
-    expect(e.awake).toBe(false)
-    expect(Math.hypot(e.x - t.spot[0], e.z - t.spot[1])).toBeLessThan(0.25)
-    // He comes: it backs off home.
-    w.player.x = t.spot[0] - (BACK_OFF_R - 1)
-    w.player.z = t.spot[1]
-    // He runs there, on his legs: never frozen in a dash, never sliding.
-    let ran = 0
-    for (let n = 0; n < 60 * 12 && tease.phase !== 'done'; n++) {
-      const at = [e.x, e.z] as const
-      updateEnemy(w, e, 1 / 60)
-      const step = Math.hypot(e.x - at[0], e.z - at[1])
-      expect(e.mo!.dash, 'legs folded still').toBeLessThan(0.05)
-      if (step * 60 > 4) {
-        ran += step
-        if (ran > 1.5) expect(Math.min(e.mo!.run!, e.mo!.walk), 'a full run').toBeGreaterThan(0.8)
-      }
-      const ph = tease.update(w.player.x, w.player.z, 2)
-      if (ph) phases.push(ph)
-    }
-    expect(ran).toBeGreaterThan(2)
-    expect(phases).toEqual(['wait', 'back', 'done'])
-    expect(Math.hypot(e.x - t.home[0], e.z - t.home[1])).toBeLessThan(0.25)
-    expect(e.tease).toBeUndefined()
-  })
-
-  it('a hit or a wake ends it at once', () => {
-    const e = sleeper('hardhat', 2)
-    const t = planTease(nav, map, [e], door(1), 2)
-    if (t.kind !== 'peek') throw new Error('no peek')
-    const tease = new DoorTease(t)
-    e.awake = true
-    expect(tease.update(0, 0, 1)).toBe('done')
-    expect(e.tease).toBeUndefined()
   })
 })
 

@@ -67,15 +67,10 @@ vi.mock('@/use/useAdGate', async () => {
   return { canOfferReward: ref(false), adInFlight: ref(false), claimReward: vi.fn() }
 })
 vi.mock('@/use/useSound', () => ({ resumeMusicAfterAd: () => {} }))
-vi.mock('@/components/organisms/LeaderboardModal.vue', async () => {
+vi.mock('@/components/hub/HubBoards.vue', async () => {
   const { h: hh } = await import('vue')
-  return {
-    default: {
-      name: 'LeaderboardModal',
-      props: ['modelValue', 'score'],
-      render(this: { modelValue: boolean }) { return this.modelValue ? hh('div', { class: 'board-open' }) : null }
-    }
-  }
+  const { hubDialog: d } = await import('@/game/state/hubUi')
+  return { default: { name: 'HubBoards', render: () => (d.board ? hh('div', { class: 'board-open' }) : null) } }
 })
 const stubs = vi.hoisted(() => ({
   /** A panel that says which station is open. */

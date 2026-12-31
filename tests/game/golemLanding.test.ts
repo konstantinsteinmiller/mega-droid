@@ -80,7 +80,7 @@ describe('the tutorial crane golem', () => {
     const m = Object.assign(Object.create(Mission.prototype) as Record<string, unknown>, {
       map: { ...generateWakeUpCall(1), rooms: [] }, setup: { sector: 'scrapyard', tutorial: true }, nav: { props: [] }, enemies: [e], golemDrop: null, roomCranes: []
     }) as unknown as { setupDressing(): void; golemDrop: unknown }
-    vi.mocked(planDecor).mockReturnValueOnce({ props: [], cranes: [] })
+    vi.mocked(planDecor).mockReturnValueOnce({ props: [], cranes: [], sky: [] })
     m.setupDressing()
     expect(m.golemDrop).toBeNull()
     expect([e.dormant, e.offstage ?? false, e.hang, golemShielded(e)]).toEqual([false, false, undefined, false])

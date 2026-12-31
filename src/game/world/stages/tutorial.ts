@@ -40,14 +40,15 @@ import { runCells } from '../wallBelts'
  *   4 Crossing hall    a fighting room, no lesson (the gap lesson was cut):
  *                      a mortar turret and two violet Burst Drones (the
  *                      Guardroid moved on to the cliff hall, 2.1.3)
- *   5 Belt hall        (#255) conveyor belts he walks on freely: the lane in
- *                      runs against him faster than he walks, a shot at the big
- *                      lamp in the middle turns every belt round, and once more
- *                      from the ring for the lane out. Four coloured Rotor Drones
- *                      over the belts get in his way (2026-12-28, from the Drone
- *                      room, which is gone). Or up the ladder: a deck
- *                      along the west wall with a Shield Trooper, a Gear Roller
- *                      and a Shade, heal capsules behind them, down at its far end. Nothing holds its door
+ *   5 Belt hall        (#255) three ways side by side, all in sight from the
+ *                      podium behind its door (owner, 2026-12-31): right of the
+ *                      deck the easy one, plain floor past a violet and two green
+ *                      Rotor Drones, where the trail and the pup lead; straight on
+ *                      a ladder up to the deck with a Shield Trooper, a Gear Roller
+ *                      and a Shade, heal capsules behind them; and on the left, for
+ *                      the curious, the conveyor belts: the lane in runs against him
+ *                      faster than he walks, a shot at the big lamp turns it round,
+ *                      four coloured Rotor Drones over them. Nothing holds its door
  *   6 Store room       a chest: open it
  *   7 Stomper yard     the Stomper's red ring: slide out of it (shown by its
  *                      hologram, no freeze since 2.1.3)
@@ -117,10 +118,8 @@ export const TUTORIAL_DUEL_CHEST = 'tutorial-duel'
 export const DUEL = { x0: 16, z0: 1, w: 8, h: 10 } as const
 
 /**
- * The belt hall (#255), its cells. A solid wall (column 38) parts the deck in
- * the west (35..37) from the belts: up there nothing sees him down here, and no
- * lock-on takes his aim off the lamp. Belts: a lane in (two wide), a ring round
- * the lamp, a lane out; the cells beside the lanes are raised blocks.
+ * The belt hall (#255), its cells. Belts in the east: a lane in (two wide), a
+ * ring round the lamp, a lane out; the cells beside the lanes are raised blocks.
  * (Owner, 2026-12-28) Twice the belts it had, and the four coloured Rotor Drones
  * of the old Drone room over them, in his way while he works the lamp.
  * (Owner, 2026-12-28, on the puzzle) Two loops instead of one, on the same floor:
@@ -131,13 +130,25 @@ export const DUEL = { x0: 16, z0: 1, w: 8, h: 10 } as const
  * a lane that always runs to the way out. The blue switches' loop is a side way in
  * the east now, with a chest at its end; from there a belt carries him to the
  * way out, and nobody up it. The drones come in once he has ridden in.
+ * (Owner, 2026-12-31: several players hate the belts) The belts are for the
+ * curious now. The door leads onto a podium of two low steps: he looks at the
+ * ladder of the deck, over its machines, with the belts in the left half of his
+ * view, and to the right of the deck runs a plain way to the door out.
  */
-export const BELT_HALL = { room: 5, x0: 35, z0: 9, w: 12, h: 16, wall: 38 } as const
-export const BELT_DECK = [35, 10, 37, 23] as const
+export const BELT_HALL = { room: 5, x0: 35, z0: 9, w: 12, h: 16 } as const
+/** The deck between the easy way and the belts, and its height (m): low enough
+ *  to see who stands on it from the podium, too high to look over from the floor. */
+export const BELT_DECK = [37, 12, 38, 22] as const
+export const BELT_DECK_Y = 2.4
+/** The easy way: where its drones may fly (cells). */
+export const BELT_WALK = [35, 13, 36, 22] as const
+/** The podium's step (m), two of them: no more than a stride (`STEP_UP`), and from
+ *  the lower one the blocks beside the belts are still a wall. */
+export const BELT_PODIUM = 0.36
 const BELT_RING = { i0: 39, j0: 12, i1: 46, j1: 15 } as const
 const BELT_LOOP = { i0: 42, j0: 18, i1: 46, j1: 21 } as const
 /** The two columns of the lane in, the lane out and the side way's. */
-const BELT_LANE = [42, 43] as const
+const BELT_LANE = [40, 41] as const
 const BELT_OUT = [39, 40] as const
 const BELT_SIDE = [44, 45] as const
 /** The side way's chest, and the key its prize is recorded under (`lootTaken`). */
@@ -280,21 +291,20 @@ export const generateWakeUpCall = (seed: number): MapData => {
   // ── 4 Crossing hall ───────────────────────────────────────────────────────
   b.addRoom(34, 2, 8, 5, 'combat', 'hall', y)
   b.checkpoint(35, 4, YAW_PX, [[34, 3], [34, 4], [34, 5], [35, 4]])
-  b.corridor(40, 7, 0, 1, 2, y)
+  b.corridor(38, 7, 0, 1, 2, 2 * BELT_PODIUM)
+  b.stair(38, 7, Ramp.PZ, y, 2 * BELT_PODIUM)
 
   // ── 5 Belt hall (#255) ──────────────────────────────────────────────────────
   const { x0: bx, z0: bz } = BELT_HALL
   b.addRoom(bx, bz, BELT_HALL.w, BELT_HALL.h, 'combat', 'conveyor', y)
-  for (let j = bz + 1; j < bz + BELT_HALL.h - 1; j++) {
-    b.cell[b.k(BELT_HALL.wall, j)] = Cell.Void
-    b.room[b.k(BELT_HALL.wall, j)] = -1
-  }
   // (The hidden den lies right behind the row's east end.)
   for (let i = 44; i < bx + BELT_HALL.w; i++) {
     b.cell[b.k(i, bz)] = Cell.Void
     b.room[b.k(i, bz)] = -1
   }
-  b.checkpoint(40, bz, YAW_PZ, [[39, bz], [40, bz], [41, bz]])
+  b.level(36, bz, 39, bz + 2, BELT_PODIUM)
+  b.level(37, bz, 38, bz, 2 * BELT_PODIUM)
+  b.checkpoint(38, bz, YAW_PZ, [[37, bz], [38, bz], [39, bz]])
   // The lane in, the ring, and from its south-west corner the lane out, all the
   // way to the landing. East of a row of blocks the side way: a landing off the
   // ring with something on it, the switches' loop, its lane, the chest's nook,
@@ -305,7 +315,7 @@ export const generateWakeUpCall = (seed: number): MapData => {
   const [o0, o1] = BELT_OUT
   const [s0, s1] = BELT_SIDE
   const last = bz + BELT_HALL.h - 1
-  b.level(ring.i0, bz + 1, l0 - 1, ring.j0 - 1, BELT_BLOCK)
+  b.level(ring.i0, ring.j0 - 1, ring.i0, ring.j0 - 1, BELT_BLOCK)
   b.level(l1 + 1, bz + 1, ring.i1, ring.j0 - 1, BELT_BLOCK)
   b.level(o1 + 1, ring.j1 + 1, o1 + 1, last - 1, BELT_BLOCK)
   b.level(loop.i0, ring.j1 + 1, loop.i0, loop.j0 - 1, BELT_BLOCK)
@@ -317,7 +327,7 @@ export const generateWakeUpCall = (seed: number): MapData => {
     { i0: o0, j0: ring.j1 + 1, i1: o1, j1: last - 1, dx: 0, dz: 1, start: 1, own: 'slow' },
     { i0: s0, j0: loop.j1 + 1, i1: s1, j1: last - 1, dx: 0, dz: 1, start: -1, rider: true },
     { i0: o1 + 1, j0: last, i1: s0 - 1, j1: last, dx: -1, dz: 0, start: 1, own: 'fast' }
-  ], { i: BELT_HALL.wall + 1, j: 12, di: -1, dj: 0, to: -1 }, { ...loop }) // (in sight from the way in, the ladder is not)
+  ], { ...loop })
   b.rewards.push(
     { x: cellCenter(ring.i1), z: cellCenter(ring.j1 + 1), y, room: BELT_HALL.room, kind: 'hp' },
     { x: cellCenter(ring.i1 - 1), z: cellCenter(ring.j1 + 1), y, room: BELT_HALL.room, kind: 'bolts' }
@@ -326,14 +336,15 @@ export const generateWakeUpCall = (seed: number): MapData => {
     x: cellCenter(BELT_CHEST[0]) + 0.2, y, z: cellCenter(BELT_CHEST[1]), yaw: YAW_PX, room: BELT_HALL.room,
     loot: { rarity: 'tuned', slot: 'helmet', key: TUTORIAL_BELT_CHEST }
   })
-  // The way over it: a deck up a ladder, down off its far end, and past its
-  // three machines two heal capsules (owner, 2026-12-28).
-  b.platform(BELT_DECK[0], BELT_DECK[1], BELT_DECK[2], BELT_DECK[3], 2 * TOWER, { i: 36, j: bz, di: 0, dj: 1 })
+  // The way over it: a deck up a ladder ahead of the door (a cell to its right, so
+  // the machines up there show beside it), down off its far end, and past its three machines two heal capsules (owner, 2026-12-28).
+  const [dx0, dz0, dx1, dz1] = BELT_DECK
+  b.platform(dx0, dz0, dx1, dz1, BELT_DECK_Y, { i: 37, j: dz0 - 1, di: 0, dj: 1 })
   b.rewards.push(
-    { x: cellCenter(35), z: cellCenter(BELT_DECK[3]), y: 2 * TOWER, room: BELT_HALL.room, kind: 'we' },
-    { x: cellCenter(37), z: cellCenter(BELT_DECK[3]), y: 2 * TOWER, room: BELT_HALL.room, kind: 'bolts' },
-    { x: cellCenter(35), z: cellCenter(BELT_DECK[3] - 1), y: 2 * TOWER, room: BELT_HALL.room, kind: 'hp' },
-    { x: cellCenter(37), z: cellCenter(BELT_DECK[3] - 1), y: 2 * TOWER, room: BELT_HALL.room, kind: 'hp' }
+    { x: cellCenter(dx0), z: cellCenter(dz1), y: BELT_DECK_Y, room: BELT_HALL.room, kind: 'we' },
+    { x: cellCenter(dx1), z: cellCenter(dz1), y: BELT_DECK_Y, room: BELT_HALL.room, kind: 'bolts' },
+    { x: cellCenter(dx0), z: cellCenter(dz1 - 1), y: BELT_DECK_Y, room: BELT_HALL.room, kind: 'hp' },
+    { x: cellCenter(dx1), z: cellCenter(dz1 - 1), y: BELT_DECK_Y, room: BELT_HALL.room, kind: 'hp' }
   )
   b.corridor(36, bz + BELT_HALL.h, 0, 1, 1, y)
 
@@ -535,21 +546,21 @@ export const generateWakeUpCall = (seed: number): MapData => {
   // middle) and waits there; it never enters the arena.
   map.pupGuide = {
     room: 11, leap: [35 * CELL - 0.5, cellCenter(L(22)), 38 * CELL + 1.0, cellCenter(L(22))],
-    // Through the belts, round the lamp by the ring's west side and down the lane out.
-    via: {
-      [BELT_HALL.room]: [
-        [l1 * CELL, (bz + 0.6) * CELL], [l1 * CELL, cellCenter(ring.j0)], [cellCenter(ring.i0), cellCenter(ring.j0)],
-        [cellCenter(ring.i0), cellCenter(ring.j1)], [o1 * CELL, (ring.j1 + 1.5) * CELL], [o1 * CELL, (last + 0.5) * CELL]
-      ]
-    }
+    // Down the podium on the right and along the easy way, past the deck.
+    via: { [BELT_HALL.room]: [[36.6 * CELL, cellCenter(bz + 1)], [36 * CELL, cellCenter(dz0)], [36 * CELL, cellCenter(dz1)]] }
   }
   // The hidden way's machines, each at a cell of its own (`spawnTutorial`).
   map.sideCast = {
-    // The belt hall's deck: the shortcut's price, three at once.
+    // The belt hall's deck, three at once, in sight from the podium.
     [BELT_HALL.room]: [
-      { kind: 'trooper', i: 36, j: 14, leash: [...BELT_DECK], aloft: true },
-      { kind: 'roller', i: 37, j: 17, leash: [...BELT_DECK], aloft: true },
-      { kind: 'shade', i: 35, j: 19, leash: [...BELT_DECK], aloft: true },
+      { kind: 'trooper', i: 38, j: 13, leash: [...BELT_DECK], aloft: true },
+      { kind: 'roller', i: 37, j: 15, leash: [...BELT_DECK], aloft: true },
+      { kind: 'shade', i: 38, j: 18, leash: [...BELT_DECK], aloft: true },
+      // The easy way beside it: a violet Burst Drone, and two green Repair
+      // Drones, who never shoot (the one behind puts the violet one back up).
+      { kind: 'repair', i: 36, j: 14, leash: [...BELT_WALK], strip: true },
+      { kind: 'burst', i: 35, j: 17, leash: [...BELT_WALK], strip: true },
+      { kind: 'repair', i: 36, j: 20, leash: [...BELT_WALK], strip: true },
       // Over the belts, four champion Rotor Drones (silver frames, 50 % more
       // health): a red, a violet Burst Drone, a blue Armour Drone (quick shots
       // TINK off it) and a green Repair Drone that rebuilds the others every
@@ -601,8 +612,8 @@ export const generateWakeUpCall = (seed: number): MapData => {
       for (let i = r.x0; i < r.x0 + r.w; i++) {
         const k = j * W + i
         if (map.terrain!.pit[k] || doorCells.has(k) || keepClear.has(k) || onBelt.has(k)) continue
-        // (The belt hall: its two landings alone)
-        if (r.id === BELT_HALL.room && ((j > BELT_HALL.z0 && i > BELT_OUT[1]) || map.cell[k] !== Cell.Room || map.terrain!.belt![k] || map.terrain!.floor[k] !== y)) continue
+        // (The belt hall: its landings and the easy way alone)
+        if (r.id === BELT_HALL.room && ((j > BELT_HALL.z0 && i > BELT_DECK[2]) || map.cell[k] !== Cell.Room || map.terrain!.belt![k] || map.terrain!.floor[k] !== y)) continue
         // (The round hall: neither a corner behind its wall, nor a platform's top)
         if (r.id === 2 && (map.cell[k] !== Cell.Room || map.navBlock[k] || map.terrain!.floor[k] !== y)) continue
         r.spots.push([i, j])

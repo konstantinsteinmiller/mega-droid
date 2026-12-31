@@ -2,7 +2,7 @@
 // the story pedestals light up behind the player (secured, with a rematch),
 // the next one burns, the rest stand dark behind fences; the job pads open
 // with the board after the Flame Master; the stations follow the lab's unlock
-// rules; the records terminal is a station only with a live leaderboard.
+// rules; the rank boards are a station only with a list to show.
 
 import { describe, expect, it } from 'vitest'
 import { POI_BY_ID, STORY_ORDER } from '@/game/world/hubLayout'
@@ -77,7 +77,7 @@ describe('the stations', () => {
     expect(st('table', i)).toBe('open')
   })
 
-  it('the records terminal is a station only on a build with a live board', () => {
+  it('the rank boards are a station only on a build with a list to show', () => {
     expect(placesFor(true).some(p => p.id === 'records')).toBe(true)
     expect(placesFor(false).some(p => p.id === 'records')).toBe(false)
   })

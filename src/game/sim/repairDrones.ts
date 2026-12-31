@@ -68,6 +68,14 @@ export interface Wreck {
 export const rebuildable = (e: Enemy): boolean =>
   e.kind === 'heli' && !e.repair && !e.fixture && !e.spyCam && !e.sky && !e.boss && !e.challenge && !e.bonus && !e.ambush && e.maxHp > 1
 
+/** It gets to a wreck there: in its room, and within its leash (held to a part of
+ *  the room, it would hover at the edge of it for ever). */
+const tends = (r: Enemy, w: { room: number; x: number; z: number }): boolean => {
+  const b = r.leash
+  const m = REPAIR_REACH * 0.7
+  return r.room === w.room && (!b || (w.x > b[0] - m && w.x < b[2] + m && w.z > b[1] - m && w.z < b[3] + m))
+}
+
 export interface RepairHost {
   readonly enemies: readonly Enemy[]
   readonly fx: Particles
@@ -81,20 +89,20 @@ export class RepairCrews {
 
   constructor(private readonly h: RepairHost) {}
 
-  /** A Repair Drone of `room` still flies. */
-  private crewOf(room: number): Enemy | null {
-    for (const e of this.h.enemies) if (e.repair && e.room === room && e.state !== 'dead') return e
-    return null
+  /** A Repair Drone that can get to a wreck at (x, z) of `room` still flies. */
+  private crewFor(w: { room: number; x: number; z: number }): boolean {
+    for (const e of this.h.enemies) if (e.repair && e.state !== 'dead' && tends(e, w)) return true
+    return false
   }
 
   /** A machine fell: a drone with a Repair Drone in its room leaves a wreck. */
   onKill(e: Enemy): void {
     if (e.repair) {
-      // Its room's wrecks stay wrecks.
-      for (let k = this.wrecks.length - 1; k >= 0; k--) if (this.wrecks[k]!.room === e.room) this.wrecks.splice(k, 1)
+      // Its wrecks stay wrecks, unless another one gets to them.
+      for (let k = this.wrecks.length - 1; k >= 0; k--) if (this.wrecks[k]!.room === e.room && !this.crewFor(this.wrecks[k]!)) this.wrecks.splice(k, 1)
       return
     }
-    if (!rebuildable(e) || !this.crewOf(e.room)) return
+    if (!rebuildable(e) || !this.crewFor(e)) return
     this.wrecks.push({
       room: e.room, x: e.x, z: e.z, floor: e.floor ?? 0, level: e.level, maxHp: e.maxHp,
       burst: !!e.burst, armored: !!e.armored, champion: !!e.champion, leash: e.leash, optional: e.optional
@@ -106,7 +114,7 @@ export class RepairCrews {
     if (!this.wrecks.length) return
     for (const r of this.h.enemies) {
       if (!r.repair || r.state === 'dead' || r.offstage) continue
-      const w = this.wrecks.find(o => o.room === r.room)
+      const w = this.wrecks.find(o => tends(r, o))
       if (!w) {
         r.repairTo = null
         r.repairT = 0

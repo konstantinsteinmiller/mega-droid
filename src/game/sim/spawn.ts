@@ -213,6 +213,7 @@ export const spawnTutorial = async (
         if (s.rooted) e.rooted = true
         if (s.opensBridge) e.opensBridge = true
         if (s.aloft) e.optional = e.aloft = e.hold = true
+        if (s.strip) e.optional = e.strip = e.hold = true
         if (s.lampCue) e.optional = e.lampCue = e.offstage = true
         e.yaw = Math.atan2(dx - x, dz - z)
         e.floor = floorAt(nav, x, z)

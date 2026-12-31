@@ -3,9 +3,10 @@ import { Foresight, aimYaw } from './foresight'
 import { SKILL_START, pauseMul } from './skill'
 import { ngHpMul, ngTempo, ngFollowUp } from './ngPlus'
 import { bossTempoMul, nextBossTempo, tempoExempt } from './bossTempo'
-import { craneless, planDecor } from '../world/decor'
+import { planDecor } from '../world/decor'
 import { breakDecor, decorTargets, decorHit, DECOR_BOLTS, type DecorDrop, type DecorTarget } from './decorBreak'
-import { RoomCrane, CRANE_G, SHOW_TRAVEL } from './roomCrane'
+import { RoomCrane, CRANE_G } from './roomCrane'
+import { SkyDrop, bringTime, type CrateBringer } from './skyDrop'
 import { RepairCrews } from './repairDrones'
 import { SQUASH_HAZARDS, SQUASH_DUR, SQUASH_LIFT, SQUASH_SPRING, SQUASH_FLAT_W, SQUASH_FLAT_Y, squashY } from './squash'
 import {
@@ -141,7 +142,7 @@ import { playfieldOffset } from '../engine/smallPlayfield'
 import * as playtest from '../playtestLog'
 import { guardAction } from './bossGuard'
 import { HIDDEN_WAY_KEY, HIDDEN_WAY_XP, SWEEP_BONUS, firstMissionXp } from './tutorialXp'
-import { BACK_OFF_R, DoorTease, PAYOFF_ROOMS, ownStanding, planTease, teasesFrom, trailSpots } from './roomPayoff'
+import { PAYOFF_ROOMS, SENTRY_DMG, SENTRY_ROOMS, ownStanding, sentryPost, trailSpots } from './roomPayoff'
 import { BlockScreen } from '../fx/blockScreen'
 import { LessonScreen } from '../fx/lessonScreen'
 import { TutorialLife, quietAfter } from './tutorialLife'
@@ -180,7 +181,7 @@ import { Locator, type LocatorInput } from './locator'
 import { generateClimb } from '../world/climbGen'
 import { loadStage } from '../world/stages/load'
 import { mulberry32 } from '../world/rng'
-import { generateWakeUpCall } from '../world/stages/tutorial'
+import { AMBUSH_COLORS, generateWakeUpCall } from '../world/stages/tutorial'
 import { buildClimbLevel } from '../world/climbMesh'
 import { ClimbRun, walkBlend } from './climb'
 import { ICE_FRICTION } from './stages/ice'
@@ -311,8 +312,9 @@ const TRAIN_OF: Partial<Record<string, TrainId>> = { charge: 'charge', block: 'b
 /** …and which hologram stands in it (the crate and chest rooms have one too). */
 /** The duel's hound (#236): its hits do this share to Flux (his to it do all of theirs, owner 2026-12-27). */
 const DUEL_DMG = 0.45
-/** …and more health than its kind (owner, 2026-12-27: 1.3 times the 1050 it had then). */
-const DUEL_HP = 1.3 * 1050 / 630
+/** …and the health its kind had once: Flux at some 70 % of what he can dish out, and the
+ *  Crimson's share (`SHOW_SHARE`), have it down in about half a minute. */
+const DUEL_HP = 1050 / 630
 const HOLO_OF: Partial<Record<string, HoloId>> = { ...TRAIN_OF, crate: 'crate', chest: 'chest' }
 /** A shot opens a closed (not held) door within this reach (m) it is aimed at. */
 const SHOT_DOOR_R = 10
@@ -561,8 +563,6 @@ const PROGRESS_SPAN = 24
 const PROGRESS_RESEARCH = 4
 /** After a manual look, the soft lock-on stands aside this long (s)… */
 const LOCK_YIELD = 1.1
-/** Is `x` outside a machine's leash, further than its deck is wide open to? */
-const apart = (leash: readonly number[], x: number): boolean => x < leash[0]! - 2.4 || x > leash[2]! + 2.4
 /** Atlas's word on the charged shot (s): the first time, and again; this often at most. */
 const CHARGE_HINT_AFTER = 5
 const CHARGE_HINT_AGAIN = 25
@@ -872,7 +872,7 @@ export class Mission implements GameMode, CombatHost, ObjectiveHost, ExitHost, T
   /** The early tutorial rooms whose clear has paid off (`sim/roomPayoff.ts`). */
   private payoffDone = new Set<number>()
   /** Doorway teasers on their stroll. */
-  private teases: DoorTease[] = []
+  private sentries: Array<{ e: Enemy; next: number }> = []
   /** The Perfect Block room's wall screen by its door (`MapData.blockRoom`). */
   private blockScreen: BlockScreen | null = null
   private blockScreenRoom = -1
@@ -1194,6 +1194,12 @@ export class Mission implements GameMode, CombatHost, ObjectiveHost, ExitHost, T
   crane: BossCrane | null = null
   /** The level's room cranes (#114, `sim/roomCrane.ts`). */
   private roomCranes: RoomCrane[] = []
+  /** What stands in for them where none are drawn (`decor.craneless`). */
+  private skyDrops: SkyDrop[] = []
+  /** Whatever brings this level's crates. */
+  private get bringers(): readonly CrateBringer[] {
+    return this.skyDrops.length ? this.skyDrops : this.roomCranes
+  }
   /** The set dressing a shot can break (#169, `sim/decorBreak.ts`). */
   private decorTargets: DecorTarget[] = []
   /** A downed sky vehicle's smoke, bound once (`Cityscape.sinking`). */
@@ -1206,7 +1212,7 @@ export class Mission implements GameMode, CombatHost, ObjectiveHost, ExitHost, T
   /** The crane that has yet to show itself (`stepCraneShow`). */
   private craneShow: MapData['craneShow'] | null = null
   /** The tutorial's supply drops: when each crane may drop again (`time`). */
-  private craneSupplyAt = new Map<RoomCrane, number>()
+  private craneSupplyAt = new Map<CrateBringer, number>()
   /** Vex's Core Descent (`sim/coreDescent.ts`), in the Fortress only. */
   descent: CoreDescent | null = null
   /** The Grand Master Bot (`sim/grandMaster.ts`): after Vex, on the roof. */
@@ -3368,7 +3374,7 @@ export class Mission implements GameMode, CombatHost, ObjectiveHost, ExitHost, T
     const c = this.combat
     if (c.hp > c.maxHp * CRANE_SUPPLY_HP) return
     const p = this.player
-    for (const cr of this.roomCranes) {
+    for (const cr of this.bringers) {
       if (this.duelOn(cr.spot.room)) continue
       if (!cr.canDrop || !cr.covers(p.x, p.z) || this.time < (this.craneSupplyAt.get(cr) ?? 0)) continue
       // One unopened supply crate under a crane at a time.
@@ -3376,6 +3382,7 @@ export class Mission implements GameMode, CombatHost, ObjectiveHost, ExitHost, T
       const at = this.supplySpot(cr)
       if (!at) continue
       this.craneSupplyAt.set(cr, this.time + CRANE_SUPPLY_GAP)
+      if (cr instanceof SkyDrop) this.markDrop(cr, at)
       cr.dropLoad(at.x, at.z, at.y, () => this.standSupply(at.x, at.y, at.z))
       return
     }
@@ -3386,7 +3393,7 @@ export class Mission implements GameMode, CombatHost, ObjectiveHost, ExitHost, T
   private stepDuelCrane(dt: number): void {
     const run = this.crimson
     if (run?.kind !== 'show') return
-    const cr = this.roomCranes.find(c => c.spot.inside && c.spot.room === run.room)
+    const cr = this.bringers.find(c => c.spot.inside && c.spot.room === run.room)
     if (!cr) return
     // (The hound is down: it hangs still while he leaps out past it)
     if (run.over) { cr.stop(); return }
@@ -3399,15 +3406,20 @@ export class Mission implements GameMode, CombatHost, ObjectiveHost, ExitHost, T
     if (!at) return
     this.duelCrateT += DUEL_CRATE_EVERY
     this.duelCrateT = Math.max(this.duelCrateT, DUEL_CRATE_EVERY - 1)
-    const fall = Math.sqrt(2 * Math.max(0, cr.lowest - at.y) / CRANE_G)
-    this.markers.spawn(at.x, at.z, 0.85, SHOW_TRAVEL + fall, null, CRATE_MARK, { kind: 'safe' })
+    this.markDrop(cr, at)
     cr.dropLoad(at.x, at.z, at.y, () => this.standSupply(at.x, at.y, at.z), true)
   }
   private duelCrateT = DUEL_CRATE_FIRST
 
+  /** Where a crate is about to come down: the friendly arcs, up until it lands. */
+  private markDrop(cr: CrateBringer, at: { x: number; y: number; z: number }): void {
+    const time = bringTime(cr instanceof SkyDrop, cr instanceof RoomCrane ? cr.lowest - at.y : 0)
+    this.markers.spawn(at.x, at.z, 0.85, time, null, CRATE_MARK, { kind: 'safe' })
+  }
+
   /** Flux is out of the crane's reach (by a door, along the wall): the open
    *  spot under it nearest to him. */
-  private duelSpot(cr: RoomCrane, foes: readonly Enemy[]): { x: number; y: number; z: number } | null {
+  private duelSpot(cr: CrateBringer, foes: readonly Enemy[]): { x: number; y: number; z: number } | null {
     const p = this.player
     const s = cr.spot
     let best: { x: number; y: number; z: number } | null = null
@@ -3424,7 +3436,7 @@ export class Mission implements GameMode, CombatHost, ObjectiveHost, ExitHost, T
   }
 
   /** Open floor under the crane, in its room, clear of every crate and foe. */
-  private crateFits(cr: RoomCrane, x: number, z: number, foes: readonly Enemy[] = []): boolean {
+  private crateFits(cr: CrateBringer, x: number, z: number, foes: readonly Enemy[] = []): boolean {
     if (!cr.covers(x, z) || roomAt(this.map, x, z) !== cr.spot.room || isSolidAt(this.nav, x, z)) return false
     for (let k = 0; k < 8; k++) {
       const b = (k / 8) * Math.PI * 2
@@ -3449,17 +3461,18 @@ export class Mission implements GameMode, CombatHost, ObjectiveHost, ExitHost, T
     const show = this.craneShow
     if (!show || !fullyIn(this.map, show.room, this.player.x, this.player.z)) return
     this.craneShow = null
-    const cr = this.roomCranes.find(c => c.spot.room === show.room)
+    const cr = this.bringers.find(c => c.spot.room === show.room)
     if (!cr) return
     cr.unpark()
     const [x, z] = show.to
     const y = floorAt(this.nav, x, z)
+    if (cr instanceof SkyDrop) this.markDrop(cr, { x, y, z })
     cr.dropLoad(x, z, y, () => this.standSupply(x, y, z), true)
   }
 
   /** Where a supply crate may land: open floor under the crane, in its room,
    *  2.5–4.5 m from Flux (ahead of him first), clear of every crate. */
-  private supplySpot(cr: RoomCrane, foes: readonly Enemy[] = []): { x: number; y: number; z: number } | null {
+  private supplySpot(cr: CrateBringer, foes: readonly Enemy[] = []): { x: number; y: number; z: number } | null {
     const p = this.player
     const fx = -Math.sin(p.yaw)
     const fz = -Math.cos(p.yaw)
@@ -4384,11 +4397,11 @@ export class Mission implements GameMode, CombatHost, ObjectiveHost, ExitHost, T
     const plan = this.walk?.plan
     // An early room's door opens: its payoff, if no machine paid it already
     // (the charge room's drones are the lesson's, not machines), and the
-    // next room's teaser in its doorway (Event-Analysis 2.8.3).
+    // red drone in the corridor to the next room.
     const pg = this.payoffGate(room)
     if (pg) {
       if (!this.payoffDone.has(room) && !this.enemies.some(e => e.room === room && !e.boss && !e.spyCam && !e.bonus && !e.optional)) this.payRoom(room, pg, this.player.x, this.player.z)
-      this.startTease(room, pg)
+      this.postSentry(room, pg)
     }
     // The shutter to the boss opens (the last gate): bolts for a full sweep
     // (Event-Analysis 2.8.3).
@@ -4431,35 +4444,45 @@ export class Mission implements GameMode, CombatHost, ObjectiveHost, ExitHost, T
     return spots.length ? spots : null
   }
 
-  /** Room `room`'s door opened: the next room's first machine steps into
-   *  its doorway, or is heard behind it. */
-  private startTease(room: number, g: WalkGate): void {
-    const plan = this.walk!.plan
-    const at = plan.path.indexOf(room) + 1
-    const next = plan.path[at]
+  /** Room `room`'s door opened: a small red drone beams into the corridor before
+   *  it and shoots at Flux from there. He turns, and sees the way on. */
+  private postSentry(room: number, g: WalkGate): void {
+    const path = this.walk!.plan.path
+    const at = path.indexOf(room)
+    const next = path[at + 1]
     const d = this.map.doors[g.door]
-    // (The round hall's duel is loud enough, and its Hardhat waits it out)
-    if (next === undefined || !d || !teasesFrom(at) || this.duelOn(next)) return
-    const t = planTease(this.nav, this.map, this.enemies, d, next)
-    // With Flux at the door already it could not be back in time: only heard.
-    if (t.kind === 'peek' && Math.hypot(this.player.x - t.spot[0], this.player.z - t.spot[1]) > BACK_OFF_R) {
-      this.teases.push(new DoorTease(t))
-      return
-    }
-    // Heard: a machine's footfall or a drone's hum behind the door (the
-    // charge room's are the lesson's drones); a room with none stays quiet.
-    const hum = t.e ? t.e.def.fly > 0 : !!plan.gates.find(x => x.room === next)?.steps.includes('charge')
-    if (t.e || hum) this.sfx(hum ? 'droneHum' : 'stomp', t.door[0], t.door[1])
+    if (next === undefined || !d || at >= SENTRY_ROOMS) return
+    const [x, z] = sentryPost(d)
+    const p = this.player
+    // (Flux in the corridor already: he has found it)
+    if (Math.hypot(p.x - x, p.z - z) < CELL) return
+    const e = createEnemy('heli', this.setup.enemyLevel, x, z, room, { weak: true, colors: AMBUSH_COLORS })
+    e.sentry = e.bonus = e.rooted = true
+    e.hp = e.maxHp = 1
+    e.dmg = SENTRY_DMG
+    e.floor = Math.max(0, floorAt(this.nav, x, z))
+    e.yaw = Math.atan2(p.x - x, p.z - z)
+    this.addEnemy(e)
+    wake(this, e)
+    // A breath, before its first shot
+    e.cd = 0.8
+    this.fx.riseRing(x, e.floor + 0.1, z, '#ff5a4a', 0.7, 14)
+    this.sfx('beamIn', x, z)
+    this.sentries.push({ e, next })
   }
 
-  private stepTeases(): void {
-    const p = this.player
-    const room = this.roomAtXZ(p.x, p.z)
-    for (const t of this.teases) {
-      // Its first look through the doorway: a beep, as it sees him.
-      if (t.update(p.x, p.z, room) === 'wait') this.sfx('alert', t.plan.spot[0], t.plan.spot[1])
-    }
-    this.teases = this.teases.filter(t => t.phase !== 'done')
+  /** Flux through the door: the drone in the corridor behind him folds away. */
+  private stepSentries(): void {
+    const at = this.roomAtXZ(this.player.x, this.player.z)
+    this.sentries = this.sentries.filter(({ e, next }) => {
+      if (e.state === 'dead') return false
+      if (at !== next) return true
+      this.fx.flash(e.x, e.y + (e.floor ?? 0), e.z, '#ff8a6a', 0.9, 0.15)
+      e.state = 'dead'
+      e.deathT = 99
+      e.root.visible = e.ring.visible = false
+      return false
+    })
   }
 
   /** Every machine on the way down when the shutter opened: bolts burst
@@ -5217,7 +5240,7 @@ export class Mission implements GameMode, CombatHost, ObjectiveHost, ExitHost, T
       const live = this.bossStarted && boss.state !== 'dead' && hud.phase === 'play' && boss.hp <= boss.maxHp * 0.5
       this.crane.update(dt, boss, live, hud.phase === 'play' && !flow.modal)
     }
-    for (const c of this.roomCranes) if (!c.resting) c.update(dt, this.time)
+    for (const c of this.bringers) if (!c.resting) c.update(dt, this.time)
     this.stepCraneSupply(dt)
     this.stepGolemDrop(dt)
     this.stepChestLift(dt)
@@ -5337,7 +5360,7 @@ export class Mission implements GameMode, CombatHost, ObjectiveHost, ExitHost, T
     // the walls could not finish it, and so never beam out).
     if (this.lessons.weaponLive) this.combat.we = this.combat.maxWe
     this.walk?.update(lt.playing, hud.combat)
-    if (this.teases.length) this.stepTeases()
+    if (this.sentries.length) this.stepSentries()
     if (this.setup.tutorial && lt.playing) { this.stepGolemCall(); this.stepHiddenWay() }
     this.life?.update(dt, lt.playing)
     if (lt.playing) this.repairs.update(dt)
@@ -6783,6 +6806,7 @@ export class Mission implements GameMode, CombatHost, ObjectiveHost, ExitHost, T
     const self = this
     const host = new Proxy(this as unknown as import('./world').World, {
       get: (t, k) => {
+        if (k === 'gear') return self.stats
         if (k === 'allyHit') return (e: Enemy, n: number, o: Parameters<CombatSystem['allyHit']>[2], kill: boolean) => self.system.allyHit(e, n, o, kill)
         const v = Reflect.get(t, k, t) as unknown
         return typeof v === 'function' ? (v as (...a: unknown[]) => unknown).bind(t) : v
@@ -6992,7 +7016,7 @@ export class Mission implements GameMode, CombatHost, ObjectiveHost, ExitHost, T
     const here = roomAt(this.map, p.x, p.z)
     let near = false
     for (const e of this.enemies) {
-      if (!e.awake || e.state === 'dead' || e.spyCam || e.fixture || e.sky || e.offstage) continue
+      if (!e.awake || e.state === 'dead' || e.spyCam || e.sentry || e.fixture || e.sky || e.offstage) continue
       if (Math.hypot(e.x - p.x, e.z - p.z) < IDLE_BUSY_R) { near = true; break }
     }
     // Only in the walk's own rooms (the hidden way's rooms are his to roam).
@@ -7208,14 +7232,9 @@ export class Mission implements GameMode, CombatHost, ObjectiveHost, ExitHost, T
         e.golem.unfold = 1
       }
     }
-    // No cranes at all (a weak device, `craneless`): what they would bring stands
-    // on the floor from the start (owner, 2026-12-30).
-    if (this.setup.tutorial && craneless(this.setup.sector)) {
-      if (show) this.standSupply(show.to[0], floorAt(this.nav, ...show.to), show.to[1])
-      this.craneShow = null
-      const g = this.walk?.plan.gates.find(o => o.steps.includes('crate'))
-      if (g) this.lessons.layCrate(g.room, g.door)
-    }
+    // No cranes at all (a weak device, `craneless`): their crates fall out of the
+    // high sky (owner, 2026-12-31).
+    this.skyDrops = plan.sky.map(s => new SkyDrop(this, s, this.theme))
   }
 
   /** The held golem hangs from the hook, in plain view (owner, 2026-12-25: it
@@ -7262,12 +7281,14 @@ export class Mission implements GameMode, CombatHost, ObjectiveHost, ExitHost, T
   /** The tutorial's crate lesson brings its crate down from the room's crane
    *  (`LessonDirector.bringCrate`): true when a crane took it. */
   craneCovers(x: number, z: number): boolean {
-    return this.roomCranes.some(r => r.covers(x, z))
+    return this.bringers.some(r => r.covers(x, z))
   }
 
   craneDrop(c: Crate): boolean {
-    const cr = this.roomCranes.find(r => r.covers(c.x, c.z))
+    // (The sky reaches everywhere, a crane only what is under it)
+    const cr = this.bringers.find(r => r.covers(c.x, c.z)) ?? this.skyDrops.find(r => r.resting)
     if (!cr) return false
+    if (cr instanceof SkyDrop) this.markDrop(cr, c)
     cr.deliver(c.mesh.root, c.x, c.z, c.y, 1.15)
     return true
   }
@@ -7987,7 +8008,7 @@ export class Mission implements GameMode, CombatHost, ObjectiveHost, ExitHost, T
     for (const e of this.enemies) {
       // A golem asleep is a crate: no lock, no target frame, no fire glyph
       // (nor one asleep up on a deck: seen from below, not fought from there)
-      if (e.state === 'dead' || e.offstage || e.dormant || (e.aloft && e.hold)) continue
+      if (e.state === 'dead' || e.offstage || e.dormant || (e.hold && (e.aloft || e.strip))) continue
       const d = Math.hypot(e.x - p.x, e.z - p.z)
       const ang = Math.abs(angDiff(Math.atan2(-(e.x - p.x), -(e.z - p.z)), p.yaw))
       if (e === c.target) targetAng = ang
@@ -8001,7 +8022,7 @@ export class Mission implements GameMode, CombatHost, ObjectiveHost, ExitHost, T
       // A spy cam never fights: under the crosshair it may take the lock, but
       // it is no fight (2026-12-14: one perched over the start pad's door
       // hid the trail whenever the player looked at the door).
-      if (e.awake && !e.spyCam && d < 22 && !(sealed && shutOut(sealed, arena, here, roomAt(this.map, e.x, e.z))) &&
+      if (e.awake && !e.spyCam && !e.sentry && d < 22 && !(sealed && shutOut(sealed, arena, here, roomAt(this.map, e.x, e.z))) &&
         !(inExit && roomAt(this.map, e.x, e.z) !== exitRoom)) {
         engaged++
         if (!fight && (d < FIGHT_NEAR || this.time - e.hurtAt < FIGHT_HURT || seesFoe(this.nav, p.x, p.z, e))) fight = true
@@ -8504,16 +8525,13 @@ export class Mission implements GameMode, CombatHost, ObjectiveHost, ExitHost, T
     })
     const lift = this.chestLift
     if (lift && !LIFT_CULL_LEGACY) lift.show(vis[cellOwner(lift.x, lift.z)] === ROOM_FULL)
-    const onDeck = !!this.map.terrain?.belts && !!this.climb?.partedOff()
     for (const e of this.enemies) {
       const alive = !e.shattered && (e.state !== 'dead' || e.deathT < 0.2)
       const away = Math.hypot(e.x - p.x, e.z - p.z)
       const near = away < (this.farPlain && !e.awake && !e.boss ? Math.min(far, LITE_IDLE_FAR) : far)
       const o = cellOwner(e.x, e.z)
       const seen = o < 0 || vis[o] === ROOM_FULL || (vis[o] === ROOM_SHELL && (e.awake || !!e.boss))
-      // (The belt hall's wall parts its deck from its belts: nothing is seen over it)
-      const parted = !!e.leash && (e.aloft ? !!e.hold && apart(e.leash, p.x) : onDeck && !e.aloft && o === here)
-      e.root.visible = alive && (!e.offstage || e.hang !== undefined) && !e.buried && near && seen && !parted
+      e.root.visible = alive && (!e.offstage || e.hang !== undefined) && !e.buried && near && seen
       e.shadow.visible = e.root.visible
       // (By its layer: `visible` is the hit flash's and the cloak's)
       if (e.rig.outline) e.rig.outline.layers.mask = FAR_INK || away < inkFar ? 1 : 0
@@ -9630,8 +9648,9 @@ export class Mission implements GameMode, CombatHost, ObjectiveHost, ExitHost, T
     this.blockScreen = null
     for (const l of this.lessonScreens) l.sc.dispose()
     this.lessonScreens = []
-    for (const c of this.roomCranes) c.dispose()
+    for (const c of this.bringers) c.dispose()
     this.roomCranes = []
+    this.skyDrops = []
     this.storyScene?.skip()
     this.crane?.dispose()
     this.city?.dispose()

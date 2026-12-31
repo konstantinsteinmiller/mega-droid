@@ -30,7 +30,7 @@ export interface PlaceInputs {
   jobsOpen: boolean
   /** Which station menus are open now (`hubUnlocks.ts`). */
   menus: { hero: boolean; workshop: boolean; circuits: boolean; leaderboard: boolean }
-  /** The build has a live leaderboard (else the records terminal is decor). */
+  /** The build has a ranking to list (else the lab shows the player's own place alone). */
   liveBoard: boolean
 }
 
@@ -65,7 +65,7 @@ export const placeState = (p: Poi, i: PlaceInputs): PlaceState => {
 /** A job pad's slot on the board (`job0` → 0). */
 export const jobIndex = (id: PoiId): number => Number(String(id).slice(3))
 
-/** The places this build has: the records terminal only with a live board. */
+/** The places this build has: the rank boards are one only with a list to show. */
 export const placesFor = (liveBoard: boolean): Poi[] => POIS.filter(p => p.id !== 'records' || liveBoard)
 
 /** A locked place is walled off (its fence is solid). */

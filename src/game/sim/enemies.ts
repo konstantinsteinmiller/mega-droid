@@ -23,7 +23,6 @@ import { hasLineOfSight, findPath, moveCircle, resolveCircle, smoothPath, floorA
 import { CELL, type MapData } from '../world/levelGen'
 import { PLAYER_R, EYE_H, chill } from './constants'
 import { CHARGE_L2 } from './stats'
-import { TEASE_SPEED, TEASE_BACK, TEASE_PUSH } from './roomPayoff'
 import { pushHud } from '../state/hud'
 import type { Theme } from '../world/themes'
 import type { Input } from '../engine/input'
@@ -574,7 +573,8 @@ export const BURST_SINK = 3.2
  * charge room's blue lesson); any charged shot gets through. The green Repair Drone never attacks: it keeps away from
  * Flux, and when a drone of its room falls it flies to the wreck and rebuilds
  * it, one every REPAIR_TIME s (`sim/repairDrones.ts`) — take it out first.
- * Never more than one in a room.
+ * Never more than one in a room (but for the belt hall's: one over the belts, two
+ * on the easy way, each for the wrecks within its own leash).
  */
 export const ARMOR_COLORS: EnemyColors = { main: '#2f6fe0', deep: '#173a8a', accent: '#cfe0ff', eye: '#ffd84a', metal: '#9fb0cc' }
 export const ARMOR_DEF: EnemyDef = { ...ENEMIES.heli, hp: 30, xp: 18, bolts: [5, 8] }
@@ -696,28 +696,6 @@ const faceTo = (e: Enemy, x: number, z: number, rate: number, dt: number): void 
   const want = Math.atan2(x - e.x, z - e.z)
   const d = angDiff(want, e.yaw)
   e.yaw += Math.max(-rate * dt, Math.min(rate * dt, d))
-}
-
-/** A doorway teaser's walk (`Enemy.tease`): toward its spot at a stroll,
- *  facing the way it goes, or the doorway once there; home at a run. */
-const teaseStep = (e: Enemy, dt: number): void => {
-  const t = e.tease!
-  const dx = t.x - e.x
-  const dz = t.z - e.z
-  const dist = Math.hypot(dx, dz)
-  // Its fastest: a run, for one that can (`GaitSpec.thigh`); else as fast as its walk still draws
-  const g = GAIT[e.kind]
-  const top = !t.back ? Math.max(e.def.speed, TEASE_SPEED) : g && !g.thigh ? Math.min(TEASE_BACK, e.def.speed * 1.7) : TEASE_BACK
-  // It turns to its way first, sets off, and pulls up at its spot
-  const ahead = dist < 0.3 ? 1 : Math.max(0, Math.cos(Math.atan2(dx, dz) - e.yaw))
-  t.v = Math.min(top * ahead * ahead, (t.v ?? 0) + TEASE_PUSH * dt, 0.5 + Math.sqrt(2 * TEASE_PUSH * dist))
-  const step = Math.min(dist, t.v * dt)
-  if (dist > 1e-4) {
-    e.x += (dx / dist) * step
-    e.z += (dz / dist) * step
-  }
-  if (dist < 0.3) faceTo(e, t.lx, t.lz, 9, dt)
-  else faceTo(e, t.x, t.z, t.back ? 12 : 6, dt)
 }
 
 const distToPlayer = (w: World, e: Enemy): number => Math.hypot(w.player.x - e.x, w.player.z - e.z)
@@ -1060,6 +1038,27 @@ const stepBurstDrone = (
       enterState(e, 'engage')
     }
   }
+}
+
+/** The small red drone in a corridor (`Enemy.sentry`): it hangs where it is, its eye on
+ *  Flux, and shoots one slow pellet at a time. */
+const SENTRY_SPEED = 9.5
+const SENTRY_REACH = 19
+const SENTRY_PAUSE = 1.5
+const stepSentry = (w: World, e: Enemy, dt: number, d: number, px: number, pz: number, baseY: number, canAttack: boolean): void => {
+  e.y += (baseY - e.y) * Math.min(1, dt * 3)
+  faceTo(e, px, pz, 7, dt)
+  if (e.state === 'engage') {
+    if (canAttack && d < SENTRY_REACH) startTele(e, 'burst', e.def.tele, false)
+  } else if (e.state === 'tele') {
+    if (e.st < e.teleDur) return
+    const a = aimYaw(w, e, SENTRY_SPEED, e.x, e.z, true)
+    const oy = e.y - 0.1
+    w.fireEnemyShot(e, e.x + Math.sin(a) * 0.35, oy, e.z + Math.cos(a) * 0.35, Math.sin(a), (1.05 - oy) / Math.max(1, d), Math.cos(a), SENTRY_SPEED, e.dmg)
+    w.sfx('enemyShot', e.x, e.z)
+    e.cd = SENTRY_PAUSE
+    enterState(e, 'recover')
+  } else if (e.st > 0.3) enterState(e, 'engage')
 }
 
 /** Where a Voltling goes: in its room, on its floor, at its distance from Flux
@@ -1425,7 +1424,8 @@ export const wake = (w: World, e: Enemy, chain = true): void => {
   e.cd = Math.max(e.cd, 0.8 + Math.random() * 0.6)
   if (chain) {
     for (const o of w.enemies) {
-      if (o !== e && !o.awake && o.room === e.room && o.state !== 'dead' && !o.offstage && !o.dormant) {
+      // (Not those asleep on a way of their own beside his: `Enemy.aloft`, `strip`)
+      if (o !== e && !o.awake && o.room === e.room && o.state !== 'dead' && !o.offstage && !o.dormant && !(o.hold && (o.aloft || o.strip))) {
         o.awake = true
         enterState(o, 'alert')
         o.st = -0.15 - Math.random() * 0.35
@@ -1929,14 +1929,14 @@ const NAP_CLEAR = 8
 
 /** Hidden and out of Flux's room (`slowAi`), asleep and too far off to notice him. */
 export const napping = (e: Enemy, dist: number): boolean =>
-  !e.awake && e.state === 'idle' && !e.tease && !e.backTo && !e.spot && !e.frozenT && !e.burnT
+  !e.awake && e.state === 'idle' && !e.spot && !e.frozenT && !e.burnT
   && dist > e.def.aggro + NAP_CLEAR
 
 /** Drawn, far off, and only walking or waiting. */
 export const farSeen = (e: Enemy, dist: number, locked: boolean): boolean =>
   dist >= FAR_SEEN && !locked && (e.state === 'engage' || e.state === 'idle') && e.root.visible
   && !e.boss && !e.challenge && !e.golem && !e.iceFoe && !e.sky && !e.offstage && !e.buried
-  && !e.leap && !e.tug && !e.tease && !e.spot && !e.sinking
+  && !e.leap && !e.tug && !e.spot && !e.sinking
   && e.flash <= 0 && e.frozenT <= 0 && e.burnT <= 0
 
 /** The step a far-seen machine thinks this tick (0: none). */
@@ -1990,7 +1990,7 @@ export const mayStop = (e: Enemy, dist: number, locked: boolean): boolean =>
   (e.state === 'idle' || e.state === 'engage') && !locked
   && !(e.root.visible && dist < FAR_SEEN)
   && !e.boss && !e.challenge && !e.offstage && !e.sky && !e.buried && !e.pounce
-  && !e.leap && !e.tug && !e.tease && !e.backTo && !e.spot && !e.sinking
+  && !e.leap && !e.tug && !e.spot && !e.sinking
   && e.flash <= 0 && e.frozenT <= 0 && e.burnT <= 0 && !(e.hotT && e.hotT > 0)
 
 /** One step of a stopped machine. */
@@ -2050,11 +2050,6 @@ export const updateEnemy = (w: World, e: Enemy, dt: number): void => {
 
   switch (e.state) {
     case 'idle': {
-      // A doorway teaser's stroll (`sim/roomPayoff.ts`): no perception meanwhile.
-      if (e.tease) {
-        teaseStep(e, dt)
-        break
-      }
       // Idle bob / patrol-in-place; perception tick.
       // Within its aggro radius, or anywhere in its own room: it sees him, it comes.
       if (!e.hold && (d < def.aggro || (d < ROOM_REACH && inMyRoom(w, e))) && seesPlayer(w, e)) wake(w, e)
@@ -2081,15 +2076,6 @@ export const updateEnemy = (w: World, e: Enemy, dt: number): void => {
     }
     default:
       runArchetype(w, e, dt, d)
-  }
-
-  if (e.backTo && e.state !== 'stun') {
-    const dx = e.backTo.x - e.x
-    const dz = e.backTo.z - e.z
-    const dist = Math.hypot(dx, dz)
-    const go = Math.min(dist, TEASE_SPEED * dt * chill(e))
-    if (dist < 0.1) e.backTo = undefined
-    else { e.x += (dx / dist) * go; e.z += (dz / dist) * go }
   }
 
   if (e.state !== 'tele' && !shadeLeaping(e)) e.ring.visible = false
@@ -2188,11 +2174,7 @@ export const stepMotion = (e: Enemy, dt: number): void => {
   m.speed += (inst - m.speed) * Math.min(1, dt * 20)
   if (inst === 0 && m.speed < 1e-3) m.speed = 0
   // A dash / charge (far past the walk): the legs fold still, not strobe
-  // …but one that can run, runs (home from the doorway, `teaseStep`)
-  const run = g?.thigh && !e.boss && e.tease?.back && spd > def.speed * 1.05 ? 1 : 0
-  m.run += (run - m.run) * Math.min(1, dt * 12)
-  if (!run && m.run < 1e-3) m.run = 0
-  const dash = def.speed > 0 && spd > def.speed * 1.8 && m.run < 0.05 && !run ? 1 : 0
+  const dash = def.speed > 0 && spd > def.speed * 1.8 ? 1 : 0
   m.dash += (dash - m.dash) * Math.min(1, dt * 15)
   m.pstride = m.stride
   if (g) {
@@ -2843,6 +2825,10 @@ const runArchetype = (w: World, e: Enemy, dt: number, d: number): void => {
       const baseY = def.fly + Math.sin(e.anim * 2.2) * 0.12
       if (e.burst) {
         stepBurstDrone(w, e, dt, d, px, pz, baseY, canAttack, cooldown)
+        break
+      }
+      if (e.sentry) {
+        stepSentry(w, e, dt, d, px, pz, baseY, canAttack)
         break
       }
       if (e.repair) {

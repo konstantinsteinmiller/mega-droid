@@ -4,6 +4,7 @@ import {
   AIRLOCK_END, AIRLOCK_HALF, DOOR_H, DOOR_HALF, GATE_DEPTH, GATE_HALF, HALL_END, HALL_H, HALL_HALF, LAB_R,
   NICHE_DEPTH, NICHE_HALF, ROWS, TABLE_R, TABLE_Z, rowZ, type Poi
 } from '../world/hubLayout'
+import { LAB_BOARDS } from '../world/labBoards'
 import type { SectorId } from '../world/themes'
 
 /**
@@ -907,28 +908,49 @@ export const buildChipLab = (side: -1 | 1, z: number): Parts => inNiche(side, z,
 /** Where the plan's two title bars stand on the chip lab's screen. */
 const y0Of = (s: number): number => s * 0.62
 
-/** The records terminal: a tall screen on a base between two gilded fins, the
- *  trophy's plinth on top. */
-export const buildRecords = (side: -1 | 1, z: number, live: boolean): Parts => inNiche(side, z, (p) => {
-  const gold = live ? '#d8a83a' : C.steel
-  p.toon.push(block(1.9, 0.44, 1.0, 0.07, C.gun, [0, 0.22, 0.72]))
-  p.toon.push(xform(paint(tapered(bbox(1.5, 0.3, 0.7, 0.05), 0.8), C.steel), [0, 0.58, 0.66]))
-  p.toon.push(block(2.2, 2.8, 0.46, 0.09, C.gun, [0, 2.1, 0.6]))
+/** The gold cup's stand: a stepped plinth between two gilded fins under an
+ *  arch, the cup of light over it (`labSet.ts` trophyCup). */
+export const CUP_Y = 1.3
+export const buildCupStand = (side: -1 | 1, z: number): Parts => inNiche(side, z, (p) => {
+  const gold = '#d8a83a'
+  p.toon.push(block(1.9, 0.44, 1.2, 0.07, C.gun, [0, 0.22, 0.82]))
+  p.toon.push(xform(paint(tapered(bbox(1.3, 0.4, 0.8, 0.05), 0.8), C.steel), [0, 0.63, 0.82]))
+  p.toon.push(drum(0.42, 0.16, 0.05, 8, gold, [0, 0.9, 0.82]))
+  p.glow.push(plate(1.2, 0.05, 0.02, C.yellow, [0, 0.22, 1.43], 'xXyYZ'))
+  // The wall behind it: a dark field, gold lamps up either side.
+  p.toon.push(block(2.2, 3.5, 0.24, 0.09, C.gun, [0, 2.2, 0.3]))
+  p.glow.push(plate(1.7, 3.0, 0.02, '#2a2210', [0, 2.2, 0.44], 'Z'))
   for (const s of [-1, 1]) {
-    p.toon.push(xform(paint(tapered(bbox(0.2, 2.9, 0.6, 0.05), 0.7, 0.5), gold), [s * 1.18, 2.05, 0.6]))
-    p.glow.push(plate(0.05, 1.7, 0.02, live ? C.yellow : '#2a3352', [s * 0.98, 2.1, 0.845], 'xXyYZ'))
+    p.toon.push(xform(paint(tapered(bbox(0.2, 3.6, 0.6, 0.05), 0.7, 0.5), gold), [s * 1.18, 2.1, 0.5]))
+    p.glow.push(plate(0.05, 2.4, 0.02, C.yellow, [s * 0.72, 2.2, 0.47], 'xXyYZ'))
   }
-  p.glow.push(plate(1.74, 2.3, 0.02, live ? '#2a2210' : '#141a2a', [0, 2.1, 0.85], 'Z'))
-  if (live) {
-    // Five lit rows: the board's top five, the first in gold, a place before each.
-    for (let k = 0; k < 5; k++) {
-      const w = 1.12 - k * 0.1
-      p.glow.push(plate(w, 0.17, 0.02, k === 0 ? C.yellow : '#c9a640', [-0.4 + w / 2, 2.9 - k * 0.38, 0.875], 'xXyYZ'))
-      p.glow.push(plate(0.17, 0.17, 0.02, k === 0 ? '#fff0b0' : '#8a7430', [-0.6, 2.9 - k * 0.38, 0.875], 'xXyYZ'))
-    }
-  }
-  p.toon.push(drum(0.38, 0.2, 0.05, 8, gold, [0, 3.6, 0.6]))
 })
+
+/** The rank boards' frames on the lab's wall (`world/labBoards.ts`): a steel
+ *  back a hand wider than its screen, the dark screen, two light strips and a
+ *  plinth in the colour of its places (silver, gold, bronze). What they say is
+ *  painted on a plane in front (`fx/labBoards.ts`). */
+const BOARD_TONE = ['#c3d2ee', C.yellow, '#f5a05c'] as const
+export const buildBoardFrames = (which: readonly number[]): Parts => {
+  const p = newParts()
+  for (const i of which) {
+    const b = LAB_BOARDS[i]!
+    const own = newParts()
+    const tone = BOARD_TONE[i]!
+    own.toon.push(block(b.w + 0.3, b.h - 0.1, 0.16, 0.06, C.gun, [0, -0.02, -0.1]))
+    own.glow.push(plate(b.w - 0.06, b.h - 0.24, 0.02, '#0d1730', [0, -0.05, 0.01], 'Z'))
+    for (const s of [-1, 1]) {
+      own.glow.push(plate(0.05, b.h * 0.62, 0.03, tone, [s * (b.w / 2 + 0.075), -b.h * 0.1, -0.01], 'xXyYZ'))
+      own.toon.push(block(0.16, 0.5, 0.3, 0.04, C.steel, [s * (b.w / 2 - 0.25), b.h / 2 - 0.16, -0.3]))
+    }
+    // The plinth it stands on, a lit line along its edge.
+    const foot = b.y - b.h / 2
+    own.toon.push(xform(paint(tapered(bbox(b.w * 0.72, foot, 0.34, 0.05), 0.86), C.steel), [0, foot / 2 - b.y, -0.12]))
+    own.glow.push(plate(b.w * 0.5, 0.045, 0.02, tone, [0, 0.24 - b.y, 0.07], 'xXyYZ'))
+    for (const k of ['plain', 'toon', 'glow'] as const) for (const g of own[k]) p[k].push(xform(g, [b.x, b.y, b.z], [0, b.yaw, 0]))
+  }
+  return p
+}
 
 /** The trophy case: two shelves of five plinths, a core on each for a Master
  *  beaten (in its colour; dark otherwise). */

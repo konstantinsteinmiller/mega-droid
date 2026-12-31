@@ -1853,3 +1853,19 @@ A second weak run gave no result. Not measured on a real phone.
 - Frame time not measured: two cranes a level, two draws each as before.
 - The magnet rails on the floor, from flat blocks without an underside (10 each: strip, kerbs, coils) instead of rounded boxes: the longest 2,346 -> 472,
   all nine of the level 11,898 -> 2,328 (-80 %). Same picture; the strip now reaches its corners.
+
+## 2026-12-31 (later still) — Belt hall with three ways, entrances of the way on (kept)
+
+- Owner's aim: 70k triangles in the belt hall at most. Whole picture, from the podium / the belts / the easy way: very weak 27 / 27 / 21k, weak 55 / 53 / 47k,
+  **strong 148 / 153 / 137k: not reached.** Strong's share at the podium: Shade 19, Trooper 12, Roller 10, six drones 12 with ink, the hall's walls 14 and the same again
+  as ink, the next room over the wall 14, belts and parcels 4.
+- The balls on the wall posts, all levels: 120 -> 60 triangles each. Podium on strong 156 -> 148k (single picture each, parts exact).
+- The cut-corner entrance of every way on: 50 triangles a room (100 with ink), in the room's own mesh, no draw call more. Frame time not measured.
+- The red drone in the first four corridors stands in for the next room's machine that used to peek: one machine, as before.
+
+## 2026-12-31 (evening) — Rank boards in the lab, crates out of the sky (kept)
+
+- The boards: up to three draws in the lab (one on a build without a list), none anywhere else; their frames sit in the lab's own mesh. Each face is a canvas of
+  512 to 1,536 px across, painted once per change, one a picture. Frame time not measured.
+- Sharpness, phone 3x, three boards seen from an angle: painted at the size they cover 0.146 (soft); 1.4x finer and read with a mip bias of -0.6: 0.200 (sharp).
+- The sky's crates on weak and very weak: the crate itself while it falls (1.8 s), nothing before and after. No crane model comes back. Frame time not measured.

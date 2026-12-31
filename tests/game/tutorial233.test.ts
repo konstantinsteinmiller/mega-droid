@@ -17,8 +17,6 @@ import { createNav, hasLineOfSight, isSolidAt } from '@/game/world/nav'
 import { doorwayOf, planWalkthrough } from '@/game/sim/walkthrough'
 import { spawnTutorial } from '@/game/sim/spawn'
 import { updateEnemy, wake } from '@/game/sim/enemies'
-import { DoorTease, planTease, teasesFrom } from '@/game/sim/roomPayoff'
-import { WALK_SPEED } from '@/game/sim/constants'
 import { SHIP_LITE_TRIS, buildVexShip, vexShipParts } from '@/game/sim/tutorialOpening'
 import { setDeviceTier } from '@/game/engine/sceneTier'
 import { coplanarOverlaps } from './coplanar'
@@ -74,57 +72,6 @@ describe('the Crossing hall’s Shade', () => {
     expect(isSolidAt(nav, s.x, s.z)).toBe(false)
     expect(Math.hypot(s.x - dx, s.z - dz)).toBeGreaterThan(11)
     expect(hasLineOfSight(nav, dx, dz, s.x, s.z)).toBe(true)
-  })
-})
-
-// Owner, 2026-12-23: the peek only in rooms 1 to 4, and nobody left in a doorway.
-// (Room 2, the round hall: nobody peeks, its Hardhat waits out the duel, #236.)
-describe('the peek through the door', () => {
-  const doorOf = (room: number) => map.doors[plan.gates.find(g => g.room === room)!.door]!
-
-  it('is for rooms 1 to 4 only', () => {
-    expect(plan.path.map((_, at) => at).filter(teasesFrom)).toEqual([1, 2, 3, 4])
-  })
-
-  for (const [room, kind] of [[3, 'trooper']] as const) {
-    it(`room ${room}: its ${kind} peeks, and is back at its place before Flux, walking straight on, is through the door`, async () => {
-      const es = await spawnTutorial(map, nav, plan, 1)
-      const d = doorOf(room - 1)
-      const t = planTease(nav, map, es, d, room)
-      if (t.kind !== 'peek') throw new Error('no peek')
-      expect(t.e.kind).toBe(kind)
-      const w = world(t.spot[0] - 18, t.spot[1], es)
-      const tease = new DoorTease(t)
-      const run = (until: () => boolean, walk = 0): void => {
-        for (let n = 0; n < 60 * 12 && !until(); n++) {
-          w.player.x += walk / 60
-          updateEnemy(w, t.e, 1 / 60)
-          tease.update(w.player.x, w.player.z, w.player.x > (d.i + 1) * 3 ? room : room - 1)
-        }
-      }
-      run(() => tease.phase === 'wait')
-      expect(tease.phase).toBe('wait')
-      run(() => w.player.x > (d.i + 1) * 3, WALK_SPEED)
-      expect(Math.hypot(t.e.x - t.home[0], t.e.z - t.home[1])).toBeLessThan(0.3)
-    })
-  }
-
-  it('never the Shade: he waits in the Crossing hall', () => {
-    expect(planTease(nav, map, cast, doorOf(3), 4).kind).toBe('heard')
-  })
-
-  it('the block lesson’s Trooper, hit while it peeks, still goes back to its spot', async () => {
-    const es = await spawnTutorial(map, nav, plan, 1)
-    const t = planTease(nav, map, es, doorOf(2), 3)
-    if (t.kind !== 'peek') throw new Error('no peek')
-    t.e.rooted = true
-    const w = world(t.spot[0] - 18, t.spot[1], es)
-    const tease = new DoorTease(t)
-    for (let n = 0; n < 60 * 8 && tease.phase !== 'wait'; n++) { updateEnemy(w, t.e, 1 / 60); tease.update(w.player.x, w.player.z, 2) }
-    wake(w, t.e)
-    tease.update(w.player.x, w.player.z, 2)
-    for (let n = 0; n < 60 * 8; n++) updateEnemy(w, t.e, 1 / 60)
-    expect(Math.hypot(t.e.x - t.home[0], t.e.z - t.home[1])).toBeLessThan(0.3)
   })
 })
 

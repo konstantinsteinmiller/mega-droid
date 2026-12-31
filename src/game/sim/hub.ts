@@ -23,7 +23,7 @@ import type { BossId } from '../models/bosses'
 import type { Diorama } from '../models/diorama'
 import {
   buildHallShell, buildLabFront, buildSpire, buildStars, fencePost, holoEmitter, HALL_CUTS, padParts, padDisc, portalFrame, portalScreen, buildWeaponRack,
-  drum, buildForge, forgeHammer, forgeAnvil, forgeFrame, forgePivot, buildChipLab, buildRecords, buildTrophies, buildGate, gateLeaf, buildHoloTable, DOOR_CURTAIN, PAD_R, PAD_TOP, HOLO_H, GATE_HOLO_H, HOLO_LIFT, HOLO_BOB, holoSpot,
+  drum, buildForge, forgeHammer, forgeAnvil, forgeFrame, forgePivot, buildChipLab, buildCupStand, buildBoardFrames, CUP_Y, buildTrophies, buildGate, gateLeaf, buildHoloTable, DOOR_CURTAIN, PAD_R, PAD_TOP, HOLO_H, GATE_HOLO_H, HOLO_LIFT, HOLO_BOB, holoSpot,
   C, type Parts
 } from '../models/hubHall'
 import { THEMES, type SectorId } from '../world/themes'
@@ -38,7 +38,7 @@ import { ForgeFire } from '../fx/forgeFire'
 import { HoloMaterial, setHoloTime } from '../fx/holoMaterial'
 import { hubUi, hubMarks, hubDialog, resetHubUi } from '../state/hubUi'
 import {
-  AIRLOCK_END, BAY, BRIEF_SPOT, DOOR_H, DOOR_HALF, FLUX_CAP_AT, GAUSS_CAP_AT, GATE_LEAF_Z, GATE_PYLON_X, HALL_END, HALL_HALF, HOME_PAD, GAUSS_AWAKE_AT, LAB_POSTS, LAB_POSTS_AWAKE, LAB_R, NICHE_DEPTH, POI_BY_ID, POSTS, POSTS_AWAKE, TABLE_Z,
+  AIRLOCK_END, BAY, BRIEF_SPOT, CUP_SPOT, DOOR_H, DOOR_HALF, FLUX_CAP_AT, GAUSS_CAP_AT, GATE_LEAF_Z, GATE_PYLON_X, HALL_END, HALL_HALF, HOME_PAD, GAUSS_AWAKE_AT, LAB_POSTS, LAB_POSTS_AWAKE, LAB_R, NICHE_DEPTH, POI_BY_ID, POSTS, POSTS_AWAKE, TABLE_Z,
   TROPHY_SPOT, WALLS, fenceOf, openGateWalls, poiAt, rayHit, rayHitPosts, routeTo, spawnOnPad, zoneAt,
   type Poi, type PoiId, type Seg, type Spawn
 } from '../world/hubLayout'
@@ -57,7 +57,10 @@ import { flow, jobsOpen, startDebrief, briefingToReplay, deployFromPad, padQuest
 import { hubTab, hubLesson, type HubTab } from '@/components/hub/hubLesson'
 import { isUnlocked } from '@/components/hub/hubUnlocks'
 import { isAnyModalOpen } from '@/use/useModalState'
-import { boardModalEnabled } from '@/use/useLeaderboard'
+import { boardModalEnabled, leaderboardEnabled } from '@/use/useLeaderboard'
+import { LabBoards } from '../fx/labBoards'
+import { boardView } from '../state/hubBoards'
+import { LAB_BOARDS, MIDDLE, boardFov, boardShot, boardsFor, facePx, singleBoard } from '../world/labBoards'
 import { hubSceneUi } from '../story/hubSceneUi'
 import { sectorSelected, boardOpened, boardClosed } from '../story/hubAtlas'
 import { sfx } from '../audio/sfx'
@@ -84,7 +87,7 @@ const PIVOT_H = 1.25
 const FOLLOW_RATE = 1.5
 const FOLLOW_YIELD = 1.6
 /** Marker anchors over a pad, a station, the table and the gate (m). */
-const MARK_Y = { pad: 3.25, station: 3.7, table: 2.75, gate: 5.1 }
+const MARK_Y = { pad: 3.25, station: 3.7, table: 2.75, gate: 5.1, boards: -0.15 }
 /** Markers show within this of Flux, fading out over the last stretch (m). */
 const MARK_NEAR = 16
 const MARK_FADE = 5
@@ -235,7 +238,7 @@ const smooth = (a: number, b: number, x: number): number => {
  * from, or turns from the briefing table after a debrief), walks out through
  * the airlock into the hall, and everything the menus did stands in it — the
  * weapon rack for his gear, the forge for upgrades, the chip lab for his
- * circuits, the records terminal for the leaderboard, a beam pedestal per
+ * circuits, the rank boards on the lab's own wall, a beam pedestal per
  * mission (`world/hubLayout.ts` for where, `sim/hubPlaces.ts` for what
  * state). Third person, so the player sees the gear they put on.
  *
@@ -345,6 +348,12 @@ export class HubMode implements GameMode {
   private beamSlot: Slot | null = null
   private beamed = false
   private disposed = false
+  /** The rank boards on the lab's wall, which of the three this build has, how
+   *  far the camera is on them (0..1) and which one it looks at (it pans). */
+  private boards: LabBoards | null = null
+  private boardSet: readonly number[] = []
+  private boardK = 0
+  private boardF = MIDDLE
   private atlasFor: PoiId | '' = ''
 
   constructor(private readonly input: Input, arrival: HubArrival = { kind: 'home' }) {
@@ -577,10 +586,9 @@ export class HubMode implements GameMode {
       this.chip.position.set(p.side * (HALL_HALF + NICHE_DEPTH - 1.2), 1.75, p.z - 0.3)
       s.add(this.chip)
     } else if (p.id === 'records') {
-      add(buildRecords(p.side as -1 | 1, p.z, true))
-      this.cup = new Mesh(this.ownGeo(trophyCup()), this.own(new HoloMaterial('#ffd84a', 0.9)))
-      this.cup.position.set(p.side * (HALL_HALF + NICHE_DEPTH - 0.6), 3.75, p.z)
-      s.add(this.cup)
+      // (The boards themselves: `buildRankBoards`)
+      const b = LAB_BOARDS[MIDDLE]!
+      slot.mark.set(b.x * 0.88, MARK_Y.boards, b.z * 0.88)
     } else if (p.id === 'table') {
       add(buildHoloTable())
       slot.mark.set(p.x, MARK_Y.table, p.z)
@@ -590,7 +598,8 @@ export class HubMode implements GameMode {
       slot.holoMat = this.own(new HoloMaterial('#9fb8e6', 0.55))
       slot.holo = new Group()
       slot.holo.add(new Mesh(this.ownGeo(lockSign()), slot.holoMat))
-      slot.holo.position.set(p.side * (HALL_HALF + 0.9), 2.2, p.z)
+      if (p.side !== 0) slot.holo.position.set(p.side * (HALL_HALF + 0.9), 2.2, p.z)
+      else slot.holo.position.set(p.x * 1.12, 2.9, p.z * 1.12)
       slot.holo.rotation.y = p.yaw
       s.add(slot.holo)
     }
@@ -652,11 +661,25 @@ export class HubMode implements GameMode {
   private buildDecor(skin: SkinBuilder): void {
     const cores = SECTORS.filter(x => x.id !== 'fortress').map(x => (profile.world.bosses.includes(x.boss) ? SECTOR_COLOR[x.id] : null))
     skin.parts(buildTrophies(TROPHY_SPOT.side, TROPHY_SPOT.z, cores), PROP_INK)
-    // Without a live board the records terminal stands dark, a thing to look at.
-    if (!this.places.some(p => p.id === 'records')) {
-      const r = POI_BY_ID.records
-      skin.parts(buildRecords(r.side as -1 | 1, r.z, false), PROP_INK)
-    }
+    // The gold cup in its niche.
+    skin.parts(buildCupStand(CUP_SPOT.side, CUP_SPOT.z), PROP_INK)
+    this.cup = new Mesh(this.ownGeo(trophyCup().scale(1.5, 1.5, 1.5)), this.own(new HoloMaterial('#ffd84a', 0.9)))
+    this.cup.position.set(CUP_SPOT.side * (HALL_HALF + NICHE_DEPTH - 0.82), CUP_Y, CUP_SPOT.z)
+    this.scene.add(this.cup)
+    this.buildRankBoards(skin)
+  }
+
+  /** The leaderboard on the lab's wall: three boards where this build has a list
+   *  to show, else the middle one with the player's own place (a build whose
+   *  population is modelled must never list invented people). */
+  private buildRankBoards(skin: SkinBuilder): void {
+    if (!boardModalEnabled.value && !leaderboardEnabled) return
+    this.boardSet = boardsFor(boardModalEnabled.value)
+    skin.parts(buildBoardFrames(this.boardSet), PROP_INK)
+    this.boards = new LabBoards(this.boardSet)
+    this.scene.add(this.boards.group)
+    const b = LAB_BOARDS[MIDDLE]!
+    this.inLab.push({ o: this.boards.group, x: b.x, z: b.z, r: 3.5 })
   }
 
   /** Walls: the hall's, and every fence that is up (and the open gate's leaves). */
@@ -731,7 +754,7 @@ export class HubMode implements GameMode {
   /** Free to walk: no panel, no modal, no film, no beam. */
   private get free(): boolean {
     return this.act === 'walk' && hubTab.value === 'missions' && !flow.modal && !isAnyModalOpen.value &&
-      !hubDialog.open && !hubSceneUi.active
+      !hubDialog.open && !hubDialog.board && !hubSceneUi.active
   }
 
   /**
@@ -741,6 +764,7 @@ export class HubMode implements GameMode {
    */
   interact(): void {
     if (this.act !== 'walk') return
+    if (hubDialog.board) { this.closeBoard(); return }
     const sl = this.slotOf(hubUi.near)
     if (!sl) return
     const p = sl.poi
@@ -768,6 +792,13 @@ export class HubMode implements GameMode {
     }
     const q = padQuest(p.id)
     if (q && deployable(sl.state)) this.deploy(q)
+  }
+
+  /** Back from the rank boards to where he stood. */
+  closeBoard(): void {
+    if (!hubDialog.board) return
+    hubDialog.board = false
+    sfx('uiClose')
   }
 
   /** F: Pip's supplies, when he has something to hand out (his "!"). */
@@ -950,7 +981,7 @@ export class HubMode implements GameMode {
       if (this.act === 'walk' && !panel && !flow.modal && !hubDialog.open && !blocked) {
         // F (the interact key) is Pip's here; E (the fire key: nothing
         // fires in the lab) talks, as it always did.
-        if (inp.interactQueued) this.openPip()
+        if (hubDialog.board) { if (inp.interactQueued || inp.fireKeyQueued || inp.beamQueued) this.closeBoard() } else if (inp.interactQueued) this.openPip()
         else if (inp.fireKeyQueued) this.interact()
         else if (inp.beamQueued && this.slotOf(hubUi.near)?.poi.kind !== 'station') this.interact()
       }
@@ -1047,7 +1078,7 @@ export class HubMode implements GameMode {
         sl.holoMat.alpha = base * sl.holoOn * flick * (0.92 + 0.08 * Math.sin(t * 23 + p.z))
         if (sl.glassMat) sl.glassMat.alpha = sl.holoMat.alpha
         if (p.kind === 'station') {
-          sl.holo.position.y = 2.2 + Math.sin(t * 1.6) * 0.06
+          sl.holo.position.y = (p.side ? 2.2 : 2.9) + Math.sin(t * 1.6) * 0.06
         } else if (p.kind === 'job') {
           sl.holo.rotation.y += dt * 0.9
           sl.holo.position.y = PAD_TOP + 0.45 + Math.sin(t * 1.4 + p.z) * 0.08
@@ -1128,7 +1159,7 @@ export class HubMode implements GameMode {
   private applyLook(dt: number): void {
     const inp = this.input
     if (inp.lookDX || inp.lookDY) {
-      if (this.act === 'walk' && hubTab.value === 'missions' && !hubDialog.open && !this.inputBlocked) {
+      if (this.act === 'walk' && hubTab.value === 'missions' && !hubDialog.open && !hubDialog.board && !this.inputBlocked) {
         const s = inp.device === 'touch' ? LOOK_TOUCH : inp.locked ? LOOK_LOCK : LOOK_MOUSE
         this.camYaw -= inp.lookDX * s
         // His eyes tilt as the missions' do; the chase camera orbits.
@@ -1140,7 +1171,7 @@ export class HubMode implements GameMode {
       inp.lookDX = 0
       inp.lookDY = 0
     }
-    if (inp.turn && this.act === 'walk' && hubTab.value === 'missions' && !this.inputBlocked) {
+    if (inp.turn && this.act === 'walk' && hubTab.value === 'missions' && !hubDialog.board && !this.inputBlocked) {
       this.camYaw -= inp.turn * TURN_RATE * Math.min(dt, 0.05)
       this.lastLook = this.t
       this.camAim = null
@@ -1178,8 +1209,9 @@ export class HubMode implements GameMode {
     this.bob += dt * (4.2 + speed * 1.35)
     tickLabScreens(this.t)
     this.frame(x, z, yaw, dt)
+    this.stepBoards()
     this.cull()
-    this.trail.update(dt, this.act === 'walk' && hubTab.value === 'missions' && !hubDialog.open, x, z, this.trailTarget(), this.t)
+    this.trail.update(dt, this.act === 'walk' && hubTab.value === 'missions' && !hubDialog.open && !hubDialog.board, x, z, this.trailTarget(), this.t)
     this.writeMarks(x, z)
     const r = getRenderer()
     r.setRenderTarget(null)
@@ -1241,7 +1273,7 @@ export class HubMode implements GameMode {
    *  place for it), rising in as the camera reaches his eyes, bobbing with
    *  his stride; down out of view at a station's panel. */
   private poseViewmodel(): void {
-    const k = smooth(0.35, 1, this.fp) * (1 - smooth(0, 0.6, this.panelK))
+    const k = smooth(0.35, 1, this.fp) * (1 - smooth(0, 0.6, Math.max(this.panelK, this.boardK)))
     this.vmRoot.visible = k > 0.01
     if (!this.vmRoot.visible) return
     const portrait = this.vmCamera.aspect < 1
@@ -1449,21 +1481,47 @@ export class HubMode implements GameMode {
       _v.lerp(_s3.set(x + (pX - x) * pk, portrait ? 1.3 : 1.5, z + (pZ - z) * pk), k)
       _w.lerp(_s3.set(x + lx * (portrait ? 0 : 1.6) * pk, portrait ? -0.55 : 1.0, z + lz * (portrait ? 0 : 1.6) * pk), k)
     }
+    // The rank boards: straight in front of them (`world/labBoards.ts`). From out
+    // in the hall it cuts there and back, no flight through the walls.
+    const reading = hubDialog.board && this.boardSet.length > 0
+    if (reading !== (this.boardK > 0) && zoneAt(x, z) !== 'lab') this.boardK = reading ? 1 : 0
+    this.boardK = Math.max(0, Math.min(1, this.boardK + (reading ? dt * 1.8 : -dt * 2.4)))
+    boardView.single = singleBoard(cam.aspect) && this.boardSet.length > 1
+    if (!reading && this.boardK === 0) boardView.focus = this.boardF = MIDDLE
+    this.boardF += (boardView.focus - this.boardF) * Math.min(1, dt * 7)
+    const bk = smooth(0, 1, this.boardK)
+    if (bk > 0) {
+      const shot = boardShot(cam.aspect, this.boardF, this.boardSet)
+      _v.lerp(_s3.set(shot.x, shot.y, shot.z), bk)
+      _w.lerp(_s3.set(shot.tx, shot.ty, shot.tz), bk)
+    }
     this.camPos.copy(_v)
     this.camLook.copy(_w)
     cam.position.copy(_v)
     cam.lookAt(_w)
     // …and its roll.
-    if (fk > 0) cam.rotateZ(Math.cos(this.bob) * 0.006 * this.bobAmp * fk)
+    if (fk > 0) cam.rotateZ(Math.cos(this.bob) * 0.006 * this.bobAmp * fk * (1 - bk))
     // His body out of the way of the eye (never the camera inside his head).
     if (Math.hypot(_v.x - x, _v.y - (1.25 + this.padLift(x, z)), _v.z - z) < 0.95) this.heroRoot.visible = false
+    // Nobody stands between the reader and the boards, no column of light either.
+    this.pipRoot.visible = bk < 0.25
+    if (bk > 0.25) this.heroRoot.visible = this.shadow.visible = false
+    if (bk > 0) this.lightMat.set(this.homeBeam, _c.set('#7ff4ff'), 0.12 * (1 - bk))
+    this.lightMat.set(this.shaftLight, _c.set(SHAFT.color), SHAFT.strength * (1 - bk))
     const portrait = cam.aspect < 1
     const chaseFov = portrait ? Math.min(82, 56 / Math.max(0.55, cam.aspect)) : 55
     const walkFov = chaseFov + (fovForAspect(cam.aspect) - chaseFov) * fk
     const panelFov = portrait ? 46 : 38
     cam.fov = walkFov + (panelFov - walkFov) * smooth(0, 1, this.panelK)
+    cam.fov += (boardFov(cam.aspect) - cam.fov) * bk
     cam.updateProjectionMatrix()
     cam.updateMatrixWorld()
+  }
+
+  /** The boards' faces: painted when what they say changes, sharp for the view
+   *  that reads them. */
+  private stepBoards(): void {
+    if (this.boards) this.boards.tick(facePx(this.camera.aspect, getRenderer().domElement.height, this.boardSet))
   }
 
   /** Every marker's spot on screen, for the hub's labels (`HubMarkers.vue`). */
@@ -1476,7 +1534,7 @@ export class HubMode implements GameMode {
     for (const sl of this.slots) {
       const p = sl.poi
       const dist = Math.hypot(p.tx - x, p.tz - z)
-      const sameSide = p.id === 'table' ? inLab : !inLab
+      const sameSide = p.side === 0 && p.row < 0 ? inLab : !inLab
       let a = sameSide ? 1 - smooth(MARK_NEAR - MARK_FADE, MARK_NEAR, dist) : 0
       if (p.id === pinned) a = Math.max(a, 1)
       this.placeMark(p.id, sl.mark, dist, a, cam, vw, vh)
@@ -1548,6 +1606,8 @@ export class HubMode implements GameMode {
     boardClosed()
     this.fx.dispose()
     this.fire?.dispose()
+    this.boards?.dispose()
+    this.boards = null
     this.trail.dispose()
     for (const o of this.owned) {
       if ('geo' in o) o.geo.dispose()

@@ -14,7 +14,7 @@ vi.mock('@/game/world/textures', async (orig) => {
 })
 
 import {
-  buildChipLab, buildForge, buildGate, buildHallShell, buildHoloTable, buildLabFront, buildRecords, buildSpire, buildStars, buildTrophies,
+  buildChipLab, buildForge, buildGate, buildHallShell, buildHoloTable, buildLabFront, buildCupStand, buildBoardFrames, buildSpire, buildStars, buildTrophies,
   buildWeaponRack, HALL_CUTS, holoSpot, padDisc, padParts, portalFrame, portalScreen
 } from '@/game/models/hubHall'
 import { ForgeFire } from '@/game/fx/forgeFire'
@@ -25,7 +25,7 @@ import { stillCapsule } from '@/game/models/stasis'
 import { THEMES } from '@/game/world/themes'
 import { SkinBuilder } from '@/game/models/labSkin'
 import { canSee } from '@/game/sim/hubSight'
-import { HALL_HALF, POIS, POI_BY_ID, ROWS, TABLE_Z, TROPHY_SPOT, rayHit, rowZ, WALLS } from '@/game/world/hubLayout'
+import { CUP_SPOT, HALL_HALF, POIS, POI_BY_ID, ROWS, TABLE_Z, TROPHY_SPOT, rayHit, rowZ, WALLS } from '@/game/world/hubLayout'
 
 const tris = (g: BufferGeometry): number => (g.index ? g.index.count : g.attributes.position!.count) / 3
 
@@ -54,7 +54,7 @@ const standing = () => {
   return [
     labParts().parts, buildHallShell(), buildLabFront(), buildHoloTable(), buildGate(),
     buildWeaponRack(POI_BY_ID.hero.side as -1, POI_BY_ID.hero.z, lit), buildForge(POI_BY_ID.workshop.side as 1, POI_BY_ID.workshop.z),
-    buildChipLab(POI_BY_ID.circuits.side as -1, POI_BY_ID.circuits.z), buildRecords(POI_BY_ID.records.side as 1, POI_BY_ID.records.z, true),
+    buildChipLab(POI_BY_ID.circuits.side as -1, POI_BY_ID.circuits.z), buildCupStand(CUP_SPOT.side, CUP_SPOT.z), buildBoardFrames([0, 1, 2]),
     buildTrophies(TROPHY_SPOT.side, TROPHY_SPOT.z, lit)
   ]
 }

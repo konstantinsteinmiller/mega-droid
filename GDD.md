@@ -496,7 +496,7 @@ shift**.
 | **Intro film** | 73.5 s | Watch, any press skips | Premise, cast, every move of the game |
 | **Shortened intro** | 10 s | Same | Portals that lose players to the long one. It ends after the Red Signal |
 | **Sky and wall cameos** | 5–10 s | Full control | Vex's ship, the Shade, a Master caught at work |
-| **Duel** | 20 to 25 s, shorter with Flux's help | Full control, Flux may join in | The Crimson against the Steel Hound |
+| **Duel** | About 30 s with Flux's help, without it as long as he watches | Full control, Flux may join in | The Crimson against the Steel Hound |
 | **Landing line** | 2–3 s | Full control | What this place is to the story |
 | **Landing scene** | 8–15 s | Full control | The hack in the Volt Tower, Vex's welcome to the Fortress |
 | **Field hints** | 2–4 s | Full control | Dangers, how a gimmick works, dry asides |
@@ -539,9 +539,9 @@ throughout.
   drones beam in instead. On the weakest settings the wounded drone and the Shade below stay away too.
 - **The first crane.** As Flux steps into the room after the pad, the crane swings its crate across his view
   and sets it down on the far side: a supply crate with a health capsule in it.
-  On weak and very weak devices the tutorial has no cranes at all. This crate and the crate lesson's stand on the
-  floor from the start, and the crate golem waits on its feet in its hall. What only the cranes bring falls away
-  there: a hurt Flux's supply crates and the duel's.
+  On weak and very weak devices the tutorial has no cranes at all. Its crates fall out of the
+  high sky instead: this one, the crate lesson's, a hurt Flux's supply crates and the duel's, at the same spots by the same rules.
+  Turning cyan arcs mark the landing for the 1.8 seconds of the fall. The crate golem waits on its feet in its hall.
 - **After the ambush.** The Shade leaps over Flux from behind, lands, looks back
   for a second and jumps away over the door. The door opens and the scrap pup runs in,
   sits, then leads.
@@ -549,11 +549,13 @@ throughout.
   mouth, against the wall right beside the round hall's door. Whoever goes for the flame stands at that door, and
   the duel behind it begins as he comes near. The way on leads past the show, not away from it.
 - **Second room, the round hall.** The Crimson is in the middle of a duel with a Steel
-  Hound. He leaps from platform to platform, never out of sight of the door, and ends it
-  20 to 25 seconds after Flux walks in: the lasso, then the biggest shot he has. Three times on the way
-  the hound spits a fireball at him and he takes it with a perfect block, with the same shield as Flux's:
-  the show teaches that a shield stops shots too, without a word. Flux can
-  help at full damage: his hits come on top of the Crimson's and end it sooner (a good third of the work is his with a charged shot every two seconds, and it is over in 12 to 16 s). This hound has 30 % more health than its kind. The Crimson fights until it is down; his last shot comes once a fifth of it is left and takes no more than that. Whoever camps on a platform is still hunted. Then he salutes,
+  Hound. He leaps from platform to platform, never out of sight of the door. No clock ends it: the Crimson deals 15 % of what
+  Flux could at most with the gear he carries, and he never takes the hound under 12 % by himself, so without Flux the show goes on and on.
+  With a Flux who joins in it is over in about 30 seconds (20 to 40). At 12 % of the hound's health the Crimson starts to draw up an
+  overloaded charged shot, sparks and rings running into the cannon, nothing knocks it out of his hands, and once the hound is under 10 % he lets it go: the
+  final blow is his. He shows the same shot once or twice on the way there (after 9 and 19 seconds, then every 17). The hound spits a
+  fireball at him now and then and he takes it with a perfect block, with the same shield as Flux's:
+  the show teaches that a shield stops shots too, without a word. This hound has the health of its kind. Whoever camps on a platform is still hunted. Then he salutes,
   jets up onto the wall's rim, looks back at Flux and drops off its far side, the crane drops its crate and the lesson goes on. A health capsule, an energy capsule and
   a chest wait on three platforms (a ladder, two wall-kicks).
   The hall is a plain drum of 32 flat sides (its two doorways are sides like the others): bare panels, a line of
@@ -571,6 +573,12 @@ throughout.
   in the arena, same bar. They are gone in seconds and the damage goes with them, a nice try. A Flux who is strong
   enough to bring one down has won the boss fight there and then: bolts, XP and weapon on the spot, an empty
   arena, and the way to the weapon test and the beam-out open.
+- **A red drone leads on.** As the door of each of the first four rooms opens, a small red Rotor Drone beams into the corridor before it. It hangs still
+  and shoots at Flux (4 damage), so he looks where the way goes. One hit takes it down; nothing waits for it, and it folds away once he is through.
+  (It takes the place of the next room's machine that used to peek through the door.)
+- **The way on looks different.** In every level, jobs too, the corridor to the next room (deeper into the map) begins in a wall section of its own: the opening's upper corners cut off, the wall
+  round it a shade lighter and warmer than the room's, a yellow band along the edge. The way back is a plain opening, and so are side doors, training rooms, shortcuts;
+  the hidden way has none, it is to be found. 50 flat triangles each, on every device.
 - **From then on.** Distant thuds, dust, its shadow crossing a hall with a roar.
   Five tiny spy cameras watch from the walls. Shooting all five unlocks a Vex-red visor.
   When Flux leaves the Charge room, its camera flies ahead through the open door and waits in the next room.
@@ -579,11 +587,17 @@ throughout.
   wall screen shows the move. Who has not fired a charged shot after five seconds among them hears **Atlas**: "Hold your
   attack button to do a stronger attack!"; again when a quick shot bounces off, and later in a fight, three times at
   most. Never again once he has fired one. The drones stay until he is in the next room.
-- **The belt hall, before the treasure room.** 24 m wide, 48 m long. Conveyor belts cover the floor and Flux walks on them as he likes;
-  they only carry him along. **One puzzle on the way, the big lamp:** the lane in runs at him faster than he can walk or slide, a slow ring turns
+- **The belt hall, before the treasure room: three ways to choose from.** 24 m wide, 48 m long. The door opens onto a podium, two low steps up, with the hall
+  spread out before him: **the ladder up to the deck straight ahead**, the three machines on it in plain view, **the belts in the left half** of the picture, and round the podium on
+  the right **the easy way**, a plain floor along the wall under the deck. (Until 3.5.3 the belts were the way in and several players hated them.)
+  *The easy way:* two green Repair Drones and a violet Burst Drone, nothing else, straight to the way out. *The deck:* a Shield Trooper, a Gear Roller and
+  a Shade, with an energy capsule, bolts and two health capsules behind them and a jump down to the way out. *The belts:* for the curious, with the chest.
+  Each group sleeps until Flux takes its way, the aim passes over those asleep, and the door waits for none of them.
+- **The belts.** They cover the hall's left half and Flux walks on them as he likes;
+  they only carry him along. **One puzzle, the big lamp:** the lane in runs at him faster than he can walk or slide, a slow ring turns
   round a big lamp in the middle. One shot at the lamp turns them round: shoot, ride in, round the corner, and out by a long lane that always runs
   to the way out, about ten seconds. (Until 3.4.0 there were three puzzles in a row, and 30 % of the players never got out.) The objective card says "Shoot the lamp to
-  turn the belts" and a yellow arrow hangs over the lamp for as long as the way in is shut. After three seconds **Atlas** says: "Belts running against you?
+  turn the belts" and a yellow arrow hangs over the lamp for as long as the way in is shut, both only once he has stepped down to the belts. After three seconds **Atlas** says: "Belts running against you?
   Shoot the big lamp, they all turn round!", and after ten the lamp turns by itself.
   **A side way for whoever likes it, the blue switches:** off the ring lies a second loop the lamp has no say over. It always runs the same way,
   three blue switches ride round on it, and the lane behind it runs against him. A shot at any switch turns that lane
@@ -595,9 +609,6 @@ throughout.
   Four Rotor Drones come in over the belts once he has ridden in, not before, so they never draw his eyes off the lamp: red (a champion), violet (bursts), blue (armoured: a charged
   shot) and green (heals the others). None of them has to fall: the way out never waits for them, and they stay over the belts.
   Parcels with bolts in them ride the ring: shoot or bump into them. Nothing hurts and there is nothing to fall into.
-  A yellow sign points to the other way: a ladder onto a deck along the wall, where a Shield Trooper, a Gear Roller and
-  a Shade wait together, with an energy capsule, bolts and two health capsules behind them and a jump down to the way out. The three sleep until he is up there, and the
-  door never waits for them.
 - **The crate golem's hall.** The crane drops the golem straight across from the entrance, so nobody
   runs past the first enemy that has to be shot open.
 - **The puzzle room.** The first time Flux enters, the button he needs blinks once, with a soft chime.
@@ -1483,9 +1494,10 @@ Between missions Flux walks through Gauss's lab in third person. It isn't a town
 there.
 
 - **The round lab.** The teleporter pad, the briefing table that replays the latest debrief, and Gauss
-  in her frozen capsule, a blue heartbeat in its base. Pip and the scrap pup live here.
+  in her frozen capsule, a blue heartbeat in its base. Pip and the scrap pup live here. On the wall right of
+  the door hang three tall rank boards, the Hall of Fame.
 - **The Deployment Hall.** A long corridor. On one end the armory (gear), the forge (workshop), the
-  chip lab (circuits), the Hall of Fame (leaderboard), a trophy case with the Masters' cores and three
+  chip lab (circuits), a gold cup in a niche of its own, a trophy case with the Masters' cores and three
   job pads. Then ten pedestals, each with a hologram of its Master: free ones calm and lit, the next one
   burning, the rest dim behind red laser fences. At the far end the Fortress gate, the Spire in the
   window above it.
@@ -1500,7 +1512,10 @@ the Blaze Master is down, the Hall of Fame after four missions, so nobody is flo
 opens, a short tour walks the player through the first upgrades. Above the upgrade button a green plate
 shows what the next level brings (stat, now › after, the gain); after the click those rows light up.
 
-**The leaderboard** ranks lifetime experience. Nobody has to type a name.
+**The leaderboard** ranks lifetime experience. Nobody has to type a name. It is no menu: it hangs in the lab, and opening it (at the
+boards or by the rank at the top of the screen) flies the camera there. Dark navy panels under slanted ribbons: places 1 to 10 in the
+middle with gold, silver and bronze for the first three, 11 to 20 on the left, 21 to 30 on the right, or the ten round the player once
+they stand further down. The player's own line glows blue at the foot of the middle board. A tall phone shows one board at a time, with arrows.
 
 ---
 
@@ -1509,7 +1524,7 @@ shows what the next level brings (stat, now › after, the gain); after the clic
 **Art.** Chunky, rounded, low-poly 3D with cartoon shading and dark navy outlines. Big heads, round
 shoulders, oversized boots and forearms. Each character has to be recognisable by silhouette and one
 colour. The Masters, Vex and some machines are being resculpted by hand in higher detail. Signs in the
-world use icons, never readable words.
+world use icons, never readable words; the rank boards in the lab are the one exception.
 
 **Sound.** Music and effects are chiptune-flavoured and mostly generated by the game itself, one track per
 sector. Speech lowers the music. Strong devices make it live; on all others the same songs and effects play
@@ -1754,7 +1769,7 @@ document is out of date.
 | --- | --- |
 | Enemy health, damage, XP | +30 %, +14 %, +22 % of the base value per level |
 | XP to the next level | `round(60 × level^1.55)`, cap at level 40 |
-| Levels in the first mission | Every machine pays its own XP (15 % over its kind's; spy cams, training drones and the three on the belt hall's deck 5). All shot on the way: level 2 in the round hall, 3 by the Wheel hall, a little short of 4 at the Scrapper, whose fall gives it. Finding the hidden way pays 220 XP once: level 4 before the Scrapper |
+| Levels in the first mission | Every machine pays its own XP (15 % over its kind's; spy cams, training drones, the red drones in the corridors and the three on the belt hall's deck 5). All shot on the way: level 2 in the round hall, 3 by the Wheel hall, a little short of 4 at the Scrapper, whose fall gives it. The belts' four drones and all else beside the way bring it just before him. Finding the hidden way pays 220 XP once: level 4 before the Scrapper |
 | A Core Master's health | About fourteen perfect full charges on the body at the level Flux first reaches him with every machine on the way shot (Scrapper 3, Blaze 7, Frost 9, Volt 11, Gale 12, Magnet 14, Drill 15, Tide 17, Neon 18, Rotor 20). Levels and gear won on the way count at his door. Not Vex or the Grand Master Bot |
 | Pause between a boss's attacks | About 1 s for every Core Master and Vex, the Twin Masters 0.8 s, the Gatekeeper 1.2 s. Each ±20 %, ×0.7 in phase 2 (Masters and Vex). The challenge mini-bosses 1.1 to 1.3 s, ×0.75 in phase 2. The Grand Master Bot attacks every 1.5 to 3.2 s, by stage |
 | Level-up pick | +10 health, +4 weapon energy or +10 power |
@@ -1880,6 +1895,8 @@ Chips are spent on nodes. A node opens when the one before it has a rank. A resp
 Ranks lifetime XP, which keeps counting past level 40. It is sent only on a personal record. Portals that forbid outside connections (Poki, Yandex,
 Playgama) carry a modelled board inside the build, show an exact rank from it and hide the name list, so no invented player is ever shown.
 Names are generated unless the portal supplies one.
+On such a build only the middle board hangs in the lab, with the player's own place; Playgama's shows the portal's own list.
+The boards stay dark until four missions are done.
 
 ### B.10 Art and feel rules
 

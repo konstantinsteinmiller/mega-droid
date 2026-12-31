@@ -108,9 +108,10 @@ export const wallRails = (
 }
 
 /** A corner post `h` m tall (centred) and its ball. The post is an open tube:
- *  its ends are in the floor and in the ball. */
+ *  its ends are in the floor and in the ball. (One stands every 3 m, each drawn
+ *  twice with its outline: the ball is 60 triangles, not 120, 2026-12-31.) */
 export const postGeo = (h: number): BufferGeometry => tube(0.3, 0.3, h, 12)
-export const postBall = (): BufferGeometry => sph(0.34, 12, 6)
+export const postBall = (): BufferGeometry => sph(0.34, 10, 4)
 
 /** A merged mesh whose tail, from index `from` on, is a light build's trim. */
 export interface TrimRange { geo: BufferGeometry; from: number }

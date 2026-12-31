@@ -794,15 +794,6 @@ export class LessonDirector {
     this.crateRoom = roomId
   }
 
-  /** The same crate on the floor before the level begins, where no crane brings
-   *  it (a weak device, `decor.craneless`): no light, no sound. `dropCrate` and
-   *  `startCrate` then find it in its room. */
-  layCrate(roomId: number, exitDoor: number): void {
-    const h = this.host
-    if (h.crates().some(c => c.kind === 'crate' && roomAt(h.map, c.x, c.z) === roomId)) return
-    this.crateAtExit(roomId, exitDoor, true)
-  }
-
   /**
    * The tutorial's crate, where the room had none (playtest 2026-10-07):
    * the crane sets it down in front of the way out — after the room's fight
@@ -810,7 +801,7 @@ export class LessonDirector {
    * it. CRATE_BEFORE_EXIT into the room from the exit's mouth, on its axis,
    * under the crane's reach where it can be. Null with no such floor.
    */
-  private crateAtExit(roomId: number, doorId: number, quiet = false): Crate | null {
+  private crateAtExit(roomId: number, doorId: number): Crate | null {
     const h = this.host
     const room = h.map.rooms[roomId]
     const d = h.map.doors[doorId]
@@ -852,7 +843,7 @@ export class LessonDirector {
     }
     if (!pick) return null
     const c = h.addCrate(pick[0], pick[1], Math.atan2(ox - pick[0], oz - pick[1]))
-    if (c && !quiet && !h.craneDrop?.(c)) {
+    if (c && !h.craneDrop?.(c)) {
       h.fx.riseRing(c.x, 0.1, c.z, PAL.glowCyan, 0.8, 18)
       h.sfx('beamIn', c.x, c.z)
     }

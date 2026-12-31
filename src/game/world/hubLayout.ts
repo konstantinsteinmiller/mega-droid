@@ -9,10 +9,11 @@ import type { SectorId } from './themes'
  * few metres on both walls, where every station of the old menus stands as a
  * thing in the world and every mission is a beam pedestal:
  *
- *   z  0      the lab: teleporter pad (home), briefing table behind it
+ *   z  0      the lab: teleporter pad (home), briefing table behind it, the
+ *             three rank boards on the wall right of the door (`labBoards.ts`)
  *   z  8      the lab's door → the airlock
  *   row 0     weapon rack (Flux's gear) | forge (the Workshop)
- *   row 1     chip lab (Circuits)       | records terminal (leaderboard)
+ *   row 1     chip lab (Circuits)       | the gold cup (a thing to look at)
  *   row 2     job pad 1                 | job pad 2
  *   row 3     job pad 3                 | trophy case (the Masters' cores)
  *   rows 4-8  the story pedestals, in story order, left then right
@@ -147,6 +148,13 @@ const CAP_HALF = 1.45
 export const FLUX_CAP_AT = { x: bayPoint(CAP_HALF, 0)[0], z: bayPoint(CAP_HALF, 0)[1] }
 export const GAUSS_CAP_AT = { x: bayPoint(-CAP_HALF, 0)[0], z: bayPoint(-CAP_HALF, 0)[1] }
 
+/** Where Flux stands to read the rank boards (`labBoards.ts`: the wall right of
+ *  the door), and how far round it counts as being at them. */
+const BOARDS_DIR = (141 / 180) * Math.PI
+export const BOARDS_SPOT = { x: Math.cos(BOARDS_DIR) * 4.7, z: Math.sin(BOARDS_DIR) * 4.7, reach: 1.9 }
+/** The gold cup's niche in the hall: a thing to look at. */
+export const CUP_SPOT = { side: 1 as const, row: 1, z: rowZ(1) }
+
 /** The trophy case (the Masters' cores): a thing to look at, not a station. */
 export const TROPHY_SPOT = { side: 1 as const, row: 3, z: rowZ(3) }
 
@@ -155,7 +163,11 @@ const buildPois = (): Poi[] => {
     stationPoi('hero', -1, 0),
     stationPoi('workshop', 1, 0),
     stationPoi('circuits', -1, 1),
-    stationPoi('records', 1, 1),
+    {
+      id: 'records', kind: 'station', x: Math.cos(BOARDS_DIR) * 5.9, z: Math.sin(BOARDS_DIR) * 5.9,
+      yaw: Math.atan2(-Math.cos(BOARDS_DIR), -Math.sin(BOARDS_DIR)), tx: BOARDS_SPOT.x, tz: BOARDS_SPOT.z, reach: BOARDS_SPOT.reach,
+      ax: BOARDS_SPOT.x, az: BOARDS_SPOT.z, side: 0, row: -1
+    },
     padPoi('job0', 'job', -1, 2),
     padPoi('job1', 'job', 1, 2),
     padPoi('job2', 'job', -1, 3),
@@ -284,7 +296,8 @@ export const POSTS: readonly Post[] = [
   ...LAB_POSTS,
   ...PAD_POSTS,
   ...GATE_POSTS,
-  ...POIS.filter(p => p.kind === 'station' && p.id !== 'table').map(stationPost),
+  ...POIS.filter(p => p.kind === 'station' && p.side !== 0).map(stationPost),
+  { x: CUP_SPOT.side * (HALL_HALF + NICHE_DEPTH - 0.85), z: CUP_SPOT.z, r: 1.45 },
   { x: TROPHY_SPOT.side * (HALL_HALF + NICHE_DEPTH - 0.85), z: TROPHY_SPOT.z, r: 1.45 }
 ]
 
@@ -458,7 +471,7 @@ export const poiAt = (x: number, z: number, list: readonly Poi[] = POIS): Poi | 
 export const routeTo = (x: number, z: number, to: Poi): Array<[number, number]> => {
   const pts: Array<[number, number]> = []
   const from = zoneAt(x, z)
-  const goal = to.id === 'table' ? 'lab' : zoneAt(to.ax, to.az)
+  const goal = to.side === 0 && to.row < 0 ? 'lab' : zoneAt(to.ax, to.az)
   // Out of a niche (or the gate) first, onto the walkway.
   if (from === 'niche') pts.push([Math.sign(x) * (HALL_HALF - 1.2), z])
   if (from === 'gate') pts.push([0, HALL_END - 1.5])
@@ -473,7 +486,14 @@ export const routeTo = (x: number, z: number, to: Poi): Array<[number, number]> 
     if (to.id === 'table') {
       if (z > BRIEF_SPOT.z + 0.5 || !inLab) pts.push([0, 0.6])
       pts.push([to.ax, to.az])
-    } else pts.push([to.ax, to.az])
+    } else {
+      // To the rank boards: off the teleporter between its posts, and round
+      // its rim from behind it.
+      const r = Math.hypot(x, z)
+      if (inLab && r < 2.1) pts.push([Math.cos((5 / 6) * Math.PI) * 2.3, Math.sin((5 / 6) * Math.PI) * 2.3])
+      else if (inLab && z < 0.4) pts.push([x < 0 ? -2.4 : 2.4, 0.4], ...(x < 0 ? [] : [[0, 2.4] as [number, number]]))
+      pts.push([to.ax, to.az])
+    }
     return pts
   }
   if (inLab) {

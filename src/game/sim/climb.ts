@@ -642,12 +642,6 @@ export class ClimbRun {
     return null
   }
 
-  /** Flux is up where a wall parts him from the rest of his room (`StageFeature.partedOff`). */
-  partedOff(): boolean {
-    for (const f of this.features) if (f.partedOff) return true
-    return false
-  }
-
   /** The Core Master on show on this stage (`sim/cameoDuel.ts`), or null. */
   get cameo(): CameoBody | null {
     for (const f of this.features) if (f.cameo) return f.cameo

@@ -38,6 +38,9 @@ import { pushHud } from '../state/hud'
  *    the machine now, and every hit pays a share of it.
  *  - Machines may turn on him (`prey`): then he reads as "the player" to their
  *    AI. He takes it on his shield or leaps clear; he cannot be hurt.
+ *  - Now and then, when asked (`overload`), and for his last blow (`finish`): the
+ *    OVERLOAD. He draws it up for OVER_T seconds, runs and leaps with it, nothing
+ *    makes him drop it, and the shot finds its machine.
  *  - A fireball of the hound's he meets as Flux should: he stands, waits, and
  *    raises the shield as it is on him. A perfect block: it flies back.
  */
@@ -72,6 +75,12 @@ export const BURST_AT = [0.2, 0.33, 0.46]
 const BURST_END = 0.68
 export const CHARGE_T = 0.72
 const CHARGE_END = 1.1
+/** The overload: drawn up this long (s), held for the right moment at most this much
+ *  longer; what follows the shot (s); how large it is against his full charge. */
+export const OVER_T = 1.7
+export const OVER_WAIT = 1.2
+const OVER_REST = 0.5
+const OVER_SIZE = 1.75
 export const FLAME_AIM = 0.25
 export const FLAME_T = 0.95
 const FLAME_TICK = 0.19
@@ -117,7 +126,7 @@ const smooth = (u: number): number => { const k = clamp01(u); return k * k * (3 
 const TAU = Math.PI * 2
 const wrap = (a: number): number => { let d = a % TAU; if (d > Math.PI) d -= TAU; if (d < -Math.PI) d += TAU; return d }
 
-interface Bolt { fx: Plasma; kind: PlasmaKind; on: boolean; x: number; y: number; z: number; px: number; py: number; pz: number; vx: number; vy: number; vz: number; t: number; foe: Enemy | null; parts: number; /** His own shot's look; a fireball sent back has its own. */ look: PlasmaLook; back: boolean }
+interface Bolt { fx: Plasma; kind: PlasmaKind; on: boolean; x: number; y: number; z: number; px: number; py: number; pz: number; vx: number; vy: number; vz: number; t: number; foe: Enemy | null; parts: number; /** His own shot's look; a fireball sent back has its own. */ look: PlasmaLook; back: boolean; seek: boolean }
 interface Hop { x0: number; y0: number; z0: number; x1: number; y1: number; z1: number; t: number; dur: number; h: number; flip: boolean }
 
 const _v = new Vector3()
@@ -145,8 +154,12 @@ export class Crimson {
   hold = false
   /** He fights on with nothing owed: a duel for show. */
   spar = false
-  /** The next one is his last: the lasso, then the biggest shot he has. */
+  /** The end of it: he draws up the overload at once, wherever he is, and that shot is his last. */
   finish = false
+  /** His next attack is an overload, for show. */
+  overload = false
+  /** The overload stays in the cannon a little longer (up to OVER_WAIT). */
+  keep = false
   /** He stands his ground and waits for a fireball (`crimsonRooms.ts`). */
   brace = false
   /** His perfect blocks so far. */
@@ -169,8 +182,9 @@ export class Crimson {
   private hop: Hop | null = null
   private armT = 0
   private fired = 0
-  /** The shot of his life is on its way (till he begins another attack). */
-  giga = false
+  /** What he is at is the overload; when he let go of it (s into it). */
+  private giga = false
+  private shotAt = 0
   private airShots = 0
   private load = 0
   private vx = 0
@@ -201,7 +215,7 @@ export class Crimson {
       fx.dress(plasmaLook('pellet'), SHOT_LOOK.pellet!.r)
       fx.root.visible = false
       this.group.add(fx.root)
-      this.bolts.push({ fx, kind: 'pellet', on: false, x: 0, y: 0, z: 0, px: 0, py: 0, pz: 0, vx: 0, vy: 0, vz: 0, t: 0, foe: null, parts: 1, look: plasmaLook('pellet'), back: false })
+      this.bolts.push({ fx, kind: 'pellet', on: false, x: 0, y: 0, z: 0, px: 0, py: 0, pz: 0, vx: 0, vy: 0, vz: 0, t: 0, foe: null, parts: 1, look: plasmaLook('pellet'), back: false, seek: false })
     }
     this.base = this.floorOf(room)
     this.perches = this.findPerches()
@@ -253,8 +267,10 @@ export class Crimson {
   }
 
   get here(): boolean { return this.mode !== 'away' }
-  /** The lasso is round its prey, both yanks done. */
-  get bound(): boolean { return this.arm === 'lasso' && this.fired > LASSO_YANKS.length }
+  /** He is drawing up the overload, or holds it. */
+  get charging(): boolean { return this.giga && this.arm === 'charged' && !this.fired }
+  /** The overload is in the air. */
+  get loosed(): boolean { return this.bolts.some(b => b.on && b.seek) }
   /** In the air (nothing on the floor reaches him). */
   get air(): boolean { return this.mode === 'hop' || this.gone }
   /** On his way out, over the floor for good. */
@@ -309,7 +325,7 @@ export class Crimson {
     if (this.mode !== 'hop') { this.mode = 'bow'; this.t = 0 }
     this.foe = null
     this.owed = 0
-    this.finish = false
+    this.finish = this.overload = this.keep = false
     this.leaving = true
   }
 
@@ -318,6 +334,7 @@ export class Crimson {
   /** Whatever he was at is off (he leaps clear, the fight is over). */
   private drop(): void {
     this.arm = null
+    this.giga = false
     this.charge.hide()
     this.lasso.hide()
   }
@@ -327,7 +344,7 @@ export class Crimson {
     if (!this.here || this.mode === 'bow' || this.gone || (this.air && kind !== 'shot')) return 'miss'
     if (this.guardT <= 0.1) this.shield.impact('block')
     this.guardT = 0.5
-    this.drop()
+    if (!this.charging) this.drop()
     this.yaw = Math.atan2(fromX - this.x, fromZ - this.z)
     this.w.sfx('block', this.x, this.z)
     this.w.fx.sparks(this.x + Math.sin(this.yaw) * 0.6, this.y + 1.1, this.z + Math.cos(this.yaw) * 0.6, '#7ff4ff', 9, 5)
@@ -342,7 +359,7 @@ export class Crimson {
     this.parries++
     this.shield.impact('parry')
     this.guardT = PARRY_HOLD
-    this.drop()
+    if (!this.charging) this.drop()
     this.yaw = Math.atan2(e.x - this.x, e.z - this.z)
     const x = this.x + Math.sin(this.yaw) * 0.7
     const y = this.y + 1.2
@@ -401,6 +418,10 @@ export class Crimson {
     this.guardT = Math.max(0, this.guardT - dt)
     this.recoil = Math.max(0, this.recoil - dt * 6.5)
     this.catchShots()
+    if (this.finish && foe && !this.giga && !this.gone && this.mode !== 'bow' && !this.loosed) {
+      this.drop()
+      this.begin(foe)
+    }
     switch (this.mode) {
       case 'stand': this.standing(foe, dt); break
       case 'run': this.running(foe, dt); break
@@ -445,7 +466,11 @@ export class Crimson {
   private standing(foe: Enemy | null, dt: number): void {
     this.face(foe, 8, dt)
     if (this.leaving) { this.mode = 'bow'; this.t = 0; return }
-    if (this.arm) return
+    if (this.arm) {
+      // (Full, and the machine out of his sight: on with it to where he has it)
+      if (foe && this.charging && this.armT >= OVER_T && !this.canHit(this.x, this.y, this.z, foe)) this.go(foe, false)
+      return
+    }
     this.wait -= dt
     if (this.brace && foe) {
       // In its sight, far enough off to see the fireball come; there he waits for it
@@ -463,9 +488,7 @@ export class Crimson {
     }
     if (this.wait > 0) return
     const clear = this.canHit(this.x, this.y, this.z, foe)
-    // (His last shot missed: another go at it, from another spot)
-    if (this.finish && this.giga) { this.giga = this.lassoed = false; this.go(foe, false); return }
-    if (clear && (this.owed >= 1 || this.finish || this.spar) && (this.finish || this.since !== this.at)) this.begin(foe)
+    if (clear && (this.owed >= 1 || this.spar) && this.since !== this.at) this.begin(foe)
     else this.go(foe, false)
   }
 
@@ -543,7 +566,7 @@ export class Crimson {
     this.since = -1
     if (!q) { this.wait = 0.2; return }
     const d = Math.hypot(q.x - this.x, q.z - this.z)
-    this.drop()
+    if (!this.charging) this.drop()
     this.last = this.at
     this.to = n
     this.t = 0
@@ -559,7 +582,7 @@ export class Crimson {
       h: this.rise(d, q.y - this.y), flip: d > 4 && this.rng() < 0.3
     }
     // Now and then he shoots on the way
-    this.airShots = !this.hop.flip && !dodge && !this.brace && !this.hold && (this.owed >= 1 || this.spar) && d > 4 && !this.cue && this.rng() < 0.4 ? 2 : 0
+    this.airShots = !this.arm && !this.hop.flip && !dodge && !this.brace && !this.hold && (this.owed >= 1 || this.spar) && d > 4 && !this.cue && this.rng() < 0.4 ? 2 : 0
     this.w.sfx('jump', this.x, this.z)
     this.dust(0.7)
   }
@@ -720,11 +743,9 @@ export class Crimson {
 
   /** Start one (`as`: this one, for the boss lab and the tests). */
   begin(foe: Enemy, as?: CrimsonArm): void {
-    this.giga = false
-    if (this.finish) {
-      this.arm = this.lassoed ? 'charged' : 'lasso'
-      this.giga = this.arm === 'charged'
-    } else this.arm = as ?? this.choose(foe)
+    this.giga = this.finish || this.overload
+    this.overload = false
+    this.arm = this.giga ? 'charged' : as ?? this.choose(foe)
     this.lassoed = this.arm === 'lasso'
     this.tally[this.arm]++
     this.armT = 0
@@ -744,13 +765,13 @@ export class Crimson {
       if (this.fired < BURST_AT.length && t >= BURST_AT[this.fired]!) { this.fired++; this.shoot('pellet', foe!, BURST_AT.length - this.fired + 1) }
       if (t >= BURST_END) end(0.08)
     } else if (this.arm === 'charged') {
-      const long = this.giga ? 1.45 : 1
-      if (!this.fired && t >= CHARGE_T * long) {
+      if (!this.fired && t >= (this.giga ? OVER_T : CHARGE_T) && (!this.giga || this.mayLoose(foe!))) {
         this.fired = 1
+        this.shotAt = t
         this.charge.hide()
         this.shoot(this.giga ? 'charge3' : 'charge2', foe!, 1)
       }
-      if (t >= CHARGE_END * long) end(0.12)
+      if (this.fired && t >= this.shotAt + (this.giga ? OVER_REST : CHARGE_END - CHARGE_T)) end(0.12)
     } else if (this.arm === 'flame') {
       if (!this.fired && t >= FLAME_AIM) this.w.sfx('flameJet', this.x, this.z)
       const n = Math.floor((t - FLAME_AIM) / FLAME_TICK)
@@ -781,6 +802,23 @@ export class Crimson {
     }
   }
 
+  /** The overload goes: his feet on the ground, the machine before him, and not too soon (`keep`). */
+  private mayLoose(foe: Enemy): boolean {
+    return this.mode === 'stand' && (!this.keep || this.armT >= OVER_T + OVER_WAIT) && this.canHit(this.x, this.y, this.z, foe)
+  }
+
+  /** The overload lands: the floor rings with it. */
+  private burstOf(e: Enemy): void {
+    const y = (e.floor ?? 0) + 0.06
+    this.w.shocks.spawn(e.x, y, e.z, 5.2, '#b46cff', 0.55)
+    this.w.shocks.spawn(e.x, y + 0.02, e.z, 3, '#ffffff', 0.35)
+    this.w.fx.flash(_c.x, _c.y, _c.z, '#e3c8ff', 4.2, 0.22)
+    this.w.fx.sparks(_c.x, _c.y, _c.z, '#c98bff', 26, 10, 0.26)
+    this.w.sfx('explode', e.x, e.z)
+    noteHit(e.mo, e.anim, 1, e.x, e.z, e.yaw, this.x, this.z, false)
+    this.w.shake(0.55)
+  }
+
   /** Its own fireball in its face: it reels a moment. */
   private reel(e: Enemy): void {
     noteHit(e.mo, e.anim, 1, e.x, e.z, e.yaw, this.x, this.z, false)
@@ -802,8 +840,9 @@ export class Crimson {
   }
 
   /** A share of what he owes, landed: `left` hits of this attack still to come, this one among them. */
-  private pay(e: Enemy, left: number, x: number, y: number, z: number, color: string, heavy: boolean): void {
-    const n = Math.min(this.owed, Math.ceil(this.owed / Math.max(1, left)))
+  private pay(e: Enemy, left: number, x: number, y: number, z: number, color: string, heavy: boolean, over = false): void {
+    // (At the end of it nothing of his counts but the overload)
+    const n = this.finish && !over ? 0 : Math.min(this.owed, Math.ceil(this.owed / Math.max(1, left)))
     const d = Math.hypot(e.x - this.x, e.z - this.z) || 1
     const r = Math.min(0.7, e.def.hitR * 0.6)
     const o: AllyHit = { x: x + ((this.x - e.x) / d) * r, y, z: z + ((this.z - e.z) / d) * r, color, heavy, fromX: this.x, fromZ: this.z }
@@ -826,7 +865,8 @@ export class Crimson {
   private shoot(kind: 'pellet' | 'charge2' | 'charge3', foe: Enemy, parts: number): void {
     this.muzzle(_m)
     const b = this.launch(kind, _m.x, _m.y, _m.z, foe, SPEED[kind]!, parts)
-    b.fx.dress(b.look, SHOT_LOOK[kind]!.r * (kind === 'pellet' ? 1.15 : 1))
+    b.seek = this.giga
+    b.fx.dress(b.look, SHOT_LOOK[kind]!.r * (kind === 'pellet' ? 1.15 : b.seek ? OVER_SIZE : 1))
     this.recoil = kind === 'pellet' ? 0.55 : 1
     this.bursts.spawn(plasmaLook(kind), _m.x, _m.y, _m.z, kind === 'pellet' ? 0.7 : 0.55, 0.1)
     this.w.sfx(kind === 'pellet' ? 'shoot' : kind === 'charge2' ? 'chargeShot' : 'chargeShotBig', this.x, this.z)
@@ -847,7 +887,7 @@ export class Crimson {
     b.on = true
     b.kind = kind
     b.look = plasmaLook(kind)
-    b.back = false
+    b.back = b.seek = false
     b.x = b.px = _m.x
     b.y = b.py = _m.y
     b.z = b.pz = _m.z
@@ -867,6 +907,13 @@ export class Crimson {
       b.py = b.y
       b.pz = b.z
       b.t += dt
+      if (b.seek && b.foe && b.foe.state !== 'dead') {
+        this.aimAt(b.foe, _c)
+        const k = Math.hypot(b.vx, b.vy, b.vz) / (Math.hypot(_c.x - b.x, _c.y - b.y, _c.z - b.z) || 1)
+        b.vx = (_c.x - b.x) * k
+        b.vy = (_c.y - b.y) * k
+        b.vz = (_c.z - b.z) * k
+      }
       b.x += b.vx * dt
       b.y += b.vy * dt
       b.z += b.vz * dt
@@ -883,9 +930,10 @@ export class Crimson {
         const hz = b.pz + _d.z * u
         if ((hx - _c.x) ** 2 + (hy - _c.y) ** 2 + (hz - _c.z) ** 2 < r * r) {
           b.on = false
-          this.bursts.spawn(b.look, hx, hy, hz, b.kind === 'pellet' ? 1 : 1.1)
+          this.bursts.spawn(b.look, hx, hy, hz, b.kind === 'pellet' ? 1 : b.seek ? 2 : 1.1)
           if (b.back) this.reel(e)
-          this.pay(e, b.parts, _c.x, _c.y, _c.z, b.kind === 'pellet' || b.back ? '#ffd94a' : b.kind === 'charge2' ? '#5fe0ff' : '#b46cff', b.kind !== 'pellet')
+          if (b.seek) this.burstOf(e)
+          this.pay(e, b.parts, _c.x, _c.y, _c.z, b.kind === 'pellet' || b.back ? '#ffd94a' : b.kind === 'charge2' ? '#5fe0ff' : '#b46cff', b.kind !== 'pellet', b.seek)
           if (b.kind !== 'pellet') this.w.shake(b.kind === 'charge3' ? 0.35 : 0.12)
           continue
         }
@@ -926,7 +974,7 @@ export class Crimson {
     let charge = 0
     let triumph = 0
     if (a === 'burst') aim = 1
-    else if (a === 'charged') { aim = 1; charge = this.fired ? 0 : clamp01(t / (CHARGE_T * (this.giga ? 1.45 : 1))) }
+    else if (a === 'charged') { aim = 1; charge = this.fired ? 0 : clamp01(t / (this.giga ? OVER_T : CHARGE_T)) }
     else if (a === 'flame') { aim = 1; charge = t < FLAME_AIM + FLAME_T ? 0.35 : 0 }
     else if (a === 'lasso') {
       // The arm goes up with the noose and comes down with the throw
@@ -977,9 +1025,10 @@ export class Crimson {
     }
     this.jet.update(dt, _m, _d, flaming ? 1 : 0, this.y)
     if (a === 'charged' && !this.fired) {
-      const k = clamp01(t / (CHARGE_T * (this.giga ? 1.45 : 1)))
+      const k = clamp01(t / (this.giga ? OVER_T : CHARGE_T))
       const lvl = this.giga ? (k > 0.66 ? 3 : k > 0.35 ? 2 : k > 0.12 ? 1 : 0) : k > 0.7 ? 2 : k > 0.2 ? 1 : 0
-      this.charge.pose({ level: lvl, toL1: clamp01(k / 0.2), toL2: clamp01((k - 0.2) / 0.5), toL3: this.giga ? clamp01((k - 0.35) / 0.31) : 0, perfect: false, late: false }, dt, 2.6)
+      this.charge.pose({ level: lvl, toL1: clamp01(k / 0.2), toL2: clamp01((k - 0.2) / 0.5), toL3: this.giga ? clamp01((k - 0.35) / 0.31) : 0, perfect: false, late: false }, dt, this.giga ? 2.6 + 2.2 * k : 2.6)
+      if (this.giga && this.rng() < dt * 45) this.drawIn(k)
       this.charge.root.position.copy(_m)
       this.charge.root.rotation.y = this.yaw
     } else this.charge.root.visible = false
@@ -1005,6 +1054,17 @@ export class Crimson {
         }
       }
     } else this.lasso.hide()
+  }
+
+  /** A spark drawn into the mouth of the cannon (at `_m`). */
+  private drawIn(k: number): void {
+    const a = this.rng() * TAU
+    const up = (this.rng() - 0.35) * 1.6
+    const r = 0.9 + 0.8 * k
+    this.w.fx.emit({
+      x: _m.x + Math.cos(a) * r, y: _m.y + up * r, z: _m.z + Math.sin(a) * r, vx: -Math.cos(a) * r * 3.4, vy: -up * r * 3.4, vz: -Math.sin(a) * r * 3.4,
+      color: this.rng() < 0.4 ? '#ffffff' : '#c98bff', size: 0.16, sizeEnd: 0.05, life: 0.28
+    })
   }
 
   sync(alpha: number, dt: number, time: number): void {

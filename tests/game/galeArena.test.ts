@@ -88,6 +88,8 @@ const tick = (hold?: [number, number]): void => {
   consumeEdges(input)
 }
 
+/** Ticks he has stood over an edge: Flux's body may push him there, a step back or down follows, 0.3 s long (`keepFooting`). */
+let edge = 0
 /** What must hold on every step of a fight: he stands on a floor, or flies where nothing stands. */
 const sound = (b: Enemy): void => {
   const w = m as unknown as World
@@ -98,7 +100,8 @@ const sound = (b: Enemy): void => {
     if (p.gone || Math.hypot(p.x - b.x, p.z - b.z) > p.r + b.def.radius * 0.5) continue
     expect(feet, 'through a pillar').toBeGreaterThan(2.5)
   }
-  if (b.state === 'engage' && b.st > 0.6) expect(levelFor(w, b, b.x, b.z), `half in a dock at ${b.x.toFixed(1)}, ${b.z.toFixed(1)}`).toBe(true)
+  edge = b.state === 'engage' && b.st > 0.6 && !levelFor(w, b, b.x, b.z) ? edge + 1 : 0
+  expect(edge, `half in a dock at ${b.x.toFixed(1)}, ${b.z.toFixed(1)}`).toBeLessThan(30)
 }
 
 beforeEach(() => {

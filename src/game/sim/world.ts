@@ -58,13 +58,9 @@ export interface Enemy {
   awake: boolean
   /** A lesson's machine: stays asleep whatever it sees until it is hurt. */
   hold?: boolean
-  /** A tutorial doorway teaser (`sim/roomPayoff.ts`): asleep, it walks to
-   *  (x, z), facing its way and then (lx, lz) (`back`: at a run, home), and
-   *  does not wake from sight meanwhile. */
-  tease?: { x: number; z: number; lx: number; lz: number; back: boolean; /** Its speed now (m/s). */ v?: number }
-  /** A rooted machine hit away from its spot (while it peeked): it goes back
-   *  there whatever else it does. */
-  backTo?: { x: number; z: number }
+  /** A small Rotor Drone that hangs in a corridor and shoots from there, to show
+   *  where the way goes on (`sim/roomPayoff.ts`). It never moves. */
+  sentry?: boolean
   /** Its post in its room (#233): with Flux outside the room it goes back
    *  there and holds, instead of following him into the doorway (two of them
    *  stacked up in it), and it never leaves its leash. */
@@ -298,7 +294,10 @@ export interface Enemy {
   /** An `optional` one on a platform nobody has to climb (the belt hall's deck,
    *  #255): no lock and no fight before Flux is up there or hits it. */
   aloft?: boolean
-  /** Offstage until Flux has ridden into the belt hall (`sim/stages/belts.ts`). */
+  /** The same on level floor: one beside a way nobody has to take (the belt
+   *  hall's easy one), asleep until Flux is on it or hits it. */
+  strip?: boolean
+  /** Offstage until Flux has ridden onto the belts of the belt hall (`sim/stages/belts.ts`). */
   lampCue?: boolean
   /** One of Dr. Vex's spy cams (`sim/tutorialLife.ts`). */
   spyCam?: boolean

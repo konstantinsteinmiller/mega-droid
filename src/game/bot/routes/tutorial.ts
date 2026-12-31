@@ -5,7 +5,6 @@ import { hud } from '../../state/hud'
 import { CELL, cellCenter } from '../../world/levelGen'
 import { floorAt } from '../../world/nav'
 import { roomAt } from '../../sim/lessons'
-import { RIDERS, type BeltFeature } from '../../sim/stages/belts'
 
 /**
  * ─── Wake-Up Call: the tutorial, then the Scrapper ───────────────────────────
@@ -48,50 +47,6 @@ function* crossCliff(c: Ctx): Task {
   c.stop()
 }
 
-/**
- * The belt hall (#255): the lamp turned so the lane in carries him, onto the
- * ring, round by the side it runs down, and out by the lane that always runs out.
- */
-function* crossBelts(c: Ctx): Task {
-  const m = c.m
-  const h = m.map.terrain?.belts?.[0]
-  if (!h) return
-  const [a, o] = [h.lanes[0]!, h.lanes.find(l => l.own === 'slow')!]
-  if (roomAt(m.map, c.p.x, c.p.z) !== h.room || c.p.z > (o.j1 + 1) * CELL) return
-  const belts = (m.climb as unknown as { features: object[] }).features.find((x): x is BeltFeature => 'wayOf' in x)!
-  const lx = (h.ring.i0 + h.ring.i1 + 1) / 2 * CELL
-  const lz = (h.ring.j0 + h.ring.j1 + 1) / 2 * CELL
-  const ox = (o.i0 + o.i1 + 1) / 2 * CELL
-  const walk = function* (x: number, z: number, done: () => boolean): Task {
-    for (let n = 0; n < 900 && !done(); n++) {
-      c.p.yaw = Math.atan2(-(x - c.p.x), -(z - c.p.z))
-      c.steer(x, z)
-      yield
-    }
-    c.stop()
-  }
-  if (c.p.z < h.ring.j0 * CELL) {
-    c.log('belts: in')
-    yield* walk(lx, (a.j0 - 0.5) * CELL, () => Math.hypot(lx - c.p.x, (a.j0 - 0.5) * CELL - c.p.z) < 0.5)
-    for (let n = 0; n < 12 && belts.wayOf() !== a.start; n++) {
-      c.stop()
-      c.face(lx, lz, belts.lampY())
-      yield* c.wait(0.25)
-      m.input.firePressed = true
-      yield* c.wait(0.5)
-    }
-    yield* walk(lx, (h.ring.j0 + 0.6) * CELL, () => c.p.z > (h.ring.j0 + 0.4) * CELL)
-  }
-  if (c.p.z < o.j0 * CELL) {
-    c.log('belts: round')
-    const ex = cellCenter(Math.abs(cellCenter(h.ring.i0) - ox) < Math.abs(cellCenter(h.ring.i1) - ox) ? h.ring.i0 : h.ring.i1)
-    yield* walk(ex, cellCenter(h.ring.j0), () => Math.abs(c.p.x - ex) < 0.8)
-    yield* walk(ex, cellCenter(h.ring.j1), () => c.p.z > cellCenter(h.ring.j1) - 0.8)
-  }
-  c.log('belts: out')
-  yield* walk(ox, (o.j1 + 1.5) * CELL, () => c.p.z > (o.j1 + 1.2) * CELL)
-}
-
 export function* tutorialRoute(c: Ctx): Task {
   const m = c.m
   let said = ''
@@ -101,7 +56,6 @@ export function* tutorialRoute(c: Ctx): Task {
     if (m.boss && m.boss.state === 'dead') { yield* afterBoss(c); return }
     if (m.boss && m.bossStarted) { yield* fightBoss(c); continue }
     yield* crossCliff(c)
-    yield* crossBelts(c)
     const walk = m.walk
     const g = walk?.goal() ?? null
     if (!g) {

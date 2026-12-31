@@ -136,7 +136,9 @@ describe('standing about on a cleared walk', () => {
     // No scout drones come, however long he stands there.
     const count = m.enemies.length
     run(cleared + IDLE_NUDGE + 12)
-    expect(m.enemies.length).toBe(count)
+    // (The red drone in the corridor, `postSentry`, is there to lead him on)
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    expect(m.enemies.filter((e: any) => !e.sentry).length).toBe(count)
     // The nudge is on: the chevrons lead on, with Atlas's push — "Let's go
     // on!", or "They're next door!" where that line has the moment already.
     expect(m.nudging).toBe(true)

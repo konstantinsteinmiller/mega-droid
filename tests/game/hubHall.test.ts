@@ -16,9 +16,9 @@ vi.mock('@/game/world/textures', async (orig) => {
 
 import {
   buildHallShell, buildLabFront, buildHoloTable, padParts, padDisc, portalFrame, buildWeaponRack, buildForge, buildChipLab,
-  buildRecords, buildTrophies, buildGate, gateLeaf, PAD_TOP, type Parts
+  buildCupStand, buildBoardFrames, buildTrophies, buildGate, gateLeaf, PAD_TOP, type Parts
 } from '@/game/models/hubHall'
-import { POIS, POI_BY_ID, TROPHY_SPOT } from '@/game/world/hubLayout'
+import { POIS, POI_BY_ID, CUP_SPOT, TROPHY_SPOT } from '@/game/world/hubLayout'
 import { xform } from '@/game/models/kit'
 import { labParts } from '@/game/models/labSet'
 import { teleporterParts } from '@/game/models/props'
@@ -64,11 +64,14 @@ describe('the hall has no coplanar faces', () => {
       buildWeaponRack(side('hero'), POI_BY_ID.hero.z, lit.map(() => '#ffc21a')),
       buildForge(side('workshop'), POI_BY_ID.workshop.z),
       buildChipLab(side('circuits'), POI_BY_ID.circuits.z),
-      buildRecords(side('records'), POI_BY_ID.records.z, true),
+      buildCupStand(CUP_SPOT.side, CUP_SPOT.z),
       buildTrophies(TROPHY_SPOT.side, TROPHY_SPOT.z, lit)
     ]
     for (const s of sets) expect(describePairs(all(s))).toEqual([])
-    expect(describePairs(all(buildRecords(side('records'), POI_BY_ID.records.z, false)))).toEqual([])
+  })
+
+  it('the rank boards\' frames against the lab\'s wall, all three and the middle one alone', () => {
+    for (const which of [[0, 1, 2], [1]]) for (const by of [labParts().parts, buildLabFront()]) expect(describePairs([...all(buildBoardFrames(which)), ...all(by)])).toEqual([])
   })
 
   it('the Fortress gate and its leaves', () => {

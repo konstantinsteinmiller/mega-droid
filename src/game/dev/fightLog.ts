@@ -1,7 +1,7 @@
 import type { Enemy } from '../sim/world'
 import type { Foresight } from '../sim/foresight'
 import type { PlayerStats } from '../sim/stats'
-import { CHARGE_L2, PERFECT_DELAY, chargeMul } from '../sim/stats'
+import { possibleDps } from '../sim/stats'
 import { HARMLESS } from '../sim/rush'
 import { closer } from '../sim/foresight'
 import { pauseMul } from '../sim/skill'
@@ -47,8 +47,6 @@ export interface FightWorld {
 export const ATTACK_TAIL = 1.5
 /** From the giant's release to the last of it. */
 const GIANT_TAIL = 2.5
-/** Between two shots of a player who wastes no time (s, on top of the charge). */
-const SHOT_GAP = 0.3
 
 type Outcome = 'dodged' | 'block' | 'parry' | 'hit'
 const RANK: Record<Outcome, number> = { dodged: 0, parry: 1, block: 2, hit: 3 }
@@ -94,10 +92,6 @@ export const localIso = (d: Date): string => {
   const off = -d.getTimezoneOffset()
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}${off < 0 ? '-' : '+'}${p(Math.trunc(off / 60))}:${p(off % 60)}`
 }
-
-/** A steady stream of perfect full charges with this gear, per second. */
-export const possibleDps = (s: PlayerStats): number =>
-  s.busterDmg * s.chargeDmgMul * chargeMul(2, true, false, s.critMul) / (CHARGE_L2 * s.chargeTimeMul + PERFECT_DELAY + SHOT_GAP)
 
 export class FightLog implements FightSink {
   private f: Fight | null = null

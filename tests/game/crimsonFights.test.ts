@@ -27,7 +27,9 @@ import { cellCenter } from '@/game/world/levelGen'
 import { groundAt, hasLineOfSight } from '@/game/world/nav'
 import { terrainBetween } from '@/game/sim/leap'
 import type { Enemy } from '@/game/sim/world'
-import { SHOW_BLOCKS, SHOW_LAST, TWINS_SHARE, DISTRACT } from '@/game/sim/crimsonRooms'
+import { SHOW_CHARGE, SHOW_SHARE, TWINS_SHARE, DISTRACT } from '@/game/sim/crimsonRooms'
+import { OVER_T, OVER_WAIT } from '@/game/sim/crimson'
+import { possibleDps } from '@/game/sim/stats'
 import { ENEMIES } from '@/game/data/enemies'
 
 const ctx: unknown = new Proxy(function () {}, {
@@ -263,157 +265,174 @@ describe('the Twin hall (#238)', () => {
 })
 
 describe('the duel in the tutorial\'s round hall (#236)', () => {
+  const DOOR: [number, number] = [16.7 * 3, cellCenter(4)]
+  /** Flux shoots along: this share of all he could dish out, a charge at a time (0: he only looks). */
+  const flux = (m: Mission, e: Enemy, share: number): (() => number) => {
+    const every = 1.58
+    let next = 1
+    let t = 0
+    let done = 0
+    return () => {
+      t += STEP
+      if (share > 0 && t >= next && e.state !== 'dead') {
+        next += every
+        const was = e.hp
+        m.system.damageEnemy(e, Math.round(possibleDps(m.stats) * share * every), { crit: false, charge: 2, fromX: m.player.x, fromZ: m.player.z, x: e.x, y: 1, z: e.z, color: '#fff' })
+        done += was - Math.max(0, e.hp)
+      }
+      return done
+    }
+  }
   const took: number[] = []
-  it.each([1, 2, 3, 4, 5, 6])('won after Flux comes in, with three perfect blocks, all of it in sight of the door (seed %i)', async seed => {
+  const last: boolean[] = []
+
+  it.each([1, 2, 3, 4, 5, 6])('with Flux\'s help it is won, all of it in sight of the door, and the overload ends it (seed %i)', async seed => {
     const { m, tick, put } = await open('tutorial', seed)
     const run = m.crimson!
     expect(run.kind).toBe('show')
     const he = run.he
     const e = run.foes[0]!
-    const door: [number, number] = [16.7 * 3, cellCenter(4)]
     // From the corridor's far side: on already
     put(14 * 3 + 1, cellCenter(4))
     tick(5, () => put(14 * 3 + 1, cellCenter(4)))
     expect(e.state).not.toBe('idle')
     expect(e.hp).toBeGreaterThan(e.maxHp * 0.9)
-    put(...door)
-    let t = 0
-    let hid = 0
-    let n = 0
-    let dead = -1
+    put(...DOOR)
+    const shoot = flux(m, e, 0.7)
+    let [t, hid, n, dead, was, up, mine] = [0, 0, 0, -1, 0, -1, 0]
+    let [shows, lit, low] = [0, false, -1]
+    let had = e.hp
     const spots = new Set<string>()
-    let was = 0
-    let up = -1
     const raised: number[] = []
     const see = (): void => {
       t += STEP
-      put(...door)
-      if (dead < 0 && e.state === 'dead') dead = t
-      if (dead < 0) {
-        // How long the shield was up when the ball met it
-        const on = he.guarding
-        if (on && up < 0) up = t
-        if (!on) up = -1
-        if (he.parries > was) { was = he.parries; raised.push(t - up) }
-      }
+      put(...DOOR)
       if (dead >= 0) return
+      if (e.state === 'dead') {
+        dead = t
+        // His overload took it (or, now and then, a shot of Flux's while it was drawn up)
+        last.push(had > 0 && !he.charging)
+        return
+      }
+      // How long the shield was up when the ball met it
+      const on = he.guarding
+      if (on && up < 0) up = t
+      if (!on) up = -1
+      if (he.parries > was) { was = he.parries; raised.push(t - up) }
+      if (he.charging && !lit && !he.finish) shows++
+      lit = he.charging
+      // Under 12 %: he is at it the very next moment
+      if (e.hp <= e.maxHp * SHOW_CHARGE && low < 0) low = t
+      if (low >= 0 && t > low + 0.05) expect(he.finish).toBe(true)
+      mine = shoot()
+      had = e.hp
       n++
       if (he.mode === 'stand') spots.add(`${Math.round(he.x)},${Math.round(he.z)}`)
       for (const o of [{ x: e.x, y: (e.floor ?? 0) + e.y, z: e.z }, { x: he.x, y: he.y, z: he.z }]) {
-        if (!hasLineOfSight(m.nav, ...door, o.x, o.z) || terrainBetween(m, door[0], 0.7, door[1], o.x, o.y + 0.7, o.z)) hid++
+        if (!hasLineOfSight(m.nav, ...DOOR, o.x, o.z) || terrainBetween(m, DOOR[0], 0.7, DOOR[1], o.x, o.y + 0.7, o.z)) hid++
       }
     }
     while (t < 60 && dead < 0) tick(1, see)
-    // (48 duels, 2026-12-29: a median of 22.5 s, one in ten of 31 to 45, Flux only looking on.
-    // Which seed draws a long one changes with whatever the level builds meanwhile.)
-    expect(dead).toBeGreaterThan(18.5)
-    expect(dead).toBeLessThan(55)
+    expect(dead).toBeGreaterThan(20)
+    expect(dead).toBeLessThan(42)
     took.push(dead)
-    // The lesson: three fireballs, each met at the last moment
-    expect(he.parries).toBe(SHOW_BLOCKS.length)
-    expect(raised.length).toBe(3)
+    expect(shows).toBeGreaterThanOrEqual(1)
+    expect(shows).toBeLessThanOrEqual(2)
+    expect(dead - low).toBeLessThan(OVER_T + OVER_WAIT + 4)
+    // Each fireball met at the last moment
+    expect(he.parries).toBeGreaterThanOrEqual(2)
     for (const r of raised) expect(r).toBeLessThan(0.75)
-    expect(hid / n).toBeLessThan(0.04)
+    expect(hid / n).toBeLessThan(0.05)
+    // Most of the work is Flux's
+    expect(mine / e.maxHp).toBeGreaterThan(0.65)
     expect(run.over).toBe(true)
-    // He leaps about for it, he does not shoot it down from one spot (5 to 8 in six duels)
+    // He leaps about for it, he does not shoot it down from one spot
     expect(spots.size).toBeGreaterThanOrEqual(5)
     // He is gone, the Hardhat is up, the door waits on it alone
-    tick(6, () => put(...door))
+    tick(6, () => put(...DOOR))
     expect(he.here).toBe(false)
     const hat = m.enemies.find(o => o.room === e.room && o.kind === 'hardhat')!
     expect(hat.hold).toBe(false)
-  }, 60000)
-
-  it('…and half of them within 28 s', () => {
-    expect(took).toHaveLength(6)
-    expect(took.sort((a, b) => a - b)[2]).toBeLessThan(28)
-  })
-
-  it('the Crimson fights on until it is down, however long that takes, and no blow of his is more than a fifth of it', async () => {
-    const { m, tick, put } = await open('tutorial', 3)
-    const run = m.crimson!
-    const e = run.foes[0]!
-    put(16.7 * 3, cellCenter(4))
-    let was = e.hp
-    let most = 0
-    const see = (): void => { put(16.7 * 3, cellCenter(4)); most = Math.max(most, was - e.hp); was = e.hp }
-    // It will not go down: he neither gives up nor makes an end of it
-    tick(24, () => { see(); if (e.hp < e.maxHp * 0.6) was = e.hp = e.maxHp * 0.6 })
-    expect(e.state).not.toBe('dead')
-    expect(run.over).toBe(false)
-    expect(run.he.finish).toBe(false)
-    let dead = -1
-    let t = 0
-    tick(24, () => { t += STEP; see(); if (dead < 0 && e.state === 'dead') dead = t })
-    see()
-    expect(dead).toBeGreaterThan(0)
-    expect(most / e.maxHp).toBeLessThanOrEqual(SHOW_LAST + 0.001)
     m.dispose()
   }, 60000)
 
-  it('every hit of Flux comes on top of the Crimson\'s and brings the end nearer', async () => {
-    const duel = async (seed: number, shoots: boolean): Promise<{ his: number; dead: number }> => {
-      const { m, tick, put } = await open('tutorial', seed)
-      const e = m.crimson!.foes[0]!
-      put(16.7 * 3, cellCenter(4))
-      let t = 0
-      let dead = -1
-      let mine = 0
-      let next = 1
-      tick(26, () => {
-        t += STEP
-        put(16.7 * 3, cellCenter(4))
-        if (shoots && t >= next && e.state !== 'dead') {
-          next += 1
-          const was = e.hp
-          m.system.damageEnemy(e, 60, { crit: false, charge: 2, fromX: m.player.x, fromZ: m.player.z, x: e.x, y: 1, z: e.z, color: '#fff' })
-          mine += was - Math.max(0, e.hp)
-        }
-        if (dead < 0 && e.state === 'dead') dead = t
-      })
-      const max = e.maxHp
-      m.dispose()
-      expect(dead).toBeGreaterThan(0)
-      return { his: (max - mine) / max, dead }
-    }
-    let sooner = 0
-    for (const seed of [1, 2, 3]) {
-      const on = await duel(seed, true)
-      sooner += (await duel(seed, false)).dead - on.dead
-      expect(on.his).toBeLessThan(0.72)
-    }
-    expect(sooner / 3).toBeGreaterThan(1)
-  }, 180000)
+  it('…in about half a minute, and nearly always by him', () => {
+    expect(took).toHaveLength(6)
+    const mid = took.sort((a, b) => a - b)[3]!
+    expect(mid).toBeGreaterThan(25)
+    expect(mid).toBeLessThan(36)
+    expect(last.filter(Boolean).length).toBeGreaterThanOrEqual(5)
+  })
 
-  it('Flux\'s hits do all of theirs; camped on a platform he is still hunted, and it still ends', async () => {
-    // (Whom it turns on is dice: in half of 48 duels, 2026-12-29, it turned on him before
-    // it fell. So: four duels, and up to eight until it has twice.)
+  it('without Flux it goes on and on: a seventh of what he could do, and never the end of it', async () => {
+    const { m, tick, put } = await open('tutorial', 3)
+    const run = m.crimson!
+    const e = run.foes[0]!
+    const he = run.he
+    put(...DOOR)
+    tick(1, () => put(...DOOR))
+    const from = e.hp
+    let shows = 0
+    let lit = false
+    const see = (): void => { put(...DOOR); if (he.charging && !lit) shows++; lit = he.charging }
+    tick(40, see)
+    const rate = (from - e.hp) / 40 / possibleDps(m.stats)
+    expect(rate).toBeGreaterThan(SHOW_SHARE * 0.75)
+    expect(rate).toBeLessThan(SHOW_SHARE * 1.1)
+    // Nearly down: he stops short of his own last shot, and fights on
+    e.hp = Math.round(e.maxHp * 0.15)
+    const parries = he.parries
+    tick(45, see)
+    expect(e.hp).toBeGreaterThan(e.maxHp * SHOW_CHARGE)
+    expect(e.hp).toBeLessThan(e.maxHp * 0.13)
+    expect(he.finish).toBe(false)
+    expect(run.over).toBe(false)
+    expect(shows).toBeGreaterThanOrEqual(3)
+    expect(he.parries).toBeGreaterThan(parries)
+    // One hit of Flux's, however late, and he ends it
+    m.system.damageEnemy(e, Math.round(e.maxHp * 0.04), { crit: false, charge: 2, fromX: m.player.x, fromZ: m.player.z, x: e.x, y: 1, z: e.z, color: '#fff' })
+    tick(2 * STEP, see)
+    expect(he.charging).toBe(true)
+    tick(8, see)
+    expect(e.state).toBe('dead')
+    m.dispose()
+  }, 60000)
+
+  it('nothing makes him drop the last shot, and it finds its machine', async () => {
+    const { m, tick, put } = await open('tutorial', 4)
+    const e = m.crimson!.foes[0]!
+    const he = m.crimson!.he
+    put(...DOOR)
+    tick(3, () => put(...DOOR))
+    e.hp = Math.round(e.maxHp * 0.08)
+    tick(2 * STEP, () => put(...DOOR))
+    expect(he.charging).toBe(true)
+    for (let k = 0; k < 5; k++) { he.struck(e, 'melee', e.x, e.z); tick(0.2, () => put(...DOOR)); expect(he.charging).toBe(true) }
+    let t = 0
+    while (t < 12 && e.state !== 'dead') { t += 0.1; tick(0.1, () => put(...DOOR)) }
+    expect(e.state).toBe('dead')
+    m.dispose()
+  }, 60000)
+
+  it('camped on a platform Flux is still hunted', async () => {
+    // (Whom it turns on is dice: up to eight duels until it has twice.)
     let hunted = 0
-    let quick = 0
-    let n = 0
     for (const seed of [5, 6, 7, 8, 9, 10, 11, 12]) {
-      if (n >= 4 && hunted >= 2) break
-      n++
+      if (hunted >= 2) break
       const { m, tick, put } = await open('tutorial', seed)
       const run = m.crimson!
       const e = run.foes[0]!
-      put(16.7 * 3, cellCenter(4))
+      put(...DOOR)
       tick(1)
       expect(e.def.armor).toBe(1)
-      // (As much as when its kind had 1050)
-      expect(e.maxHp / createMiniBoss(miniBossFor('blaze')!, m.setup.enemyLevel, 0, 0, m.map.rooms[e.room]!).maxHp).toBeCloseTo(1.3 * 1050 / 630, 1)
+      // (As much as its kind had when it had 1050)
+      expect(e.maxHp / createMiniBoss(miniBossFor('blaze')!, m.setup.enemyLevel, 0, 0, m.map.rooms[e.room]!).maxHp).toBeCloseTo(1050 / 630, 1)
       const at = run.he.perches.filter(q => q.top)[0]!
-      let dead = -1
-      let t = 0
       let eyed = 0
-      while (t < 60 && dead < 0) tick(1, () => { t += STEP; put(at.x, at.z); if (dead < 0 && e.state === 'dead') dead = t; if (dead < 0 && !e.prey) eyed++ })
-      expect(dead).toBeGreaterThan(13)
-      // (20.4 to 26 s since he shows three blocks, 2026-12-28)
-      if (dead < 27) quick++
+      tick(20, () => { put(at.x, at.z); if (!e.prey) eyed++ })
       if (eyed > 30) hunted++
       m.dispose()
     }
-    expect(quick / n).toBeGreaterThanOrEqual(0.5)
     expect(hunted).toBeGreaterThanOrEqual(2)
   }, 60000)
 })

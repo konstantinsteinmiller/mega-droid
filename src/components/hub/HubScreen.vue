@@ -1,5 +1,5 @@
 <template lang="pug">
-  div.hub(ref="root" :class="{ cine: hubUi.cine }" :style="{ '--banner-h': hubUi.bannerH + 'px' }")
+  div.hub(ref="root" :class="{ cine: hubUi.cine || hubDialog.board }" :style="{ '--banner-h': hubUi.bannerH + 'px' }")
     div.topbar
       //- The level and its pending pick. On a short landscape screen they move
       //- to the bottom-right corner, under Flux, and the panel takes the top.
@@ -28,11 +28,11 @@
       div.pill.bolts(data-lesson="bolts" @pointerdown="registerQaAdTap()")
         GameIcon.pi(name="nut")
         span {{ fmt(profile.bolts) }}
-      //- The top-100 list, on builds with a live board only (a baked board's
-      //- rows would be invented players; there the results screen shows the
-      //- rank badge alone). It opens after four finished missions; until then
-      //- it is a dimmed pill with a lock. The Hall of Fame terminal in the
-      //- hall opens the same board.
+      //- The rank boards on the lab's wall, on builds with a live list only (a
+      //- baked board's rows would be invented players; there the results
+      //- screen shows the rank badge, and the wall the player's own place). A
+      //- tap brings the camera to them. They open after four finished
+      //- missions; until then it is a dimmed pill with a lock.
       //- Open, it previews the player's place: "#1,130 / 2,345" on a gold
       //- plate with a medal and a glint (owner, 2026-12-21: like the
       //- leaderboard-badge rank chip, and it must stand out as a ranking).
@@ -63,7 +63,7 @@
         span.kong-text {{ t('hub.kongSignIn') }}
       button.pill.cog(type="button" :aria-label="t('options.title')" @click="$emit('options')")
         GameIcon.pi(name="settings")
-    LeaderboardModal(v-if="boardModalEnabled" v-model="showBoard" :score="lifetimeXp()")
+    HubBoards
     //- The walk: labels over the places, the stick, and what Flux can do here.
     HubMarkers(@locked="onLockedMark" @hover="onHoverMark" @leave="onLeaveMark")
     div.joy-wrap(v-show="walking")
@@ -131,7 +131,7 @@ import {
 } from './hubUnlocks'
 import { usePipSupplies } from './pipSupplies'
 import { profile, xp01, lifetimeXp, saveProfile, markTip } from '@/game/state/profile'
-import LeaderboardModal from '@/components/organisms/LeaderboardModal.vue'
+import HubBoards from './HubBoards.vue'
 import { boardModalEnabled, ensureBoard, rankFor, rankTotalFor } from '@/use/useLeaderboard'
 import { isAnyModalOpen } from '@/use/useModalState'
 import { flow } from '@/game/flow'
@@ -192,15 +192,8 @@ const rankAria = computed(() => rankLabel.value && rankTotal.value
   ? `${t('leaderboard.title')}: ${t('leaderboard.yourRank', { n: fmt(rankFor(lifetimeXp())), total: fmt(rankTotalFor(lifetimeXp())) })}`
   : t('leaderboard.title'))
 
-/** The leaderboard modal (the pill, or the Hall of Fame terminal). It
- *  fetches the board when it opens, not before. */
-const showBoard = computed({
-  get: () => hubDialog.board,
-  set: (v: boolean) => { hubDialog.board = v }
-})
-
 /** Walking (the stick shows): no panel, dialog or film. */
-const walking = computed(() => tab.value === 'missions' && !hubDialog.open && !hubUi.cine && !flow.modal)
+const walking = computed(() => tab.value === 'missions' && !hubDialog.open && !hubDialog.board && !hubUi.cine && !flow.modal)
 
 const closePanel = (): void => {
   if (tab.value === 'missions') return
@@ -272,7 +265,8 @@ watch(() => hubDialog.board, (on) => { if (on) seen('leaderboard') })
 
 const openBoard = (e: MouseEvent) => {
   if (locked('leaderboard')) { denyLocked('leaderboard', e.currentTarget as HTMLElement, e); return }
-  showBoard.value = true
+  sfx('uiOpen')
+  hubDialog.board = true
   seen('leaderboard')
 }
 

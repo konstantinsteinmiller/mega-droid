@@ -136,3 +136,9 @@ export const chargeMul = (level: 1 | 2 | 3, perfect: boolean, lucky: boolean, cr
   if (level === 3 && !perfect) return lucky ? CHARGE_MUL[3] * critMul : Math.max(CHARGE_MUL[3], OVERLOAD_LATE_CRIT * critMul)
   return CHARGE_MUL[level] * (perfect || lucky ? critMul : 1)
 }
+
+/** From one shot to the next hold (s). */
+const SHOT_GAP = 0.3
+/** What Flux can dish out with this gear, a second: a steady stream of perfect full charges. */
+export const possibleDps = (s: PlayerStats): number =>
+  s.busterDmg * s.chargeDmgMul * chargeMul(2, true, false, s.critMul) / (CHARGE_L2 * s.chargeTimeMul + PERFECT_DELAY + SHOT_GAP)

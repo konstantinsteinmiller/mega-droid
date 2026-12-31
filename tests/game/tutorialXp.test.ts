@@ -33,6 +33,7 @@ import { xpToNext } from '@/game/data/progression'
 import { BOSSES } from '@/game/data/bosses'
 import { STAGE_XP } from '@/game/sim/balance'
 import { EASY_XP, HIDDEN_WAY_XP, firstMissionXp } from '@/game/sim/tutorialXp'
+import { SENTRY_ROOMS } from '@/game/sim/roomPayoff'
 import { createEnemy } from '@/game/sim/enemies'
 import type { Enemy } from '@/game/sim/world'
 
@@ -89,11 +90,13 @@ describe('the first mission\'s XP', () => {
     const at: number[] = []
     let all = 0
     m.walk.plan.path.forEach((r, k) => {
-      // (Not the belt hall's deck, #255: off the way.)
-      for (const e of room(m, r)) if (!e.aloft) kill(m, e)
+      // (Not the belt hall's deck and not the drones over its belts, #255: off the way.)
+      for (const e of room(m, r)) if (!e.aloft && !e.lampCue) kill(m, e)
       if (k === 1) profileGain(EASY_XP)
       if (k === 6) late(m, 'bulwark')
       if (k === 9) late(m, 'heli', true)
+      // The red drone in each of the first corridors
+      if (k < SENTRY_ROOMS) profileGain(EASY_XP)
       at.push(profile.level)
     })
     all = total()
@@ -101,15 +104,22 @@ describe('the first mission\'s XP', () => {
     expect(at[2]).toBe(2)
     expect(at[7]).toBe(3)
     expect(at[11]).toBe(3)
-    expect(profile.hero.xp).toBeGreaterThan(xpToNext(3) * 0.75)
+    expect(profile.hero.xp).toBeGreaterThan(xpToNext(3) * 0.68)
+    // (With nothing from beside the way the Scrapper's fall makes it 4 all the same)
+    expect(profile.hero.xp + BOSSES.scrapper.xp + tutorialQuest().reward.xp).toBeGreaterThan(xpToNext(3))
     expect(Math.abs(all - STAGE_XP.scrapyard)).toBeLessThan(35)
-    // The five spy cams, the belt hall's deck and the Perfect Block room too: still level 3
+    // The five spy cams, the belt hall's deck, its belts' drones and the Perfect Block room too: just level 4
     const deck = m.enemies.filter(e => e.aloft)
     expect(deck).toHaveLength(3)
     for (const e of deck) expect(kill(m, e), e.kind).toBeGreaterThan(0)
+    const belts = m.enemies.filter(e => e.lampCue)
+    expect(belts).toHaveLength(4)
+    for (const e of belts) kill(m, e)
     profileGain(EASY_XP * 5)
     for (const e of room(m, m.map.blockRoom.room)) kill(m, e)
-    expect(profile.level).toBe(3)
+    // (2026-12-31: the belts are a side way now; whoever shoots all of it is just at 4)
+    expect(profile.level).toBe(4)
+    expect(profile.hero.xp).toBeLessThan(100)
     profileGain(BOSSES.scrapper.xp + tutorialQuest().reward.xp)
     expect(profile.level).toBe(4)
     m.dispose()

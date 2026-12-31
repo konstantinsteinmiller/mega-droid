@@ -1,7 +1,8 @@
 import { behindCurve, curvePieces, DOOR_HEAD } from './roundRoom'
+import { leadsOn, wayOnGeo } from './wayOn'
 import { BufferGeometry, ConeGeometry, ExtrudeGeometry, Group, Mesh, Color, Shape, Vector2, type BufferAttribute, type Object3D } from 'three'
 import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js'
-import { CELL, WALL_H, Cell, Ramp, crusherX, pitKindOf, type MapData, type Door, type Terrain, type Ladder, type SignPost } from './levelGen'
+import { CELL, WALL_H, Cell, Ramp, corridorMouth, crusherX, pitKindOf, type MapData, type Door, type Terrain, type Ladder, type SignPost } from './levelGen'
 import type { Theme } from './themes'
 import { levelAtlas } from './textures'
 import { toonVCMap, toonVC, glowVC, outlineMat } from '../models/toon'
@@ -728,6 +729,17 @@ export const buildClimbLevel = async (
       for (const g of parts.glow) glow.push(xform(g, [p.x, p.y, p.z], [0, p.yaw, 0]))
       dressRuns[n] = { room: o, toon: [t0, vertsOf(toon) - t0], glow: [g0, vertsOf(glow) - g0] }
       await slice()
+    }
+    await slice()
+
+    // ── The entrance of every corridor that leads on (`wayOn.ts`), in the room it leaves ──
+    for (const d of map.doors) {
+      if (!keep(d.from) || !leadsOn(d, map.hiddenWay)) continue
+      const m = corridorMouth(map, d)
+      const k = K(Math.floor((m.x + (m.axis === 'x' ? m.n : 0)) / CELL), Math.floor((m.z + (m.axis === 'z' ? m.n : 0)) / CELL))
+      if (map.room[k] !== d.from || t.pit[k]) continue
+      const turn = m.axis === 'z' ? (m.n > 0 ? 0 : Math.PI) : (m.n * Math.PI) / 2
+      decor[d.from]!.push(xform(wayOnGeo(map.roomStyle?.[d.from]?.wall ?? theme.wall), [m.x, t.floor[k]!, m.z], [0, turn, 0]))
     }
     await slice()
 

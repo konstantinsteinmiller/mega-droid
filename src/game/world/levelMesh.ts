@@ -1,7 +1,8 @@
 import {
   BufferGeometry, Float32BufferAttribute, Group, Mesh, Color, BackSide, MeshBasicMaterial, SphereGeometry, type Object3D
 } from 'three'
-import { CELL, WALL_H, Cell, cellCenter, type MapData, type Door } from './levelGen'
+import { corridorMouth, CELL, WALL_H, Cell, cellCenter, type MapData, type Door } from './levelGen'
+import { leadsOn, wayOnGeo } from './wayOn'
 import type { Theme } from './themes'
 import { levelAtlas } from './textures'
 import { toonVCMap, toonVC, glowVC, outlineMat } from '../models/toon'
@@ -376,6 +377,12 @@ export const buildLevel = async (
   // share one always-visible group, which portal culling never hides.
   const doorDecor: BufferGeometry[] = []
   const doorBatch = new QuadBatch()
+  // The entrance of every corridor that leads on (`wayOn.ts`), in the room it leaves.
+  for (const d of map.doors) {
+    if (!leadsOn(d, map.hiddenWay)) continue
+    const m = corridorMouth(map, d)
+    decor[d.from]!.push(xform(wayOnGeo(theme.wall), [m.x, 0, m.z], [0, m.axis === 'z' ? (m.n > 0 ? 0 : Math.PI) : (m.n * Math.PI) / 2, 0]))
+  }
   for (const d of map.doors) {
     const [fx, fz] = doorFramePos(d)
     const along = d.axis === 'x' ? 'z' : 'x'

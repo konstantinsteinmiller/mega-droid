@@ -52,7 +52,7 @@ export const NO_ADS: PlayerProfile = { name: 'no ads', adEvery: 0, supplyRuns: 0
  *  room and the cart ride's waves included); the tutorial's as it pays
  *  (`sim/tutorialXp.ts`). `tests/game/bossArrival.test.ts` counts them. */
 export const STAGE_XP: Record<SectorId, number> = {
-  scrapyard: 520, blaze: 1200, cryo: 1110, volt: 775, gale: 595, magnet: 635, drill: 630, tide: 710, neon: 980, rotor: 1095, fortress: 1730
+  scrapyard: 465, blaze: 1200, cryo: 1110, volt: 775, gale: 595, magnet: 635, drill: 630, tide: 710, neon: 980, rotor: 1095, fortress: 1730
 }
 /** The Core Masters' measure (owner, 2026-12-27): this many perfect full
  *  charges on the body, the first time Flux stands before them. */

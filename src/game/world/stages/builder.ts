@@ -522,7 +522,7 @@ export class Builder {
   }
 
   /** The last room's conveyor belts (`BeltHall`; `sim/stages/belts.ts`). */
-  beltHall(ring: BeltHall['ring'], lanes: BeltHall['lanes'], sign?: BeltHall['sign'], loop?: BeltHall['loop']): void {
+  beltHall(ring: BeltHall['ring'], lanes: BeltHall['lanes'], loop?: BeltHall['loop']): void {
     const m = this.beltMask ??= new Uint8Array(this.W * this.H)
     const put = (i0: number, j0: number, i1: number, j1: number): void => {
       for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) m[this.k(i, j)] = 1
@@ -534,7 +534,7 @@ export class Builder {
       put(r.i0, r.j0, r.i0, r.j1)
       put(r.i1, r.j0, r.i1, r.j1)
     }
-    this.belts.push({ room: this.rooms.length - 1, ring, lanes, sign, loop })
+    this.belts.push({ room: this.rooms.length - 1, ring, lanes, loop })
   }
 
   /**
@@ -1019,8 +1019,7 @@ export const mirrorX = (m: MapData): MapData => {
     terrain.belts = t.belts.map(h => ({
       ...h, ring: { ...h.ring, i0: mi(h.ring.i1), i1: mi(h.ring.i0) },
       loop: h.loop && { ...h.loop, i0: mi(h.loop.i1), i1: mi(h.loop.i0) },
-      lanes: h.lanes.map(l => ({ ...l, i0: mi(l.i1), i1: mi(l.i0), dx: -l.dx })),
-      sign: h.sign && { ...h.sign, i: mi(h.sign.i), di: -h.sign.di }
+      lanes: h.lanes.map(l => ({ ...l, i0: mi(l.i1), i1: mi(l.i0), dx: -l.dx }))
     }))
   }
   if (t.trail) terrain.trail = t.trail.slice()

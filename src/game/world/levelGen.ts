@@ -143,6 +143,9 @@ export interface MapData {
     /** It stands on a platform nobody has to climb (#255): asleep until Flux
      *  is up there or hits it, and no door waits for it. */
     aloft?: boolean
+    /** One beside a way nobody has to take: asleep until Flux is on that way (in
+     *  its `leash`) or hits it, and no door waits for it. */
+    strip?: boolean
     /** It comes in once Flux has ridden into the belt hall (`Enemy.lampCue`). */
     lampCue?: boolean
   }>>
@@ -667,9 +670,6 @@ export interface BeltHall {
    *  runs that way as the lamp first stands (−1: against him). */
   lanes: Array<{ i0: number; j0: number; i1: number; j1: number; dx: number; dz: number; start: 1 | -1; rider?: true; own?: 'slow' | 'fast' }>
   loop?: { i0: number; j0: number; i1: number; j1: number }
-  /** A painted sign for the ladder of the way round, on the wall on cell
-   *  (i, j)'s side (di, dj), its arrow along (0, to). */
-  sign?: { i: number; j: number; di: number; dj: number; to: 1 | -1 }
 }
 
 /** A block of the slide puzzle, filling cell (i, j) chest high. */

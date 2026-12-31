@@ -7,16 +7,17 @@ import { terrainBetween } from './leap'
 import { startMiniBoss } from './miniBosses'
 import type { RoomCrane } from './roomCrane'
 import type { HoundMem } from './miniBoss/steelHound'
+import { possibleDps, type PlayerStats } from './stats'
 
 /**
  * ─── The Crimson's two fights (#236, #238) ─────────────────────────────────
  *
  *  - SHOW (the Wake-Up Call's second room): his duel with a Steel Hound is on
- *    when Flux looks in, and he wins it about SHOW_KILL seconds after Flux
- *    comes in, with the lasso and his biggest shot, sooner with Flux's help
- *    (a third of the work and more); he may as well watch. Three times it spits a
- *    fireball at him and he shows what a shield is for: a perfect block, and it
- *    flies back (SHOW_BLOCKS). The hound hunts whoever it has a grudge against.
+ *    when Flux looks in, and it goes on for as long as Flux only looks: he does
+ *    a small share of what Flux could (SHOW_SHARE). Once Flux has it down to
+ *    its last tenth he ends it with the overload; one or two of those he shows
+ *    on the way (SHOW_OVER). It spits fireballs at him and he shows what a
+ *    shield is for: a perfect block, and it flies back (SHOW_BLOCKS). The hound hunts whoever it has a grudge against.
  *  - TWINS (the Fortress's Twin hall): he drops in and gives back three
  *    quarters of Flux's damage, with the same kind of blow (a charge for a
  *    charge, fire for a weapon), on whichever Master Flux is at; now and then
@@ -35,23 +36,25 @@ export type CrimsonFight = 'show' | 'twins'
 export interface CrimsonHost extends World {
   allyHit(e: Enemy, dmg: number, o: AllyHit, kill: boolean): void
   readonly roomCranes?: readonly RoomCrane[]
+  /** Flux's numbers, with the gear he wears. */
+  readonly gear: PlayerStats
 }
 
-/** The duel is over this long after Flux comes in (s), about, if he only looks on. */
-export const SHOW_KILL = 22
-/** So long the last lasso holds the hound (s): his biggest shot loads and lands in it. */
-const SHOW_BOUND = 2.9
-/** What he takes off the hound a second, as a share of its health. (Owner, 2026-12-27:
- *  half of the first draft's, so Flux has a real part in it. Flux's hits come on top.) */
-export const SHOW_RATE = 0.055
-/** He goes for the end of it once this much is left, and his last shot takes no more than that. */
-export const SHOW_LAST = 0.2
-/** …of which he leaves it this much until that shot is there. */
-const SHOW_KEEP = 0.06
-/** When he waits for its fireballs (s after Flux came in): three perfect blocks to look at. */
+/** What he takes off the hound, as a share of what Flux can dish out with the gear he
+ *  wears (`possibleDps`). No clock and nothing else sets it (owner, 2026-12-31): how
+ *  long the duel lasts is Flux's doing. */
+export const SHOW_SHARE = 0.15
+/** With this much of the hound left he draws up his last shot, the overload. He never takes
+ *  it that far himself: without Flux the duel goes on and on. */
+export const SHOW_CHARGE = 0.12
+/** With this much left it goes off as soon as it is full (else a little later, `OVER_WAIT`). */
+export const SHOW_LAST = 0.1
+/** An overload for show (s after Flux came in): twice in a duel of half a minute; then every so often. */
+export const SHOW_OVER: readonly number[] = [9, 19]
+const OVER_EVERY = 17
+/** When he waits for its fireballs (s after Flux came in): three perfect blocks to look at; then every so often. */
 export const SHOW_BLOCKS: readonly number[] = [1.8, 7, 12]
-/** His last shots not before this (s after Flux came in); from then on he owes the hound all that is left. */
-const SHOW_END = 18
+const BLOCK_EVERY = 13
 /** This close to the next block it starts nothing else (s): a howl or a breath would put it off. */
 const BLOCK_CLEAR = 1.8
 /** So long he waits for one (s); then the duel goes on, and it tries again a little later. */
@@ -77,8 +80,9 @@ export class CrimsonRun {
   t = -1
   private readonly hpAt = new Map<Enemy, number>()
   private idle = 0
-  /** What he did to the hound so far (the show). */
-  private paid = 0
+  /** The next overload for show, and how many there were (the show). */
+  private nextOver = SHOW_OVER[0]!
+  private overs = 0
   private swapT = 0
   private distractT = 0
   private nextT = 6
@@ -161,7 +165,6 @@ export class CrimsonRun {
   private pay(e: Enemy, n: number, o: AllyHit): void {
     const was = e.hp
     this.w.allyHit(e, n, o, this.kind === 'show' && this.he.finish)
-    this.paid += was - e.hp
     // What he did is not Flux's
     this.hpAt.set(e, (this.hpAt.get(e) ?? was) - (was - e.hp))
   }
@@ -226,7 +229,7 @@ export class CrimsonRun {
   private lesson(e: Enemy, dt: number): boolean {
     const he = this.he
     const m = e.challenge?.mem as HoundMem | undefined
-    if (!m || he.parries >= SHOW_BLOCKS.length) { he.brace = false; return false }
+    if (!m) return false
     if (this.blockT < 0) {
       if (this.t > this.nextBlock - BLOCK_CLEAR && e.state === 'engage') e.cd = Math.max(e.cd, 0.3)
       if (this.t < this.nextBlock || he.arm || e.leap) return false
@@ -236,7 +239,7 @@ export class CrimsonRun {
     this.blockT += dt
     he.brace = true
     if (he.parries > this.seen || this.blockT > BLOCK_WAIT) {
-      this.nextBlock = he.parries > this.seen ? Math.max(this.t + 2.5, SHOW_BLOCKS[he.parries] ?? Infinity) : this.t + 1
+      this.nextBlock = he.parries > this.seen ? Math.max(this.t + 2.5, SHOW_BLOCKS[he.parries] ?? this.t + BLOCK_EVERY) : this.t + 1
       this.blockT = -1
       he.brace = false
       return false
@@ -285,24 +288,22 @@ export class CrimsonRun {
     if (this.blockT < 0) this.turnOn(e, () => (this.idle < 3 || Math.hypot(p.x - e.x, p.z - e.z) < 5 ? 0.45 : 0.85), 1.4)
     if (this.t < 0) return
     this.t += dt
-    // He keeps at it until it is down: no clock ends the duel, only what is left of the hound
-    this.lesson(e, dt)
-    // (Not to its end before all three are shown)
-    const left = SHOW_BLOCKS.length - he.parries
-    const spare = left > 0 || this.t < SHOW_END ? Math.max(0, e.hp - e.maxHp * (SHOW_LAST + 0.02)) : Infinity
-    const due = Math.min(spare, this.t > SHOW_END ? e.hp : Math.max(0, e.maxHp * SHOW_RATE * this.t - this.paid))
-    if (he.finish || e.hp <= e.maxHp * SHOW_LAST) {
+    // The end of it: his feet planted or not, he draws up the overload, and that shot takes what is left
+    const max = e.maxHp
+    if (he.finish || e.hp <= max * SHOW_CHARGE) {
       he.finish = true
-      // The lasso, then his biggest shot: that one ends it
-      he.owed = he.giga ? Math.min(e.hp, e.maxHp * SHOW_LAST) : Math.min(due, e.maxHp * SHOW_LAST, Math.max(0, e.hp - e.maxHp * SHOW_KEEP))
-      // Bound by the last lasso: it reels where it stands until that shot is there
-      if (he.bound && e.hp > 0 && e.state !== 'dead' && e.state !== 'stun' && !e.leap) {
-        e.state = 'stun'
-        e.st = 0
-        e.stunT = SHOW_BOUND
-        e.stunAge = 0
-      }
-    } else he.owed = Math.min(due, e.maxHp * SHOW_LAST)
+      he.brace = false
+      this.blockT = -1
+      he.keep = e.hp > max * SHOW_LAST
+      he.owed = he.loosed ? e.hp : 0
+      return
+    }
+    if (!this.lesson(e, dt) && this.t >= this.nextOver && !he.arm) {
+      he.overload = true
+      this.nextOver = SHOW_OVER[++this.overs] ?? this.t + OVER_EVERY
+    }
+    // (A point over the line: rounding must not bring on the end)
+    he.owed = Math.min(he.owed + possibleDps(this.w.gear) * SHOW_SHARE * dt, Math.max(0, e.hp - Math.ceil(max * SHOW_CHARGE) - 1))
   }
 
   /** Each attack anew: is it for him or for Flux? `him`: the chance of it.

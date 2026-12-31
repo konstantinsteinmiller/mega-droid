@@ -94,6 +94,9 @@ export interface CraneSpot {
 export interface DecorPlan {
   props: DecorSpot[]
   cranes: CraneSpot[]
+  /** Where a crane would hang, on a device that draws none (`craneless`): its
+   *  crates fall out of the sky there (`sim/skyDrop.ts`). */
+  sky: CraneSpot[]
 }
 
 /** A room gets set dressing at this chance (some rooms, not all). */
@@ -279,7 +282,6 @@ export const wallThingFaces = (t: Terrain, W: number): Set<string> => {
   for (const m of t.magnets ?? []) if (m.panel) side(m.panel.i, m.panel.j, m.panel.side)
   // The walls a conveyor runs along and goes through (#259)
   for (const f of wallBeltFaces(t.wallBelts ?? [], W)) out.add(f)
-  for (const h of t.belts ?? []) if (h.sign) out.add(`${h.sign.j * W + h.sign.i}:${h.sign.di},${h.sign.dj}`)
   // A wall climb's tower (`world/climbFeature.ts`): every wall of its cells
   // (its back wall over the top ledge too) and of each shaft's foot — no
   // pipe, strip or prop over a hold, its prize or where it is kicked from.
@@ -342,8 +344,8 @@ const reservedFaces = (map: MapData): Set<string> => {
 /** Baseline arm (`?perf=cranes-legacy`): the tutorial's cranes on weak devices too. */
 const CRANES_LEGACY = perfFlag('cranes-legacy')
 /** No room cranes in the tutorial on weak and very weak devices (owner,
- *  2026-12-30): they only bring crates, and what the way on needs stands on the
- *  floor there from the start (`Mission.setupDressing`). */
+ *  2026-12-30): they only bring crates, and those fall out of the high sky
+ *  there (`DecorPlan.sky`, 2026-12-31). */
 export const craneless = (sector: SectorId): boolean => sector === 'scrapyard' && !CRANES_LEGACY && deviceTier() === 'weak'
 
 const planCache = new WeakMap<MapData, Map<SectorId, DecorPlan>>()
@@ -360,9 +362,9 @@ export const planDecor = (map: MapData, sector: SectorId): DecorPlan => {
 
 const planDecorUncached = (map: MapData, sector: SectorId): DecorPlan => {
   const t: Terrain | undefined = map.terrain
-  if (!t) return { props: [], cranes: [] }
+  if (!t) return { props: [], cranes: [], sky: [] }
   const full = planDecorFull(map, sector, t)
-  const plan = craneless(sector) ? { ...full, cranes: [] } : full
+  const plan = craneless(sector) ? { ...full, cranes: [], sky: full.cranes } : full
   if (!liteDecor()) return plan
   // Lighter scenes (`engine/sceneTier.ts`): no props on the floor, and some of
   // the walls' above 25 fps (`wallTrim.ts`), in the mesh and the sim alike. The
@@ -602,5 +604,5 @@ const planDecorFull = (map: MapData, sector: SectorId, t: Terrain): DecorPlan =>
     if (!st || r >= map.rooms.length || !(st.prop in DECOR) || DECOR[st.prop as DecorKind].mount !== 'wall') return
     for (let n = 0; n < LANDMARKS_PER_ROOM; n++) wallProp(r, st.prop as DecorKind)
   })
-  return { props, cranes }
+  return { props, cranes, sky: [] }
 }

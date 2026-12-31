@@ -7,7 +7,7 @@ import { Mesh, ShaderMaterial, type BufferGeometry, type Material, type Object3D
 import { buildCrumble } from '@/game/models/stageProps/crumble'
 import { buildDrawbridge } from '@/game/models/stageProps/drawbridge'
 import { buildCart, buildMineCart, buildShockPanel } from '@/game/models/stageProps/rail'
-import { buildMagnetRail } from '@/game/models/stageProps/magnet'
+import { buildMagnetRail, magnetRailParts } from '@/game/models/stageProps/magnet'
 import { THEMES } from '@/game/world/themes'
 import { rbox } from '@/game/models/kit'
 import { FloorMarkers } from '@/game/fx/markers'
@@ -36,6 +36,14 @@ describe('platforms', () => {
       const parts = solid(m.root)
       expect(parts.length, name).toBeGreaterThan(0)
       expect(coplanarPairs(parts).slice(0, 3), name).toEqual([])
+    }
+  })
+
+  it('a magnet rail costs little, part by part no two faces in one plane', () => {
+    for (const [w, d] of [[33, 12], [12, 33], [6, 12], [15, 6]] as const) {
+      const parts = magnetRailParts(w, d)
+      expect(coplanarPairs(parts).slice(0, 3), `${w} × ${d}`).toEqual([])
+      expect(parts.reduce((n, g) => n + g.index!.count / 3, 0)).toBeLessThanOrEqual(480)
     }
   })
 

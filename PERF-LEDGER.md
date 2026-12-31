@@ -1841,3 +1841,15 @@ A second weak run gave no result. Not measured on a real phone.
   Trap: the edge alone is not the picture; the shell's rim against the band went cornered unseen by that number, until the lines between pieces were counted too.
 - No shader is built late: 66 programs before and after the first bolts, capsules and shadows.
 - Not measured: a real phone, frame rate.
+
+## 2026-12-31 (later) — The Polarity Works' cranes, an angular grab (kept)
+
+- Owner: too many triangles, "quite round" (seen in 1.4.2). Exact, with ink, the crane of the first hall: 1.4.2 13,520; bevelled on 12-27 2,344;
+  now 1,424 (-39 %; weak and medium 2,216 -> 1,296). Over seeds 1-8 now 1,400 to 1,528.
+- The grab was nearly half of it: three round tubes and drums of 14. Now three four-sided fingers with two bends and a steel tip (26 each) on a six-sided
+  hub, an eight-sided head: 1,076 -> 496 with ink.
+- All room cranes, the first level's too: the ink round a striped box is a plain box (12 instead of 44), no ink on the girders' posts (as dark as the line), a
+  beacon of 8, a cable drum of six sides. The first level's: 1,158 to 1,358 without their crate.
+- Frame time not measured: two cranes a level, two draws each as before.
+- The magnet rails on the floor, from flat blocks without an underside (10 each: strip, kerbs, coils) instead of rounded boxes: the longest 2,346 -> 472,
+  all nine of the level 11,898 -> 2,328 (-80 %). Same picture; the strip now reaches its corners.

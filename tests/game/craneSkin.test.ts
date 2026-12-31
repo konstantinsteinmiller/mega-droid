@@ -5,7 +5,7 @@
 
 import { describe, expect, it } from 'vitest'
 import { Mesh, SkinnedMesh, Vector3, type BufferGeometry, type Object3D } from 'three'
-import { buildGantryCrane, hiddenTops } from '@/game/models/gantryCrane'
+import { buildGantryCrane, finger, hiddenTops, inkBox } from '@/game/models/gantryCrane'
 import { bbox, bboxSplit, bcyl, bdisc } from '@/game/models/kit'
 import { buildCrate } from '@/game/models/props'
 import { THEMES } from '@/game/world/themes'
@@ -108,11 +108,22 @@ describe('bevelled pieces (owner, 2026-12-27)', () => {
     for (const g of Object.values(bboxSplit(1, 1, 1, 0.1)).slice(0, 2)) expect(facesOut(g as BufferGeometry)).toBe(true)
   })
 
-  it('a crate is under 750 triangles with its ink, a room crane under 1,700, a claw one under 2,400', () => {
+  it('a crate is under 750 triangles with its ink, a room crane under 1,300, a claw one under 1,500', () => {
     expect(count(buildCrate(THEMES.scrapyard).root)).toBeLessThan(750)
     const posts = { minus: [-7.5, -4.5, -1.5, 1.5, 4.5, 7.5], plus: [-7.5, -4.5, -1.5, 1.5, 4.5, 7.5] }
-    expect(count(buildGantryCrane(18, 18, 'none', posts, false, true).root)).toBeLessThan(1700)
-    expect(count(buildGantryCrane(18, 18, 'claw', posts).root)).toBeLessThan(2400)
+    expect(count(buildGantryCrane(18, 18, 'none', posts, false, true).root)).toBeLessThan(1300)
+    expect(count(buildGantryCrane(18, 18, 'claw', posts).root)).toBeLessThan(1500)
+  })
+
+  it("the grab's fingers look outward, their ink open only inside the hub; a striped box's ink is closed", () => {
+    const f = finger()
+    for (const g of [...f.body, f.ink, inkBox(1.2, 0.4, 0.6)]) expect(facesOut(g)).toBe(true)
+    expect(openEdges(f.ink)).toBe(4)
+    expect(openEdges(inkBox(1.2, 0.4, 0.6))).toBe(0)
+    // The open end sits within the six-sided hub (0.32 across its corners).
+    const p = f.ink.attributes.position!
+    const out = Array.from({ length: p.count }, (_, i) => Math.hypot(p.getX(i), p.getZ(i))).sort((q, r) => q - r)
+    expect(out[3]).toBeLessThan(0.32 * Math.cos(Math.PI / 6))
   })
 })
 

@@ -216,7 +216,7 @@ const bevelled = (w: number, h: number, d: number, bevel: number): { pos: V3[]; 
 }
 
 /** The geometry of some of those triangles, without the corners they leave out. */
-const fromTris = (pos: V3[], nor: V3[], tris: V3[]): BufferGeometry => {
+export const fromTris = (pos: V3[], nor: V3[], tris: V3[]): BufferGeometry => {
   const at = new Map<number, number>()
   const index = tris.flat().map((i) => {
     if (!at.has(i)) at.set(i, at.size)

@@ -1,5 +1,5 @@
 import { Group, Mesh, type BufferGeometry } from 'three'
-import { rbox, xform, paint, merge } from '../kit'
+import { merge, slab, tapered, xform } from '../kit'
 import { toonVC } from '../toon'
 import { PlateMark } from './plate'
 import { buildWallTarget, type WallTarget } from './wallTarget'
@@ -29,27 +29,37 @@ export interface MagnetRailMesh {
   mark: PlateMark
 }
 
+/** A block standing on the rail's floor, its sides leaning in by `lean` (m) to
+ *  its top; no underside: 10 triangles. */
+const block = (w: number, h: number, d: number, hex: string, lean: number): BufferGeometry =>
+  tapered(slab(-w / 2, w / 2, 0, h, -d / 2, d / 2, hex, 'xXYzZ'), 1 - 2 * lean / w, 1 - 2 * lean / d)
+
+/** A rail's solid parts over w × d m: the steel strip, a kerb along each longer
+ *  side and coils set into the kerbs. All flat faces: small, low and only ever
+ *  seen from above (rounded, the longest rail had 2,346 triangles). */
+export const magnetRailParts = (w: number, d: number): BufferGeometry[] => {
+  const along = w >= d
+  const long = (along ? w : d) - 0.1
+  const wide = (along ? d : w) / 2 - 0.15
+  const parts: BufferGeometry[] = [block(w - 0.1, 0.06, d - 0.1, STEEL, 0.02)]
+  const put = (g: BufferGeometry, u: number, v: number): void => {
+    parts.push(xform(g, along ? [u, 0, v] : [v, 0, u], along ? [0, 0, 0] : [0, Math.PI / 2, 0]))
+  }
+  const n = Math.max(2, Math.round(long / 1.5))
+  for (const s of [-1, 1]) {
+    put(block(long, 0.15, 0.2, EDGE, 0.035), 0, s * wide)
+    for (let k = 0; k < n; k++) put(block(0.34, 0.175, 0.26, COIL, 0.04), ((k + 0.5) / n - 0.5) * long, s * wide)
+  }
+  return parts
+}
+
 /** The floor of a rail over the rectangle (x0, z0)–(x1, z1) at height y. */
 export const buildMagnetRail = (x0: number, z0: number, x1: number, z1: number, y: number): MagnetRailMesh => {
   const w = x1 - x0
   const d = z1 - z0
   const root = new Group()
   root.position.set((x0 + x1) / 2, y, (z0 + z1) / 2)
-  // The steel strip, a kerb along each longer side and coils set into the kerbs.
-  const along = w >= d
-  const long = (along ? w : d) - 0.1
-  const wide = (along ? d : w) / 2 - 0.15
-  const parts: BufferGeometry[] = [xform(paint(rbox(w - 0.1, 0.06, d - 0.1, 0.12, 12, 4), STEEL), [0, 0.03, 0])]
-  const put = (g: BufferGeometry, u: number, h: number, v: number): void => {
-    parts.push(xform(g, along ? [u, h, v] : [v, h, u], along ? [0, 0, 0] : [0, Math.PI / 2, 0]))
-  }
-  const n = Math.max(2, Math.round(long / 1.5))
-  for (const s of [-1, 1]) {
-    put(paint(rbox(long, 0.16, 0.2, 0.25, 8, 6), EDGE), 0, 0.07, s * wide)
-    for (let k = 0; k < n; k++) put(paint(rbox(0.34, 0.12, 0.26, 0.2, 8, 4), COIL), ((k + 0.5) / n - 0.5) * long, 0.115, s * wide)
-  }
-  const g = merge(parts)
-  root.add(new Mesh(g, toonVC()))
+  root.add(new Mesh(merge(magnetRailParts(w, d)), toonVC()))
   const mark = new PlateMark('lane', w - 0.02, d - 0.02, NORTH)
   mark.mesh.position.y = 0.075
   root.add(mark.mesh)

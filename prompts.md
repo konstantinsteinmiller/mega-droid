@@ -1404,3 +1404,7 @@ pasted image.)
 ## 2026-12-31
 
 - 00:29 yes, commit and push, then quick deploy to Poki
+- 15:10 also rework the magnet master levels cranes to have not too much triangles, as its quite round when I looked at it in version 1.4.2
+- 15:25 yes, do the magnet rails too, then commit and push
+- 15:26 yes do the magnet rails on the floor next.
+- 15:29 do #Event-Analysis, and derive the absolute 5 best action points to go forward, so we can reach 8 mins. right now the player fit tests seem to cap at 55% engagement and ~6 minute of average playtime, why is that so? is everyone dropping off latest after winning against Blaze Master? Where is the sinkwhole draining the most players, what could we do to prevent players to drop at that moment? Maybe the room before was already not interesting enough to keep playing? Do your absolute best at analyzing 3.4.0 - 3.5.3 playtests
